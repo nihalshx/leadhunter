@@ -4,50 +4,67 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–8 of 9 are done. Next: installers (phase 9). See `CLAUDE.md` for the full plan.
+---
+
+## Contents
+
+1. [Install the app](#1-install-the-app) — Windows and Mac
+2. [First-time setup](#2-first-time-setup) — agency profile, free AI key, Instagram
+3. [Running a search](#running-a-search) → [Leads](#finding-the-right-leads-leads-screen) →
+   [Score & pitch](#opportunity-score-and-pitch) → [Calling](#calling-workflow) → [Export](#exporting-to-excel--google-sheets)
+4. [Your data and backups](#where-your-data-lives) · [Updating](#updating-to-a-new-version) · [Troubleshooting](#troubleshooting)
+5. [For developers](#for-developers) — run from source, build installers
 
 ---
 
-## 1. One-time setup on your computer
+## 1. Install the app
 
-Install these (all free), using the default options:
+The installers are built for free on GitHub (see [Building the installers](#building-the-installers)).
 
-1. **Node.js LTS** — https://nodejs.org (the big green “LTS” button)
-2. **Git** — https://git-scm.com
+**Download:** open your GitHub repository → **Releases** (right side) → the newest version →
+under **Assets** download:
+- **Windows:** `LeadHunter-Setup-<version>.exe`
+- **Mac with Apple chip (M1/M2/M3/M4):** `LeadHunter-<version>-mac-arm64.dmg`
+- **Mac with Intel chip:** `LeadHunter-<version>-mac-x64.dmg`
+  (Not sure? Apple menu → **About This Mac** → “Chip: Apple…” = arm64, “Processor: Intel…” = x64.)
 
-To check they worked, open **PowerShell** (Windows key → type `PowerShell` → Enter) and type:
+(No release yet? Repository → **Actions** → the latest green **Build installers** run → scroll
+down to **Artifacts** → download `LeadHunter-Windows` or `LeadHunter-macOS` and unzip it.)
 
-```
-node -v
-git -v
-```
+### Windows
 
-Both should print a version number.
+1. Double-click `LeadHunter-Setup-<version>.exe`.
+2. Windows will show **“Windows protected your PC”** (because the app isn't signed with a paid
+   certificate). Click **More info** → **Run anyway**.
+3. Click through the installer (no admin rights needed). It creates a **desktop shortcut** and a
+   Start-menu entry, and opens Lead Hunter at the end.
 
-## 2. Get the code
+To uninstall: Settings → Apps → Lead Hunter → Uninstall. Your data is kept (see
+[Where your data lives](#where-your-data-lives)) unless you delete that folder yourself.
 
-In PowerShell:
+### Mac
 
-```
-cd $HOME\Documents
-git clone https://github.com/nihalshx/leadhunter.git
-cd leadhunter
-git checkout claude/new-session-5zt1e2
-npm install
-```
+1. Open the `.dmg` and drag **Lead Hunter** into **Applications**.
+2. The first time, **right-click** (or Control-click) Lead Hunter in Applications → **Open** →
+   **Open**. (A normal double-click shows “cannot be opened because the developer cannot be
+   verified”.)
+3. If macOS still refuses: **System Settings → Privacy & Security** → scroll down →
+   **Open Anyway** next to Lead Hunter.
+4. If it ever says the app **“is damaged and can't be opened”**, open **Terminal** and run
+   `xattr -cr "/Applications/Lead Hunter.app"`, then open it again. (This only removes the
+   “downloaded from the internet” mark; it's safe.)
 
-`npm install` downloads everything the app needs (a few minutes the first time).
-No Visual Studio or other build tools are required.
+---
 
-## 3. Start the app
+## 2. First-time setup
 
-```
-npm run dev
-```
-
-The Lead Hunter window opens. To stop it, close the window (or press `Ctrl + C` in PowerShell).
-
-To get the latest version later: `git pull` then `npm install`, then `npm run dev` again.
+1. **Settings → Agency profile:** your agency name, your name, the services you sell (optional
+   starting prices) and the **pitch language**. → **Save changes**. These go into every call opener.
+2. **Free AI (optional):** Settings → API keys → paste a free Gemini key → **Test key**.
+   See [Free AI](#free-ai-google-gemini--optional).
+3. **Instagram (optional):** Settings → Instagram → **Log in to Instagram** with a *spare*
+   account. See [Instagram audit](#instagram-audit-spare-account).
+4. **New Search** → try `Dental clinics` + your area with **10** results.
 
 ---
 
@@ -207,6 +224,15 @@ data folder). On a new computer, enter your API keys and Instagram login again a
 **Clear screenshots & images** frees disk space; leads and results stay.
 API keys are encrypted using Windows/Mac built-in protection, never saved as plain text.
 
+## Updating to a new version
+
+1. **Back up first:** Settings → Data → **Back up now…**
+2. Download the new installer (see [Install the app](#1-install-the-app)) and install it over the old
+   one — no need to uninstall. Your leads, notes and settings stay; the app upgrades its data
+   automatically the first time it starts.
+
+---
+
 ## Troubleshooting
 
 - **Something went wrong?** Settings → Data → **Open logs folder**, and send the file
@@ -226,7 +252,62 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
   with a new name.
 - **“Google Maps layout may have changed — selectors need updating”:** Google changed its page.
   Send the logs file; the fix is usually a small change in `electron/scrapers/selectors.ts`.
-- **`npm` is not recognised:** restart PowerShell (or the computer) after installing Node.js.
+- **Windows: “Windows protected your PC”** when installing: click **More info → Run anyway**
+  (normal for apps without a paid certificate).
+- **Mac: “cannot be opened because the developer cannot be verified”:** right-click the app →
+  **Open**. **“is damaged”:** run `xattr -cr "/Applications/Lead Hunter.app"` in Terminal.
 
-_More sections (Gemini key, Instagram login, searching, calling, exporting, backups,
-installing from the .exe) are added as each phase is built._
+---
+
+## For developers
+
+### Run from source
+
+Needs **Node.js 22 LTS** (nodejs.org) and **Git** (git-scm.com).
+
+```
+git clone https://github.com/nihalshx/leadhunter.git
+cd leadhunter
+npm install
+npm run dev          # start the app with live reload
+npm run typecheck    # TypeScript check
+```
+
+No Visual Studio / Xcode tools are needed: the database library (better-sqlite3) ships ready-made
+binaries for Windows, macOS and Linux.
+
+### Building the installers
+
+- **On your own computer:** `npm run dist` builds for the system you're on
+  (`npm run dist:win` → `release/LeadHunter-Setup-<version>.exe`, `npm run dist:mac` → `.dmg`
+  for Intel and Apple chips). A Mac installer can only be built on a Mac (or on GitHub, below).
+- **On GitHub (free, Windows + Mac at once):** repository → **Actions** → **Build installers** →
+  **Run workflow**. After ~10–15 minutes the run shows **Artifacts** to download.
+  To publish a proper **Release** with the files attached, push a version tag:
+  ```
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+  (Change `"version"` in `package.json` first for later versions, e.g. 1.1.0 → tag `v1.1.0`.)
+
+GitHub's free plan includes build minutes every month; one Windows + Mac build uses only a small
+part of them (Mac minutes count extra on private repositories).
+
+### Project layout
+
+```
+electron/            main process (all scraping, AI, database)
+  main.ts preload.ts ipc.ts settings.ts logger.ts media.ts data.ts phone.ts scoring.ts
+  db/                SQLite schema (migrations.ts) and queries
+  jobs/runner.ts     search job queue: stages, pause / resume / cancel / resume after crash
+  scrapers/          geocode, Google Maps, website audit, social links, Instagram
+                     selectors.ts = every Google Maps / Instagram selector in one place
+  ai/                Gemini client, rate limiter, prompts, reviews, 3×3 grid
+  export/excel.ts    Excel / CSV export
+shared/              types shared by main process and screens
+src/                 React screens (pages/) and components
+build/               app icons
+.github/workflows/   installer builds
+```
+
+No paid services are used. Third-party credits: `THIRD_PARTY_NOTICES.md`.

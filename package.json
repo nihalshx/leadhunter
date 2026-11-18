@@ -1,8 +1,8 @@
 {
   "name": "lead-hunter",
   "productName": "Lead Hunter",
-  "version": "0.1.0",
-  "description": "Find local businesses, audit their online presence and manage sales calls.",
+  "version": "1.0.0",
+  "description": "Find local businesses, audit their website and Instagram, score them and manage sales calls.",
   "private": true,
   "main": "out/main/main.js",
   "author": "Lead Hunter",
@@ -12,7 +12,9 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "dist": "electron-vite build && electron-builder"
+    "dist": "electron-vite build && electron-builder --publish never",
+    "dist:win": "electron-vite build && electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-vite build && electron-builder --mac --x64 --arm64 --publish never"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
@@ -49,18 +51,21 @@
   "build": {
     "appId": "com.leadhunter.app",
     "productName": "Lead Hunter",
+    "copyright": "Lead Hunter",
     "directories": {
       "output": "release",
       "buildResources": "build"
     },
     "files": [
       "out/**/*",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "npmRebuild": false,
     "asarUnpack": [
       "node_modules/better-sqlite3/**/*.node"
     ],
+    "artifactName": "LeadHunter-${version}-${os}-${arch}.${ext}",
     "win": {
       "target": [
         {
@@ -69,14 +74,21 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
+      "allowElevation": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "shortcutName": "Lead Hunter"
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lead Hunter",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "LeadHunter-Setup-${version}.${ext}"
     },
     "mac": {
       "target": [
@@ -88,14 +100,21 @@
           ]
         }
       ],
+      "icon": "build/icon-mac.png",
       "category": "public.app-category.business",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "LeadHunter-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "category": "Office"
+      "category": "Office",
+      "icon": "build/icon.png"
     }
   }
 }

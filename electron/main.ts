@@ -76,6 +76,8 @@ function createMainWindow(): void {
     title: 'Lead Hunter',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f17' : '#f7f8fa',
     autoHideMenuBar: true,
+    // Windows/Linux window + taskbar icon (macOS uses the app bundle's icon).
+    icon: process.platform === 'darwin' ? undefined : path.join(app.getAppPath(), 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
