@@ -50,6 +50,7 @@ export function NewSearchPage() {
   const [area, setArea] = useState<SearchArea>('normal')
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
   const [starting, setStarting] = useState(false)
+  const [checkWebsites, setCheckWebsites] = useState(true)
 
   async function findLocation(e?: FormEvent) {
     e?.preventDefault()
@@ -100,7 +101,7 @@ export function NewSearchPage() {
         bbox: place.bbox,
         maxResults,
         area,
-        stages: { website: false, instagram: false, ai: false },
+        stages: { website: checkWebsites, instagram: false, ai: false },
         filters
       })
       navigate('/jobs')
@@ -279,11 +280,19 @@ export function NewSearchPage() {
           </Card>
 
           <Card>
-            <CardHeader title="4. Extra checks" description="These are added in later phases." />
-            <CardBody className="flex flex-wrap gap-2">
-              <Badge>Website audit · phase 3</Badge>
-              <Badge>Instagram audit · phase 7</Badge>
-              <Badge>AI review · phase 6</Badge>
+            <CardHeader title="4. Extra checks" />
+            <CardBody className="space-y-3">
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={checkWebsites} onChange={(e) => setCheckWebsites(e.target.checked)} />
+                <span>
+                  <b>Website audit</b> — screenshots, mobile-friendly, speed, ads/pixels, emails and social links.
+                  <span className="block text-xs text-muted-foreground">Takes about 20–40 seconds per website.</span>
+                </span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Badge>Instagram audit · phase 7</Badge>
+                <Badge>AI review · phase 6</Badge>
+              </div>
             </CardBody>
           </Card>
         </div>

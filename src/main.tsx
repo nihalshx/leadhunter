@@ -9,6 +9,7 @@ import { HomePage } from '@/pages/Home'
 import { NewSearchPage } from '@/pages/NewSearch'
 import { JobsPage } from '@/pages/Jobs'
 import { LeadsPage } from '@/pages/Leads'
+import { LeadDetailPage } from '@/pages/LeadDetail'
 import { CallTrackerPage } from '@/pages/CallTracker'
 import { ExportPage } from '@/pages/Export'
 import { SettingsPage } from '@/pages/Settings'
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="search" element={<NewSearchPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="leads" element={<LeadsPage />} />
+              <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="calls" element={<CallTrackerPage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<SettingsPage />} />

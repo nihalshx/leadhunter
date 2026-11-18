@@ -3,7 +3,7 @@
 
 import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settings'
 import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
-import type { LeadRow } from './leads'
+import type { LeadDetail, LeadRow } from './leads'
 
 export interface AppInfo {
   version: string
@@ -60,5 +60,8 @@ export interface LeadHunterApi {
   }
   leads: {
     list(): Promise<LeadRow[]>
+    get(id: number): Promise<LeadDetail | null>
+    /** Check (or re-check) this lead's website now. */
+    auditWebsite(id: number): Promise<LeadDetail | null>
   }
 }

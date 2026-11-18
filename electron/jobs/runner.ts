@@ -29,6 +29,8 @@ import { geocode } from '../scrapers/geocode'
 import { randomBetween, showWindow, sleep } from '../scrapers/browser'
 import { getSettings } from '../settings'
 import { getDb } from '../db'
+import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts } from '../db/audits'
+import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
 import { log } from '../logger'
 
 class PauseSignal extends Error {}
@@ -159,6 +161,7 @@ async function run(id: number): Promise<void> {
     await stageGeocode(job)
     await stageMapsSearch(job)
     await stagePlaceDetails(job)
+    await stageWebsiteAudit(job)
     // Website, Instagram, AI and scoring stages arrive in later phases.
     updateSearch(id, { stage: 'done', status: 'done' })
     const c = getSearchRecord(id)!.counts
@@ -399,5 +402,52 @@ async function stagePlaceDetails(job: Running): Promise<void> {
     }
   } catch (err) {
     asAttention(err)
+  }
+}
+
+// ---------------- Stage: website audit ----------------
+
+/** A website checked this recently (e.g. in an earlier search) is not checked again. */
+const REAUDIT_AFTER_DAYS = 7
+
+async function stageWebsiteAudit(job: Running): Promise<void> {
+  const rec = getSearchRecord(job.id)!
+  if (rec.input.stages?.website === false) return
+  setStage(job, 'website_audit')
+  const region = getSettings().scraping.defaultRegion || 'IN'
+  const pending = pendingWebsiteAudits(job.id)
+  const c = counts(job)
+  const refresh = () => {
+    const wc = websiteCounts(job.id)
+    c.websites = wc.done
+    c.websitesTotal = wc.total
+    saveCounts(job, c)
+  }
+  refresh()
+  if (!pending.length) return
+  const withSite = pending.filter((p) => p.websiteUrl).length
+  jobLog(job.id, `Checking ${withSite} websites (${pending.length - withSite} businesses have no website)…`)
+  let offlineInARow = 0
+  for (const item of pending) {
+    checkpoint(job)
+    if (!item.websiteUrl) {
+      saveWebsiteAudit(item.businessId, noWebsiteAudit(), region)
+    } else if (item.auditedAt && Date.now() - new Date(item.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000) {
+      jobLog(job.id, `${item.name}: website was checked recently, keeping that result`)
+    } else {
+      jobLog(job.id, `Checking website of ${item.name}…`)
+      const audit = await auditWebsite(item.websiteUrl, item.businessId, (m) => jobLog(job.id, m))
+      // No internet at all: pause instead of marking every site as broken.
+      if (/INTERNET_DISCONNECTED|NETWORK_CHANGED|ERR_PROXY_CONNECTION_FAILED/i.test(audit.error ?? '')) {
+        if (++offlineInARow >= 2) {
+          throw new AttentionPause({ kind: 'network', message: 'Your internet connection seems to be down. Reconnect, then press Resume.' })
+        }
+        continue
+      }
+      offlineInARow = 0
+      saveWebsiteAudit(item.businessId, audit, region)
+    }
+    markWebsiteDone(job.id, item.businessId)
+    refresh()
   }
 }

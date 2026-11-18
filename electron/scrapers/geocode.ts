@@ -60,9 +60,19 @@ async function nominatim(params: Record<string, string>): Promise<GeocodeResult[
  *  2. towns/areas matching the first part ("Kakkanad"), preferring ones that mention the rest ("Kochi"),
  *  3. anything (roads, landmarks, buildings).
  */
+const cache = new Map<string, GeocodeResult[]>()
+
 export async function geocode(query: string): Promise<GeocodeResult[]> {
   const q = query.trim()
   if (!q) return []
+  const cached = cache.get(q.toLowerCase())
+  if (cached) return cached
+  const results = await lookup(q)
+  if (results.length) cache.set(q.toLowerCase(), results)
+  return results
+}
+
+async function lookup(q: string): Promise<GeocodeResult[]> {
   const out: GeocodeResult[] = []
   const add = (list: GeocodeResult[]) => {
     for (const r of list) if (!out.some((o) => o.displayName === r.displayName)) out.push(r)

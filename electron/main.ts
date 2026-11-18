@@ -8,6 +8,9 @@ import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
 import { nominatimUserAgent } from './scrapers/geocode'
+import { handleMediaProtocol, registerMediaScheme } from './media'
+
+registerMediaScheme()
 
 let mainWindow: BrowserWindow | null = null
 
@@ -39,6 +42,7 @@ async function start(): Promise<void> {
   log.info(`Lead Hunter ${app.getVersion()} starting on ${process.platform} (Electron ${process.versions.electron})`)
 
   openDatabase(userData)
+  handleMediaProtocol()
   applyTheme()
   initJobs()
   registerIpc(applyTheme)

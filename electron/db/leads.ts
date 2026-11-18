@@ -38,7 +38,7 @@ function findExisting(place: MapsPlace, e164: string | null): BusinessRow | unde
   return undefined
 }
 
-function addPhone(businessId: number, raw: string | null, region: string, source: 'maps' | 'website'): void {
+export function addPhone(businessId: number, raw: string | null, region: string, source: 'maps' | 'website'): void {
   const phone = normalisePhone(raw, region)
   if (!phone) return
   const db = getDb()
@@ -191,6 +191,9 @@ interface LeadDbRow {
   type: PhoneType | null
   search_ids: string | null
   niches: string | null
+  audit_json: string | null
+  email_count: number
+  social_count: number
 }
 
 export function listLeads(): LeadRow[] {
@@ -198,19 +201,34 @@ export function listLeads(): LeadRow[] {
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
          b.maps_url, b.created_at, c.status, c.follow_up_date, li.opportunity_score AS score,
-         p.e164, p.raw, p.type,
+         p.e164, p.raw, p.type, wa.data_json AS audit_json,
+         (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
+         (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
          (SELECT GROUP_CONCAT(search_id) FROM search_results WHERE business_id = b.id) AS search_ids,
          (SELECT GROUP_CONCAT(DISTINCT s.niche) FROM search_results sr JOIN searches s ON s.id = sr.search_id WHERE sr.business_id = b.id) AS niches
        FROM businesses b
        LEFT JOIN crm c ON c.business_id = b.id
        LEFT JOIN lead_insights li ON li.business_id = b.id
+       LEFT JOIN website_audits wa ON wa.business_id = b.id
        LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id ORDER BY is_primary DESC, id LIMIT 1)
        ORDER BY b.id DESC`
     )
     .all() as LeadDbRow[]
   return rows.map((r) => {
     const phone = r.e164 ? normalisePhone(r.e164) : null
+    let audit: { reachable?: boolean; viewport?: boolean; runningAds?: boolean } | null = null
+    try {
+      audit = r.audit_json ? JSON.parse(r.audit_json) : null
+    } catch {
+      audit = null
+    }
+    const websiteStatus: LeadRow['websiteStatus'] = !r.website_url ? 'none' : !audit ? 'not_checked' : audit.reachable ? 'ok' : 'down'
     return {
+      websiteStatus,
+      mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,
+      runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
+      emailCount: r.email_count,
+      socialCount: r.social_count,
       id: r.id,
       name: r.name,
       category: r.category,

@@ -31,8 +31,47 @@ export interface LeadRow {
   status: string
   followUpDate: string | null
   score: number | null
+  /** none = no website; not_checked; down = didn't load; ok = loaded. */
+  websiteStatus: 'none' | 'not_checked' | 'down' | 'ok'
+  mobileFriendly: boolean | null
+  runningAds: boolean | null
+  emailCount: number
+  socialCount: number
   /** Searches (ids) this business was found in. */
   searchIds: number[]
   niches: string
+  createdAt: string
+}
+
+export interface LeadPhone {
+  e164: string | null
+  display: string
+  type: PhoneType
+  source: string
+  isPrimary: boolean
+}
+
+export interface LeadDetail {
+  id: number
+  name: string
+  category: string | null
+  address: string | null
+  area: string | null
+  city: string | null
+  lat: number | null
+  lng: number | null
+  mapsUrl: string | null
+  rating: number | null
+  reviewCount: number | null
+  hours: Record<string, string[]> | null
+  websiteUrl: string | null
+  phones: LeadPhone[]
+  emails: { email: string; sourceUrl: string | null }[]
+  socials: import('./website').SocialLink[]
+  website: import('./website').WebsiteAudit | null
+  status: string
+  followUpDate: string | null
+  notes: string
+  searches: { id: number; niche: string; locationText: string; alreadyInList: boolean }[]
   createdAt: string
 }

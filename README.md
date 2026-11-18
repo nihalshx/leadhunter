@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–2 of 9 are done (app skeleton + Google Maps search). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–3 of 9 are done (app skeleton, Google Maps search, website audit). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -70,6 +70,21 @@ If a business was already found in an earlier search, it is marked “already in
 its status and notes are never reset.
 
 **Show live browser** (on the Jobs screen) lets you watch the app's own browser at work.
+
+### Website audit
+
+Leave **Website audit** ticked on the New Search screen (it is on by default). For every business
+with a website, the app takes a desktop and a mobile screenshot and checks: does it load, is it
+secure (HTTPS), how fast, is it mobile-friendly, title/description/heading, which ads and
+tracking tags it has (Meta Pixel, Google Ads, Analytics…), what it's built with (WordPress, Wix…),
+contact form / WhatsApp button / click-to-call, the copyright year, broken links, and it collects
+**emails** and **social media links** (Instagram, Facebook, LinkedIn, YouTube…).
+It takes about 10–40 seconds per website.
+
+Click a business name in **Leads** to open its detail page with all of this. **Check again**
+re-checks the website at any time (also works for leads found before the website audit existed).
+
+Optional: Settings → API keys → turn on **PageSpeed Insights** for Google's speed score (slower).
 
 ---
 

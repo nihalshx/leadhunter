@@ -45,7 +45,9 @@ const api: LeadHunterApi = {
     onLog: (cb) => subscribe('jobs:log', cb)
   },
   leads: {
-    list: () => invoke('leads:list')
+    list: () => invoke('leads:list'),
+    get: (id) => invoke('leads:get', id),
+    auditWebsite: (id) => invoke('leads:auditWebsite', id)
   }
 }
 

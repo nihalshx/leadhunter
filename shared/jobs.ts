@@ -75,6 +75,8 @@ export interface JobCounts {
   duplicates: number
   details: number
   detailsTotal: number
+  websites: number
+  websitesTotal: number
   tilesDone: number
   tilesTotal: number
 }
@@ -86,6 +88,8 @@ export const EMPTY_COUNTS: JobCounts = {
   duplicates: 0,
   details: 0,
   detailsTotal: 0,
+  websites: 0,
+  websitesTotal: 0,
   tilesDone: 0,
   tilesTotal: 0
 }

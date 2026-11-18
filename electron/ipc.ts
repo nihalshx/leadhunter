@@ -19,6 +19,8 @@ import { isWindowVisible, refreshSessions, showWindow } from './scrapers/browser
 import { cancelJob, createJob, pauseJob, resumeJob } from './jobs/runner'
 import { listJobLogs, listJobViews } from './db/searches'
 import { listLeads } from './db/leads'
+import { getLeadDetail, saveWebsiteAudit } from './db/audits'
+import { auditWebsite, noWebsiteAudit } from './scrapers/website'
 
 function handle(channel: string, fn: (...args: any[]) => unknown): void {
   ipcMain.handle(channel, async (_event, ...args) => {
@@ -77,4 +79,13 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('jobs:browserVisible', () => isWindowVisible('persist:maps'))
 
   handle('leads:list', () => listLeads())
+  handle('leads:get', (id: number) => getLeadDetail(Number(id)))
+  handle('leads:auditWebsite', async (id: number) => {
+    const lead = getLeadDetail(Number(id))
+    if (!lead) return null
+    const region = getSettings().scraping.defaultRegion || 'IN'
+    const audit = lead.websiteUrl ? await auditWebsite(lead.websiteUrl, lead.id) : noWebsiteAudit()
+    saveWebsiteAudit(lead.id, audit, region)
+    return getLeadDetail(lead.id)
+  })
 }

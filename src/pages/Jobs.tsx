@@ -24,7 +24,7 @@ const STATUS_LABEL: Record<JobStatus, string> = {
   error: 'Error'
 }
 
-const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details']
+const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details', 'website_audit']
 
 function timeAgo(sqlDate: string): string {
   const d = new Date(sqlDate.includes('T') ? sqlDate : sqlDate.replace(' ', 'T') + 'Z')
@@ -106,6 +106,9 @@ function StageRow({ job, stage, label }: { job: JobView; stage: JobStage; label:
   if (stage === 'maps_search') {
     progress = done ? 1 : Math.min(1, c.kept / Math.max(1, job.maxResults))
     detail = `${c.kept} of up to ${job.maxResults} saved${c.tilesTotal > 1 ? ` · area part ${Math.min(c.tilesDone + 1, c.tilesTotal)}/${c.tilesTotal}` : ''}`
+  } else if (stage === 'website_audit') {
+    progress = c.websitesTotal ? c.websites / c.websitesTotal : done ? 1 : 0
+    detail = c.websitesTotal ? `${c.websites} of ${c.websitesTotal}` : ''
   } else if (stage === 'place_details') {
     progress = c.detailsTotal ? c.details / c.detailsTotal : done ? 1 : 0
     detail = c.detailsTotal ? `${c.details} of ${c.detailsTotal}` : ''

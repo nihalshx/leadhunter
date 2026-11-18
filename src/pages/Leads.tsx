@@ -32,8 +32,12 @@ const columns = [
       const r = info.row.original
       return (
         <div className="min-w-40 max-w-64">
-          <div className="font-medium">{r.name}</div>
-          <div className="text-xs text-muted-foreground">{r.category ?? '—'}</div>
+          <Link to={`/leads/${r.id}`} className="font-medium hover:text-primary hover:underline">
+            {r.name}
+          </Link>
+          <div className="text-xs text-muted-foreground">
+            {[r.category, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null].filter(Boolean).join(' · ') || '—'}
+          </div>
         </div>
       )
     }
@@ -82,10 +86,19 @@ const columns = [
     cell: (info) => {
       const url = info.getValue()
       if (!url) return <Badge tone="warning">No website</Badge>
+      const r = info.row.original
       return (
-        <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-44 items-center gap-1 truncate text-sm text-primary hover:underline">
-          <Globe className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{hostname(url)}</span>
-        </a>
+        <div className="max-w-44">
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-sm text-primary hover:underline">
+            <Globe className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{hostname(url)}</span>
+          </a>
+          <div className="text-xs text-muted-foreground">
+            {r.websiteStatus === 'not_checked' && 'Not checked'}
+            {r.websiteStatus === 'down' && <span className="text-danger">Not working</span>}
+            {r.websiteStatus === 'ok' &&
+              [r.mobileFriendly ? null : 'Not mobile-friendly', r.runningAds ? 'Runs ads' : 'No ads'].filter(Boolean).join(' · ')}
+          </div>
+        </div>
       )
     }
   }),
