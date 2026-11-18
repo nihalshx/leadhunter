@@ -14,12 +14,14 @@ import {
   type ThemeMode
 } from '@shared/settings'
 import { api } from '@/lib/api'
+import { useSearchParams } from 'react-router-dom'
+import { SheetsConnectCard } from '@/components/Sheets'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch } from '@/components/ui'
 
-const TABS = ['API keys', 'Instagram', 'Agency profile', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+const TABS = ['API keys', 'Instagram', 'Agency profile', 'Google Sheets', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -31,7 +33,8 @@ function num(value: string, fallback: number): number {
 
 export function SettingsPage() {
   const toast = useToast()
-  const [tab, setTab] = useState<Tab>('API keys')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'API keys')
   const [saved, setSaved] = useState<AppSettings | null>(null)
   const [draft, setDraft] = useState<AppSettings | null>(null)
   const [saving, setSaving] = useState(false)
@@ -118,6 +121,7 @@ export function SettingsPage() {
           {tab === 'API keys' && <ApiKeysTab s={draft} update={update} />}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
+          {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
           {tab === 'Data' && <DataTab />}
@@ -527,6 +531,33 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
 }
 
 // ---------------- Scraping ----------------
+
+function SheetsTab({ s, update }: { s: AppSettings; update: Updater }) {
+  return (
+    <>
+      <SheetsConnectCard />
+      <Card>
+        <CardHeader title="Sync options" description="Click Save changes at the top after changing these." />
+        <CardBody className="space-y-4">
+          <Switch
+            checked={s.sheets.autoSync}
+            onChange={(v) => update('sheets', { autoSync: v })}
+            label="Update the Sheet automatically (after every search, and every 30 minutes while NextLead is open)"
+          />
+          <Switch
+            checked={s.sheets.skipClosed}
+            onChange={(v) => update('sheets', { skipClosed: v })}
+            label="Leave out Won, Lost and Not interested leads"
+          />
+          <p className="text-xs text-muted-foreground">
+            Tip: in the Sheet, change only <b>Status</b>, <b>Follow-up date</b> and <b>Notes</b> — those come back into NextLead on the next sync.
+            Other columns are rewritten by NextLead each time.
+          </p>
+        </CardBody>
+      </Card>
+    </>
+  )
+}
 
 function ScrapingTab({ s, update }: { s: AppSettings; update: Updater }) {
   const sc = s.scraping

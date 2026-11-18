@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select } from '@/components/ui'
+import { SheetsExportCard } from '@/components/Sheets'
 
 /** Strip Electron's "Error invoking remote method…" prefix from error messages. */
 export function cleanError(err: unknown): string {
@@ -175,6 +176,7 @@ export function ExportPage() {
             </CardBody>
           </Card>
           {last && <ExportDone result={last} />}
+          <SheetsExportCard />
         </div>
       </div>
     </>

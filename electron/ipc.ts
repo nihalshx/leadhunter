@@ -5,6 +5,7 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultFileName, loadLeads, writeExport } from './export/excel'
 import type { ExportOptions } from '@shared/export'
+import { connectSheets, disconnectSheets, getAppsScript, getSheetsStatus, syncSheets } from './sheets'
 import { aiEnabled, hasKey, testKey } from './ai/gemini'
 import { usageToday } from './ai/limiter'
 import { aiRunState, startPendingRun, stopPendingRun } from './ai/pending'
@@ -208,6 +209,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
   // Remember the last folder used for exports (Documents by default).
   let exportDir = app.getPath('documents')
   const exported = new Set<string>()
+  handle('sheets:status', () => getSheetsStatus())
+  handle('sheets:script', () => getAppsScript())
+  handle('sheets:connect', (url: string) => connectSheets(String(url ?? '')))
+  handle('sheets:disconnect', () => disconnectSheets())
+  handle('sheets:sync', () => syncSheets('manual'))
+  handle('sheets:open', async () => {
+    const { sheetUrl } = await getSheetsStatus()
+    if (sheetUrl && /^https:\/\/docs\.google\.com\//.test(sheetUrl)) await shell.openExternal(sheetUrl)
+  })
+
   handle('export:count', (opts: ExportOptions) => loadLeads(opts).length)
   handle('export:run', async (opts: ExportOptions) => {
     const { name, label } = defaultFileName(opts)

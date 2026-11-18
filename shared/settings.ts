@@ -61,6 +61,12 @@ export interface AppSettings {
     concurrency: number
   }
   scoring: ScoringWeights
+  sheets: {
+    /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
+    autoSync: boolean
+    /** Leave out Won / Lost / Not interested. */
+    skipClosed: boolean
+  }
 }
 
 export const DEFAULT_SCORING: ScoringWeights = {
@@ -153,11 +159,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
     userAgent: '',
     concurrency: 1
   },
-  scoring: { ...DEFAULT_SCORING }
+  scoring: { ...DEFAULT_SCORING },
+  sheets: {
+    autoSync: true,
+    skipClosed: false
+  }
 }
 
 /** Secrets are stored encrypted and never sent back to the UI in full. */
-export const SECRET_KEYS = ['geminiApiKey', 'pageSpeedApiKey'] as const
+export const SECRET_KEYS = ['geminiApiKey', 'pageSpeedApiKey', 'sheetsUrl', 'sheetsToken'] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 
 export interface SecretStatus {

@@ -209,10 +209,32 @@ The Excel file has three sheets:
   Maps link, rating, reviews, opening hours.
 - **Summary** — totals, how many leads have each problem, and how many are in each status.
 
-**Google Sheets:** open sheets.google.com → **File → Import → Upload** → pick the file.
-Note: changes you make in Excel or Sheets are not copied back into the app. In Google Sheets the
-WhatsApp and website links work; “Call” (tel:) links may not be clickable on a computer — use the
-phone number instead.
+**One-off upload to Google Sheets:** open sheets.google.com → **File → Import → Upload** → pick
+the file. Changes made in an uploaded file are not copied back into the app.
+
+### Live Google Sheet (connect once, stays up to date)
+
+NextLead can keep a Google Sheet updated for you, free. Setup takes about 3 minutes, once:
+
+1. **Settings → Google Sheets.** Click **Open a new Sheet** and give the Sheet a name.
+2. In the Sheet: **Extensions → Apps Script**. Delete the code there, click **Copy script** in
+   NextLead, paste it, and click the save icon.
+3. **Deploy → New deployment** → gear ⚙ → **Web app**. *Execute as:* **Me**. *Who has access:*
+   **Anyone**. Click **Deploy**.
+4. Google asks for permission → **Authorize access** → your account. If it says “Google hasn't
+   verified this app”, click **Advanced → Go to … (unsafe) → Allow**. This is normal: it's your own
+   script in your own account.
+5. Copy the **Web app URL** (ends in `/exec`), paste it in NextLead and click **Connect**, then
+   **Sync now**.
+
+After that the Sheet updates by itself after every search and every 30 minutes while NextLead is
+open (or click **Sync now** on the Export screen). It has a **Call List** tab (Status dropdown,
+WhatsApp and map links, colours) and a **Full Details** tab.
+
+**Working from the Sheet:** you or a teammate can change **Status**, **Follow-up date** and
+**Notes** in the Call List tab — NextLead picks those up on the next sync. Other columns are
+rewritten by NextLead each time. If the same lead was changed in both places, the Sheet's change
+wins. The script holds a secret code, so only your NextLead can write to that Sheet.
 
 ---
 
@@ -268,6 +290,10 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
   (normal for apps without a paid certificate).
 - **Mac: “cannot be opened because the developer cannot be verified”:** right-click the app →
   **Open**. **“is damaged”:** run `xattr -cr "/Applications/NextLead.app"` in Terminal.
+- **Google Sheets says “asked for a sign-in”:** in Apps Script, **Deploy → Manage deployments →
+  ✏️ Edit**, set *Who has access* to **Anyone**, choose **Version: New version**, **Deploy**.
+- **Google Sheets says “different secret code”:** copy the script from NextLead again, paste it over
+  the old one, then **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
 
 ---
 

@@ -7,6 +7,7 @@ import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
+import { startSheetsTimer } from './sheets'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
@@ -51,6 +52,7 @@ async function start(): Promise<void> {
   handleMediaProtocol()
   applyTheme()
   initJobs()
+  startSheetsTimer()
   // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
   setTimeout(() => {
     try {

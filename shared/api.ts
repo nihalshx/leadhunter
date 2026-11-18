@@ -6,6 +6,7 @@ import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
 import type { ExportOptions, ExportResult } from './export'
+import type { SheetsStatus, SheetsSyncResult } from './sheets'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -120,5 +121,16 @@ export interface NextLeadApi {
     run(opts: ExportOptions): Promise<ExportResult>
     openFile(path: string): Promise<void>
     showInFolder(path: string): Promise<void>
+  }
+  sheets: {
+    status(): Promise<SheetsStatus>
+    /** The Apps Script to paste into the Google Sheet. */
+    script(): Promise<string>
+    /** Test the Web app link and save it. */
+    connect(url: string): Promise<SheetsStatus>
+    disconnect(): Promise<SheetsStatus>
+    sync(): Promise<SheetsSyncResult>
+    openSheet(): Promise<void>
+    onChange(cb: (s: SheetsStatus) => void): () => void
   }
 }

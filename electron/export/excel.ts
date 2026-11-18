@@ -14,7 +14,7 @@ import { CLOSED_STATUSES, type Problem } from '@shared/insights'
 import { CRM_STATUSES } from '@shared/leads'
 import type { SocialLink, WebsiteAudit } from '@shared/website'
 
-interface ExportLead {
+export interface ExportLead {
   id: number
   name: string
   category: string | null
@@ -152,8 +152,8 @@ function ymdToDate(ymd: string | null): Date | null {
   return new Date(Date.UTC(y, m - 1, d))
 }
 
-const yesNo = (v: boolean | null | undefined) => (v == null ? '' : v ? 'Yes' : 'No')
-const typeLabel = (t: string) => (t === 'mobile' ? 'Mobile' : t === 'landline' ? 'Landline' : 'Unknown')
+export const yesNo = (v: boolean | null | undefined) => (v == null ? '' : v ? 'Yes' : 'No')
+export const typeLabel = (t: string) => (t === 'mobile' ? 'Mobile' : t === 'landline' ? 'Landline' : 'Unknown')
 
 function websiteStatus(l: ExportLead): string {
   if (!l.websiteUrl) return 'No website'
@@ -167,7 +167,7 @@ function instagramStatus(l: ExportLead): string {
   return l.instagram.data?.inactive ? 'Inactive' : 'Active'
 }
 
-const HEADER_FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } }
+const HEADER_FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF111111' } }
 const HEADER_FONT: Partial<ExcelJS.Font> = { bold: true, color: { argb: 'FFFFFFFF' } }
 
 function styleHeader(ws: ExcelJS.Worksheet): void {
@@ -210,7 +210,7 @@ const CALL_COLUMNS: { header: string; key: string; width: number }[] = [
   { header: 'Notes', key: 'notes', width: 40 }
 ]
 
-function callListValues(l: ExportLead) {
+export function callListValues(l: ExportLead) {
   const p = l.phones[0]
   return {
     score: l.score,
@@ -300,14 +300,21 @@ function addCallList(wb: ExcelJS.Workbook, leads: ExportLead[]): void {
 
 // ---------------- Full Details ----------------
 
-function addFullDetails(wb: ExcelJS.Workbook, leads: ExportLead[]): void {
-  const ws = wb.addWorksheet('Full Details')
+export interface DetailColumn {
+  header: string
+  width: number
+  get: (l: ExportLead) => unknown
+  link?: boolean
+}
+
+/** Every collected field, one column each (Excel "Full Details" sheet and Google Sheets). */
+export function fullDetailColumns(): DetailColumn[] {
   const social = (l: ExportLead, platform: string) =>
     l.socials
       .filter((s) => s.platform === platform)
       .map((s) => s.url)
       .join('\n')
-  const columns: { header: string; width: number; get: (l: ExportLead) => unknown; link?: boolean }[] = [
+  return [
     { header: 'Score', width: 8, get: (l) => l.score },
     { header: 'Business', width: 34, get: (l) => l.name },
     { header: 'Category', width: 18, get: (l) => l.category },
@@ -377,6 +384,11 @@ function addFullDetails(wb: ExcelJS.Workbook, leads: ExportLead[]): void {
     { header: 'Notes', width: 40, get: (l) => l.notes },
     { header: 'Added on', width: 14, get: (l) => (l.createdAt ? new Date(l.createdAt.replace(' ', 'T') + 'Z') : null) }
   ]
+}
+
+function addFullDetails(wb: ExcelJS.Workbook, leads: ExportLead[]): void {
+  const ws = wb.addWorksheet('Full Details')
+  const columns = fullDetailColumns()
   ws.columns = columns.map((c) => ({ header: c.header, width: c.width }))
   for (const l of leads) {
     const row = ws.addRow(columns.map((c) => c.get(l) ?? ''))

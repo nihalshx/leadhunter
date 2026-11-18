@@ -87,6 +87,15 @@ const api: NextLeadApi = {
     onProgress: (cb) => subscribe('ai:progress', cb),
     reviewLead: (id) => invoke('ai:reviewLead', id)
   },
+  sheets: {
+    status: () => invoke('sheets:status'),
+    script: () => invoke('sheets:script'),
+    connect: (url) => invoke('sheets:connect', url),
+    disconnect: () => invoke('sheets:disconnect'),
+    sync: () => invoke('sheets:sync'),
+    openSheet: () => invoke('sheets:open'),
+    onChange: (cb) => subscribe('sheets:changed', cb)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),

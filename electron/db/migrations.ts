@@ -164,5 +164,14 @@ export const MIGRATIONS: string[] = [
     message   TEXT NOT NULL
   );
   CREATE INDEX idx_job_logs_search ON job_logs(search_id);
+  `,
+
+  /* v3: Google Sheets sync — what NextLead last wrote to the Sheet, to spot edits made there */ `
+  CREATE TABLE sheet_sync (
+    business_id    INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    status         TEXT NOT NULL DEFAULT '',
+    follow_up_date TEXT NOT NULL DEFAULT '',
+    notes          TEXT NOT NULL DEFAULT ''
+  );
   `
 ]
