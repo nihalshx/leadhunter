@@ -91,6 +91,11 @@ jobs:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.release != '') || startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     runs-on: ubuntu-latest
+    env:
+      # Public repo the website's download buttons point at. Needs the RELEASES_TOKEN secret
+      # (a GitHub token allowed to write to that repo); without it this step is skipped.
+      PUBLIC_REPO: ${{ vars.RELEASES_REPO || format('{0}/nextlead-releases', github.repository_owner) }}
+      RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -104,3 +109,22 @@ jobs:
           name: NextLead ${{ env.RELEASE_TAG }}
           files: dist/*
           generate_release_notes: true
+      - name: Publish installers to the public downloads repo
+        if: ${{ env.RELEASES_TOKEN != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.PUBLIC_REPO }}
+          token: ${{ env.RELEASES_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: NextLead ${{ env.RELEASE_TAG }}
+          make_latest: true
+          files: dist/*
+          body: |
+            NextLead ${{ env.RELEASE_TAG }} by Codifykit.
+
+            - Windows: download **NextLead-Setup.exe**
+            - Mac with Apple chip (M1–M4): **NextLead-mac-arm64.dmg**
+            - Mac with Intel chip: **NextLead-mac-x64.dmg**
+      - name: Note when the public downloads repo is not set up
+        if: ${{ env.RELEASES_TOKEN == '' }}
+        run: echo "::warning::RELEASES_TOKEN secret not set, so installers were not copied to ${{ env.PUBLIC_REPO }}."

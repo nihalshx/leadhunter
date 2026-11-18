@@ -3,10 +3,12 @@
 // Where the installers are downloaded from. Leave a link empty ('') and its
 // button shows "Downloads are being prepared" instead of a broken link.
 const VERSION = '1.0.0'
+// "latest" always points at the newest release in the public downloads repo.
+const RELEASES = 'https://github.com/nihalshx/nextlead-releases/releases/latest/download/'
 const DOWNLOADS = {
-  windows: '',
-  macArm: '',
-  macIntel: ''
+  windows: RELEASES + 'NextLead-Setup.exe',
+  macArm: RELEASES + 'NextLead-mac-arm64.dmg',
+  macIntel: RELEASES + 'NextLead-mac-x64.dmg'
 }
 // ──────────────────────────────────────────────────────────────────────────
 
