@@ -12,7 +12,7 @@ let dbFile = ''
 
 export function openDatabase(dataDir: string): Database.Database {
   fs.mkdirSync(dataDir, { recursive: true })
-  dbFile = path.join(dataDir, 'lead-hunter.db')
+  dbFile = path.join(dataDir, 'nextlead.db')
   db = new Database(dbFile)
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')

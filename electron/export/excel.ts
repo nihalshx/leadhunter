@@ -405,7 +405,7 @@ function addSummary(wb: ExcelJS.Workbook, leads: ExportLead[], opts: ExportOptio
   }
   const pair = (a: string, b: unknown) => ws.addRow([a, b])
 
-  title('Lead Hunter export')
+  title('NextLead export')
   pair('Exported on', new Date()).getCell(2).numFmt = 'dd-mmm-yyyy hh:mm'
   pair('Leads', scopeLabel)
   if (opts.scope.kind === 'search') {
@@ -471,7 +471,7 @@ export async function writeExport(filePath: string, opts: ExportOptions, scopeLa
     return leads.length
   }
   const wb = new ExcelJS.Workbook()
-  wb.creator = 'Lead Hunter'
+  wb.creator = 'NextLead'
   wb.created = new Date()
   addCallList(wb, leads)
   addFullDetails(wb, leads)
@@ -480,7 +480,7 @@ export async function writeExport(filePath: string, opts: ExportOptions, scopeLa
   return leads.length
 }
 
-/** LeadHunter_<niche>_<location>_<date>.xlsx */
+/** NextLead_<niche>_<location>_<date>.xlsx */
 export function defaultFileName(opts: ExportOptions): { name: string; label: string } {
   const clean = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40)
   const d = new Date()
@@ -497,5 +497,5 @@ export function defaultFileName(opts: ExportOptions): { name: string; label: str
     middle = clean(opts.scope.label) || 'Selected'
     label = opts.scope.label
   }
-  return { name: `LeadHunter_${middle}_${date}.${opts.format}`, label }
+  return { name: `NextLead_${middle}_${date}.${opts.format}`, label }
 }

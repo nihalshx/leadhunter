@@ -1,4 +1,4 @@
-// Small rotating file logger. Writes to <userData>/logs/lead-hunter.log and keeps
+// Small rotating file logger. Writes to <userData>/logs/nextlead.log and keeps
 // a few older files, so the owner can send logs when something goes wrong.
 
 import fs from 'node:fs'
@@ -13,7 +13,7 @@ let logFile = ''
 export function initLogger(dir: string): void {
   logDir = dir
   fs.mkdirSync(logDir, { recursive: true })
-  logFile = path.join(logDir, 'lead-hunter.log')
+  logFile = path.join(logDir, 'nextlead.log')
 }
 
 export function getLogDir(): string {

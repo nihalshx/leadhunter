@@ -52,9 +52,9 @@ export function Layout() {
   return (
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <Logo className="h-8 w-8" />
-          <span className="text-base font-semibold tracking-tight">Lead Hunter</span>
+        <div className="px-5 pt-5 pb-4">
+          <Logo className="h-7 w-auto" />
+          <div className="mt-1 pl-0.5 text-[11px] font-medium text-muted-foreground">by Codifykit</div>
         </div>
         <nav className="flex flex-1 flex-col gap-1 px-3">
           {NAV.map((item) => (
@@ -108,7 +108,7 @@ function AiModeSwitch() {
         {!hasKey && <span className="block text-[11px] font-normal">no key yet</span>}
       </span>
       <span className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors', enabled ? 'bg-primary' : 'bg-input')}>
-        <span className={cn('absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', enabled && 'translate-x-4')} />
+        <span className={cn('absolute top-0.5 left-0.5 h-4 w-4 rounded-full shadow transition-transform', enabled ? 'translate-x-4 bg-primary-foreground' : 'bg-white')} />
       </span>
     </button>
   )

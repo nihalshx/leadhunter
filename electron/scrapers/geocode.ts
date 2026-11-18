@@ -10,7 +10,7 @@ let lastRequest = 0
 let chain: Promise<unknown> = Promise.resolve()
 
 export function nominatimUserAgent(): string {
-  return `LeadHunter-Desktop/${app.getVersion()} (local business research app)`
+  return `NextLead-Desktop/${app.getVersion()} (local business research app)`
 }
 
 async function politeFetch(url: string): Promise<Response> {

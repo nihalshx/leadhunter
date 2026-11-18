@@ -16,7 +16,7 @@ import { useToast } from '@/components/Toast'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
+import { ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
 import { ExportDone, useExportRunner } from '@/pages/Export'
 
@@ -42,7 +42,7 @@ const columns = [
       const r = info.row.original
       return (
         <div className="min-w-40 max-w-64">
-          <Link to={`/leads/${r.id}`} className="font-medium hover:text-primary hover:underline">
+          <Link to={`/leads/${r.id}`} className="font-medium hover:text-link hover:underline">
             {r.name}
           </Link>
           <div className="text-xs text-muted-foreground">
@@ -94,7 +94,7 @@ const columns = [
       const r = info.row.original
       return (
         <div className="max-w-44">
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-sm text-primary hover:underline">
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-sm text-link hover:underline">
             <Globe className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{hostname(url)}</span>
           </a>
           <div className="text-xs text-muted-foreground">
@@ -123,7 +123,7 @@ const columns = [
   }),
   col.accessor('status', {
     header: 'Status',
-    cell: (info) => <Badge tone="primary">{info.getValue()}</Badge>
+    cell: (info) => <Badge tone={statusTone(info.getValue())}>{info.getValue()}</Badge>
   }),
   col.accessor((r) => r.followUpDate ?? '9999', {
     id: 'followUp',
@@ -320,7 +320,7 @@ export function LeadsPage() {
       <>
         <PageHeader title="Leads" description="Every business you have found." />
         <EmptyState icon={<Users className="h-5 w-5" />} title="No leads yet">
-          Run your first search from <Link to="/search" className="text-primary hover:underline">New Search</Link>.
+          Run your first search from <Link to="/search" className="text-link hover:underline">New Search</Link>.
         </EmptyState>
       </>
     )
@@ -514,7 +514,7 @@ export function LeadsPage() {
               <tr>
                 <td colSpan={allColumns.length} className="px-4 py-10 text-center text-sm text-muted-foreground">
                   No leads match these filters.{' '}
-                  <button type="button" className="cursor-pointer text-primary hover:underline" onClick={() => applyView({ name: '', filters: EMPTY_FILTERS })}>
+                  <button type="button" className="cursor-pointer text-link hover:underline" onClick={() => applyView({ name: '', filters: EMPTY_FILTERS })}>
                     Clear filters
                   </button>
                 </td>

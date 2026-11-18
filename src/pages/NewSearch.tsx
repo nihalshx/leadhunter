@@ -128,7 +128,7 @@ export function NewSearchPage() {
     <>
       <PageHeader
         title="New Search"
-        description="Pick a type of business and an area. Lead Hunter finds them on Google Maps."
+        description="Pick a type of business and an area. NextLead finds them on Google Maps."
         actions={
           <Button onClick={start} disabled={starting || !place || !niche.trim()}>
             {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Start search
@@ -177,7 +177,7 @@ export function NewSearchPage() {
               )}
               <button
                 type="button"
-                className="cursor-pointer text-xs text-primary hover:underline"
+                className="cursor-pointer text-xs text-link hover:underline"
                 onClick={() => {
                   setManual(!manual)
                   setPlace(null)

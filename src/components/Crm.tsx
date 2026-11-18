@@ -5,11 +5,12 @@ import { CRM_STATUSES } from '@shared/leads'
 
 export function ScoreBadge({ score, className }: { score: number | null | undefined; className?: string }) {
   if (score == null) return <span className="text-xs text-muted-foreground">—</span>
+  // Brand rule: grey under 40, amber 40–69, bold black/white from 70.
   const tone =
     score >= 70
-      ? 'bg-primary text-primary-foreground'
+      ? 'bg-primary text-primary-foreground font-bold'
       : score >= 40
-        ? 'bg-accent text-accent-foreground'
+        ? 'bg-warning/15 text-warning'
         : 'bg-muted text-muted-foreground'
   return (
     <span
@@ -81,4 +82,12 @@ export function FollowUpQuick({ onPick }: { onPick: (ymd: string | null) => void
       ))}
     </div>
   )
+}
+
+/** Brand colours carry meaning: green = good, amber = needs a follow-up, red = closed / lost. */
+export function statusTone(status: string): 'success' | 'warning' | 'danger' | 'default' {
+  if (status === 'Interested' || status === 'Meeting set' || status === 'Won') return 'success'
+  if (status === 'Call back' || status === 'No answer') return 'warning'
+  if (status === 'Not interested' || status === 'Lost') return 'danger'
+  return 'default'
 }

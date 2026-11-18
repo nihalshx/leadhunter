@@ -1,8 +1,10 @@
-# Lead Hunter — Project Brief for Claude Code
+# NextLead — Project Brief for Claude Code
 
-> **For the human (agency owner):** Put this file in an empty folder (for example `C:\Projects\lead-hunter`), open Claude Code in that folder and say:
+> **For the human (agency owner):** Put this file in an empty folder (for example `C:\Projects\nextlead`), open Claude Code in that folder and say:
 > **"Read CLAUDE.md and build this project phase by phase. Stop after each phase so I can test it."**
 > You do not need to write any code. Claude Code will explain each step in plain language and tell you what to click or type.
+>
+> Also copy the `assets` folder from the NextLead brand kit into the same project folder, next to this file.
 >
 > Before you start, install (all free): **Node.js LTS** (nodejs.org), **Git** (git-scm.com), and **Claude Code** (see the official guide at docs.claude.com).
 
@@ -23,7 +25,7 @@
 
 ## 1. What the app is
 
-**Lead Hunter** is a desktop app for Windows and macOS for a digital-marketing agency that sells websites, automations, ads and social-media management.
+**NextLead** is a desktop app for Windows and macOS for a digital-marketing agency that sells websites, automations, ads and social-media management.
 
 The owner enters a **niche + location** (e.g. "Dental clinics" + "Kakkanad, Kochi"). The app:
 1. Finds every matching business on Google Maps.
@@ -67,7 +69,7 @@ Any of these windows can be made visible (in the "Live browser" toggle on the jo
 ## 3. Architecture
 
 ```
-lead-hunter/
+nextlead/
   electron/            # main process
     main.ts            # app start, windows, menu
     preload.ts         # contextBridge: typed safe API for the UI
@@ -214,7 +216,25 @@ Make the weights editable in Settings (with a "Reset to defaults" button).
 
 ## 9. Screens (React)
 
-Design: clean, modern SaaS dashboard; sidebar navigation; light + dark mode; responsive to window size. App name **Lead Hunter** with a simple original icon.
+Design: clean, modern SaaS dashboard; sidebar navigation; light + dark mode; responsive to window size. App name **NextLead**. Follow the brand rules in section 9a.
+
+### 9a. Brand (NextLead by Codifykit)
+
+The brand files are already made, in `assets/brand/` (the owner copies this folder into the project). **Use these files; do not redraw or change the logo.**
+
+| File | Use |
+|---|---|
+| `nextlead-logo-black.svg` / `nextlead-logo-white.svg` | Full logo (icon + "NextLead"). Sidebar header (black in light mode, white in dark mode), splash/loading screen, About dialog, README header |
+| `nextlead-icon-black.svg` / `nextlead-icon-white.svg` | Icon only. Collapsed sidebar, empty states, small headers |
+| `nextlead-app-icon.svg` + `png/nextlead-app-icon-{16…1024}.png` | App/window icon, favicon in the renderer |
+| `nextlead.ico` | Windows installer + app icon → copy to `build/icon.ico` |
+| `nextlead.icns` | macOS app icon → copy to `build/icon.icns` |
+| `png/nextlead-app-icon-1024.png` | → copy to `build/icon.png` (Linux / fallback) |
+
+- The NextLead mark is built from the parent brand **Codifykit**: the Codifykit half-ring and "K" arms, plus one outer signal arc. Show "by Codifykit" in small muted text under the sidebar logo and in the About dialog.
+- **Colours:** monochrome brand. Primary black `#111111`, white `#FFFFFF`, greys for surfaces/borders. Use black (light mode) / white (dark mode) for primary buttons. Use colour only for meaning: green = Interested/Won, amber = Call back/follow-up due, red = overdue/Not interested, blue = links. Score badges: grey < 40, amber 40–69, black/white bold ≥ 70.
+- **Font:** **Plus Jakarta Sans** (the wordmark font, free, Google Fonts / `@fontsource/plus-jakarta-sans`). Bundle it locally so the app works offline. Weights 400/500/600.
+- Rounded corners 10–12 px on cards, 8 px on buttons and inputs, matching the app-icon shape.
 
 1. **Home dashboard:** cards (total leads, callable leads, follow-ups due today, meetings set, won), chart of leads by status, top 10 opportunities, recent searches.
 2. **New Search:** niche (with suggestions), location (with geocode preview on a small OpenStreetMap map, e.g. Leaflet), max results, search area Normal/Wide, checkboxes for which stages to run (Website / Instagram / AI), filters. **Start** button.
@@ -238,13 +258,13 @@ Design: clean, modern SaaS dashboard; sidebar navigation; light + dark mode; res
 - **Sheet "Call List":** sorted by score: Score, Business, Category, Area, Phone (+91 format), Phone type, **Call** (hyperlink `tel:`), **WhatsApp** (hyperlink `wa.me`), Problems, Services to pitch, Opening line, **Status** (data-validation dropdown: New / No answer / Call back / Interested / Not interested / Meeting set / Won / Lost), Follow-up date, Attempts, Notes. Conditional formatting: follow-up date ≤ today → red row; Interested → green; score ≥ 70 → bold. Freeze header, auto-filter, sensible column widths.
 - **Sheet "Full Details":** every collected field (emails, all socials, website audit fields, Instagram stats, AI scores and summaries, Maps link, rating, reviews, hours).
 - **Sheet "Summary":** search info, totals, counts per problem, counts per status.
-- File name: `LeadHunter_<niche>_<location>_<date>.xlsx`. Must open correctly in Excel and Google Sheets (upload).
+- File name: `NextLead_<niche>_<location>_<date>.xlsx`. Must open correctly in Excel and Google Sheets (upload).
 
 ---
 
 ## 11. Packaging & builds
 
-- `electron-builder` config: appId `com.leadhunter.app`, productName **Lead Hunter**, Windows **NSIS** installer (per-user, desktop shortcut), macOS **dmg** for **x64 and arm64**. No code signing (free). Include icons.
+- `electron-builder` config: appId `com.codifykit.nextlead`, productName **NextLead**, Windows **NSIS** installer (per-user, desktop shortcut), macOS **dmg** for **x64 and arm64**. No code signing (free). Icons come from `assets/brand/` (see 9a): `build/icon.ico`, `build/icon.icns`, `build/icon.png`. Installer and app show "NextLead", publisher "Codifykit".
 - `npm run dev` for development, `npm run dist` to build on the current OS.
 - **GitHub Actions** `.github/workflows/build.yml`: on tag `v*` or manual dispatch, build on `windows-latest` and `macos-latest`, upload the .exe and .dmg as artifacts / a GitHub Release.
 - README sections for the owner: install, first-time warnings (Windows: "More info → Run anyway"; Mac: right-click → Open, or System Settings → Privacy & Security → Open Anyway), get a free Gemini key (aistudio.google.com), Instagram spare-account login, running a search, calling workflow, exporting, backing up, updating, troubleshooting (Maps layout changed, Instagram challenge, AI quota).

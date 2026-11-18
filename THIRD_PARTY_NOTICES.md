@@ -1,6 +1,6 @@
 # Third-party notices
 
-Lead Hunter uses open-source libraries installed through npm; each library's own
+NextLead uses open-source libraries installed through npm; each library's own
 licence ships inside `node_modules/<library>/LICENSE`.
 
 ## Google Maps techniques
@@ -11,7 +11,7 @@ crawling for emails, social-link patterns, tech/pixel detection, intent score) c
 - **google-maps-scraper-kit** — https://github.com/Mahanaicoach/google-maps-scraper-kit
   — MIT Licence.
 
-Lead Hunter re-implements these ideas in TypeScript. Parts derived from that project:
+NextLead re-implements these ideas in TypeScript. Parts derived from that project:
 
 - `electron/scrapers/selectors.ts`: the index positions of place fields inside Google
   Maps result batches, the end-of-list marker, and the place-URL patterns.

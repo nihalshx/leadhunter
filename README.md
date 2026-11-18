@@ -1,4 +1,6 @@
-# Lead Hunter
+<img src="assets/brand/nextlead-logo-black.svg" alt="NextLead" height="48">
+
+# NextLead — by Codifykit
 
 A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks their
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
@@ -23,35 +25,35 @@ The installers are built for free on GitHub (see [Building the installers](#buil
 
 **Download:** open your GitHub repository → **Releases** (right side) → the newest version →
 under **Assets** download:
-- **Windows:** `LeadHunter-Setup-<version>.exe`
-- **Mac with Apple chip (M1/M2/M3/M4):** `LeadHunter-<version>-mac-arm64.dmg`
-- **Mac with Intel chip:** `LeadHunter-<version>-mac-x64.dmg`
+- **Windows:** `NextLead-Setup.exe`
+- **Mac with Apple chip (M1/M2/M3/M4):** `NextLead-mac-arm64.dmg`
+- **Mac with Intel chip:** `NextLead-mac-x64.dmg`
   (Not sure? Apple menu → **About This Mac** → “Chip: Apple…” = arm64, “Processor: Intel…” = x64.)
 
 (No release yet? Repository → **Actions** → the latest green **Build installers** run → scroll
-down to **Artifacts** → download `LeadHunter-Windows` or `LeadHunter-macOS` and unzip it.)
+down to **Artifacts** → download `NextLead-Windows` or `NextLead-macOS` and unzip it.)
 
 ### Windows
 
-1. Double-click `LeadHunter-Setup-<version>.exe`.
+1. Double-click `NextLead-Setup.exe`.
 2. Windows will show **“Windows protected your PC”** (because the app isn't signed with a paid
    certificate). Click **More info** → **Run anyway**.
 3. Click through the installer (no admin rights needed). It creates a **desktop shortcut** and a
-   Start-menu entry, and opens Lead Hunter at the end.
+   Start-menu entry, and opens NextLead at the end.
 
-To uninstall: Settings → Apps → Lead Hunter → Uninstall. Your data is kept (see
+To uninstall: Settings → Apps → NextLead → Uninstall. Your data is kept (see
 [Where your data lives](#where-your-data-lives)) unless you delete that folder yourself.
 
 ### Mac
 
-1. Open the `.dmg` and drag **Lead Hunter** into **Applications**.
-2. The first time, **right-click** (or Control-click) Lead Hunter in Applications → **Open** →
+1. Open the `.dmg` and drag **NextLead** into **Applications**.
+2. The first time, **right-click** (or Control-click) NextLead in Applications → **Open** →
    **Open**. (A normal double-click shows “cannot be opened because the developer cannot be
    verified”.)
 3. If macOS still refuses: **System Settings → Privacy & Security** → scroll down →
-   **Open Anyway** next to Lead Hunter.
+   **Open Anyway** next to NextLead.
 4. If it ever says the app **“is damaged and can't be opened”**, open **Terminal** and run
-   `xattr -cr "/Applications/Lead Hunter.app"`, then open it again. (This only removes the
+   `xattr -cr "/Applications/NextLead.app"`, then open it again. (This only removes the
    “downloaded from the internet” mark; it's safe.)
 
 ---
@@ -143,7 +145,7 @@ your free quota is used; the AI buttons are hidden and your key stays saved. **O
 **Get a free key (2 minutes):**
 1. Go to **aistudio.google.com** and sign in with any Google account.
 2. Click **Get API key** → **Create API key**. Copy it.
-3. In Lead Hunter: **Settings → API keys** → paste it in **Gemini API key** → **Save key** →
+3. In NextLead: **Settings → API keys** → paste it in **Gemini API key** → **Save key** →
    **Test key**. You should see “The key works…”. If it says the model was not found, click one
    of the model names shown under the message, then **Save changes**.
 
@@ -157,7 +159,7 @@ On a lead's page, **Write with AI** / **Rewrite with AI** does one lead at once.
 
 ## Instagram audit (spare account)
 
-Lead Hunter checks the Instagram profiles it finds on businesses' websites: followers, posts,
+NextLead checks the Instagram profiles it finds on businesses' websites: followers, posts,
 last post date, posts in the last 30/90 days, and the latest 9 posts (saved as a 3×3 grid). With
 a Gemini key, the AI also rates the posters (score 1–10 + issues). An inactive Instagram (no post
 in 90 days) or weak posters add points to the Opportunity score.
@@ -197,7 +199,7 @@ recent searches.
 - **Export** screen: choose **All leads** or **One search**, optional filters (only with phone,
   leave out Won/Lost/Not interested, minimum score), then **Excel** or **CSV** → **Save file…**.
 - **Leads** screen: filter the table, then **Export these** saves exactly the rows you see.
-- The file is called like `LeadHunter_Dental-clinics_Kakkanad-Kochi_2026-11-18.xlsx`.
+- The file is called like `NextLead_Dental-clinics_Kakkanad-Kochi_2026-11-18.xlsx`.
 
 The Excel file has three sheets:
 - **Call List** — best leads first: phone, **Call** and **WhatsApp** links (WhatsApp opens with
@@ -218,10 +220,14 @@ phone number instead.
 
 Everything (leads, notes, settings) is in one database file on your computer:
 
-- **Windows:** `C:\Users\<you>\AppData\Roaming\Lead Hunter\lead-hunter.db`
-- **Mac:** `~/Library/Application Support/Lead Hunter/lead-hunter.db`
+- **Windows:** `C:\Users\<you>\AppData\Roaming\NextLead\nextlead.db`
+- **Mac:** `~/Library/Application Support/NextLead/nextlead.db`
 
 Settings → **Data** has buttons to open this folder and the logs folder.
+
+**Used the older "Lead Hunter" version?** The first time NextLead starts, it copies your old
+leads, notes and settings across automatically. On a Mac you may need to paste your Gemini key
+into Settings again.
 
 **Backups:** Settings → Data → **Back up now…** saves a copy of all your data as one `.db` file.
 Do it every week and keep the file somewhere safe (Google Drive, a pen drive). **Restore from a
@@ -242,7 +248,7 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 ## Troubleshooting
 
 - **Something went wrong?** Settings → Data → **Open logs folder**, and send the file
-  `lead-hunter.log`.
+  `nextlead.log`.
 - **“Google is asking to confirm you are not a robot”:** the search pauses and the Google Maps
   window opens. Complete the check in that window, then press **Resume**. If it keeps happening,
   wait an hour and use smaller searches.
@@ -261,7 +267,7 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 - **Windows: “Windows protected your PC”** when installing: click **More info → Run anyway**
   (normal for apps without a paid certificate).
 - **Mac: “cannot be opened because the developer cannot be verified”:** right-click the app →
-  **Open**. **“is damaged”:** run `xattr -cr "/Applications/Lead Hunter.app"` in Terminal.
+  **Open**. **“is damaged”:** run `xattr -cr "/Applications/NextLead.app"` in Terminal.
 
 ---
 
@@ -285,7 +291,7 @@ binaries for Windows, macOS and Linux.
 ### Building the installers
 
 - **On your own computer:** `npm run dist` builds for the system you're on
-  (`npm run dist:win` → `release/LeadHunter-Setup-<version>.exe`, `npm run dist:mac` → `.dmg`
+  (`npm run dist:win` → `release/NextLead-Setup.exe`, `npm run dist:mac` → `.dmg`
   for Intel and Apple chips). A Mac installer can only be built on a Mac (or on GitHub, below).
 - **On GitHub (free, Windows + Mac at once):** repository → **Actions** → **Build installers** →
   **Run workflow**. After ~10–15 minutes the run shows **Artifacts** to download.

@@ -35,7 +35,7 @@ export interface AiRunState {
   message: string
 }
 
-export interface LeadHunterApi {
+export interface NextLeadApi {
   app: {
     info(): Promise<AppInfo>
     openFolder(kind: FolderKind): Promise<void>

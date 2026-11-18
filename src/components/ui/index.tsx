@@ -110,8 +110,8 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       >
         <span
           className={cn(
-            'absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
-            checked && 'translate-x-4'
+            'absolute top-0.5 left-0.5 h-4 w-4 rounded-full shadow transition-transform',
+            checked ? 'translate-x-4 bg-primary-foreground' : 'bg-white'
           )}
         />
       </button>

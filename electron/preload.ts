@@ -2,7 +2,7 @@
 // The UI never gets direct access to Node.js or the file system.
 
 import { contextBridge, ipcRenderer } from 'electron'
-import type { LeadHunterApi } from '@shared/api'
+import type { NextLeadApi } from '@shared/api'
 
 // Errors reach the screens as plain sentences (without Electron's "Error invoking remote method…").
 const invoke = (channel: string, ...args: unknown[]) =>
@@ -17,7 +17,7 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   return () => ipcRenderer.removeListener(channel, listener)
 }
 
-const api: LeadHunterApi = {
+const api: NextLeadApi = {
   app: {
     info: () => invoke('app:info'),
     openFolder: (kind) => invoke('app:openFolder', kind)

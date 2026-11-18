@@ -10,10 +10,14 @@ import { initJobs } from './jobs/runner'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
+import { migrateFromLeadHunter } from './migrateData'
 
 registerMediaScheme()
 
 let mainWindow: BrowserWindow | null = null
+
+// The app used to be called "Lead Hunter": bring its data over once (before anything opens it).
+const migrationNote = migrateFromLeadHunter()
 
 // Only one copy of the app at a time (two copies writing the same database is risky).
 if (!app.requestSingleInstanceLock()) {
@@ -40,7 +44,8 @@ function applyTheme(): void {
 async function start(): Promise<void> {
   const userData = app.getPath('userData')
   initLogger(path.join(userData, 'logs'))
-  log.info(`Lead Hunter ${app.getVersion()} starting on ${process.platform} (Electron ${process.versions.electron})`)
+  if (migrationNote) log.info(migrationNote)
+  log.info(`NextLead ${app.getVersion()} starting on ${process.platform} (Electron ${process.versions.electron})`)
 
   openDatabase(userData)
   handleMediaProtocol()
@@ -73,7 +78,7 @@ function createMainWindow(): void {
     minWidth: 960,
     minHeight: 620,
     show: false,
-    title: 'Lead Hunter',
+    title: 'NextLead',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f17' : '#f7f8fa',
     autoHideMenuBar: true,
     // Windows/Linux window + taskbar icon (macOS uses the app bundle's icon).
@@ -147,6 +152,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
-  log.info('Lead Hunter closing')
+  log.info('NextLead closing')
   closeDatabase()
 })

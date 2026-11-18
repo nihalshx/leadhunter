@@ -20,7 +20,7 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
-import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue } from '@/components/Crm'
+import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useAiMode } from '@/lib/aiMode'
@@ -109,7 +109,7 @@ export function LeadDetailPage() {
                   <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)} ({lead.reviewCount ?? 0} reviews)
                 </span>
               )}
-              <Badge tone="primary">{lead.status}</Badge>
+              <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
             </div>
@@ -178,7 +178,7 @@ export function LeadDetailPage() {
                 </div>
               ))}
               {lead.websiteUrl ? (
-                <a href={lead.websiteUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 break-all text-primary hover:underline">
+                <a href={lead.websiteUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 break-all text-link hover:underline">
                   <Globe className="h-4 w-4 shrink-0" /> {lead.websiteUrl}
                 </a>
               ) : (
@@ -654,7 +654,7 @@ function InstagramPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Le
     <Card className="h-fit">
       <CardHeader
         title={
-          <a href={ig.url ?? '#'} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+          <a href={ig.url ?? '#'} target="_blank" rel="noreferrer" className="hover:text-link hover:underline">
             Instagram{p ? ` @${p.username}` : ''}
           </a>
         }

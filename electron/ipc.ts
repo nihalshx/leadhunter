@@ -1,5 +1,5 @@
 // IPC handlers: the only way the UI can ask the main process to do things.
-// Channel names match the shape of `LeadHunterApi` in shared/api.ts.
+// Channel names match the shape of `NextLeadApi` in shared/api.ts.
 
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'

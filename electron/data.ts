@@ -34,9 +34,9 @@ function today(): string {
 export async function backupDatabase(): Promise<string | null> {
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
   const choice = await dialog.showSaveDialog(win, {
-    title: 'Back up Lead Hunter data',
-    defaultPath: path.join(app.getPath('documents'), `LeadHunter-backup-${today()}.db`),
-    filters: [{ name: 'Lead Hunter backup', extensions: ['db'] }]
+    title: 'Back up NextLead data',
+    defaultPath: path.join(app.getPath('documents'), `NextLead-backup-${today()}.db`),
+    filters: [{ name: 'NextLead backup', extensions: ['db'] }]
   })
   if (choice.canceled || !choice.filePath) return null
   await getDb().backup(choice.filePath)
@@ -44,7 +44,7 @@ export async function backupDatabase(): Promise<string | null> {
   return choice.filePath
 }
 
-/** Check that a file is a Lead Hunter database this version can open. */
+/** Check that a file is a NextLead database this version can open. */
 function checkBackup(file: string): { ok: true; leads: number } | { ok: false; reason: string } {
   let db: Database.Database | null = null
   try {
@@ -52,14 +52,14 @@ function checkBackup(file: string): { ok: true; leads: number } | { ok: false; r
     const version = db.pragma('user_version', { simple: true }) as number
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").pluck().all() as string[]
     if (!['businesses', 'searches', 'crm', 'settings'].every((t) => tables.includes(t))) {
-      return { ok: false, reason: "This file isn't a Lead Hunter backup." }
+      return { ok: false, reason: "This file isn't a NextLead backup." }
     }
     if (version > MIGRATIONS.length) {
-      return { ok: false, reason: 'This backup was made by a newer version of Lead Hunter. Update the app first.' }
+      return { ok: false, reason: 'This backup was made by a newer version of NextLead. Update the app first.' }
     }
     return { ok: true, leads: db.prepare('SELECT COUNT(*) FROM businesses').pluck().get() as number }
   } catch {
-    return { ok: false, reason: "This file can't be opened as a Lead Hunter backup." }
+    return { ok: false, reason: "This file can't be opened as a NextLead backup." }
   } finally {
     db?.close()
   }
@@ -67,16 +67,16 @@ function checkBackup(file: string): { ok: true; leads: number } | { ok: false; r
 
 /**
  * Replace the current data with a backup, then restart the app.
- * The current data is kept next to it as "lead-hunter.before-restore-<date>.db", just in case.
+ * The current data is kept next to it as "nextlead.before-restore-<date>.db", just in case.
  */
 export async function restoreDatabase(jobRunning: boolean): Promise<{ restored: boolean; message: string }> {
   if (jobRunning) return { restored: false, message: 'A search is running. Pause or cancel it first, then restore.' }
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
   const choice = await dialog.showOpenDialog(win, {
-    title: 'Restore Lead Hunter data from a backup',
+    title: 'Restore NextLead data from a backup',
     defaultPath: app.getPath('documents'),
     properties: ['openFile'],
-    filters: [{ name: 'Lead Hunter backup', extensions: ['db'] }]
+    filters: [{ name: 'NextLead backup', extensions: ['db'] }]
   })
   if (choice.canceled || !choice.filePaths[0]) return { restored: false, message: '' }
   const file = choice.filePaths[0]

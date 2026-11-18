@@ -75,7 +75,7 @@ export function HomePage() {
         <Card className="mt-6">
           <CardBody className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-semibold">Welcome to Lead Hunter 👋</h3>
+              <h3 className="font-semibold">Welcome to NextLead 👋</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Fill in your agency profile in Settings (it's used in your call openers), then run your first search.
               </p>

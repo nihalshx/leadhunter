@@ -78,7 +78,7 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: LeadHunter-${{ matrix.name }}
+          name: NextLead-${{ matrix.name }}
           path: |
             release/*.exe
             release/*.dmg
@@ -101,6 +101,6 @@ jobs:
           # Creates the tag on the commit that was built, if it doesn't exist yet.
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
-          name: Lead Hunter ${{ env.RELEASE_TAG }}
+          name: NextLead ${{ env.RELEASE_TAG }}
           files: dist/*
           generate_release_notes: true

@@ -1,9 +1,9 @@
-import type { LeadHunterApi } from '@shared/api'
+import type { NextLeadApi } from '@shared/api'
 
 declare global {
   interface Window {
-    api: LeadHunterApi
+    api: NextLeadApi
   }
 }
 
-export const api: LeadHunterApi = window.api
+export const api: NextLeadApi = window.api

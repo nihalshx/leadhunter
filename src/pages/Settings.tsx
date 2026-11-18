@@ -368,7 +368,7 @@ function InstagramLoginCard() {
     }
   }
   async function logout() {
-    if (!window.confirm('Log out of Instagram in Lead Hunter? Instagram checks will stop until you log in again.')) return
+    if (!window.confirm('Log out of Instagram in NextLead? Instagram checks will stop until you log in again.')) return
     setStatus(await api.instagram.logout())
     toast('Logged out of Instagram')
   }
@@ -377,7 +377,7 @@ function InstagramLoginCard() {
     <Card>
       <CardHeader
         title="Instagram login"
-        description="Use a spare Instagram account, not your main one. Lead Hunter only looks at business profiles, slowly, and never posts, likes or messages."
+        description="Use a spare Instagram account, not your main one. NextLead only looks at business profiles, slowly, and never posts, likes or messages."
       />
       <CardBody className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">

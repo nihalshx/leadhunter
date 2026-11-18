@@ -55,7 +55,7 @@ export function JobsPage() {
       <>
         <PageHeader title="Jobs" description="Live progress of your searches." />
         <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No searches yet">
-          Start one from <Link to="/search" className="text-primary hover:underline">New Search</Link>.
+          Start one from <Link to="/search" className="text-link hover:underline">New Search</Link>.
         </EmptyState>
       </>
     )

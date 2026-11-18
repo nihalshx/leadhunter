@@ -5,7 +5,7 @@ import type { CallOutcome, CallQueueRow } from '@shared/insights'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
-import { FollowUpQuick, ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
+import { FollowUpQuick, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
 
 /** Quick outcome buttons, with their keyboard keys. */
@@ -14,7 +14,7 @@ const QUICK: { outcome: CallOutcome; key: string; tone: string }[] = [
   { outcome: 'Call back', key: '2', tone: 'hover:bg-muted' },
   { outcome: 'Interested', key: '3', tone: 'hover:bg-success/15 hover:text-success' },
   { outcome: 'Not interested', key: '4', tone: 'hover:bg-danger/10 hover:text-danger' },
-  { outcome: 'Meeting set', key: '5', tone: 'hover:bg-primary/15 hover:text-primary' }
+  { outcome: 'Meeting set', key: '5', tone: 'hover:bg-success/15 hover:text-success' }
 ]
 
 type Queue = { due: CallQueueRow[]; fresh: CallQueueRow[]; today: string }
@@ -88,7 +88,7 @@ export function CallTrackerPage() {
       <>
         <PageHeader title="Call Tracker" description="Today's follow-ups and the best new leads to call." />
         <EmptyState icon={<PhoneCall className="h-5 w-5" />} title="Nothing to call right now">
-          No follow-ups are due and there are no new leads with a phone number. Run a <Link to="/search" className="text-primary hover:underline">new search</Link>.
+          No follow-ups are due and there are no new leads with a phone number. Run a <Link to="/search" className="text-link hover:underline">new search</Link>.
         </EmptyState>
       </>
     )
@@ -111,10 +111,10 @@ export function CallTrackerPage() {
         <ScoreBadge score={row.score} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/leads/${row.id}`} className="truncate font-medium hover:text-primary hover:underline" onClick={(e) => e.stopPropagation()}>
+            <Link to={`/leads/${row.id}`} className="truncate font-medium hover:text-link hover:underline" onClick={(e) => e.stopPropagation()}>
               {row.name}
             </Link>
-            {row.status !== 'New' && <Badge tone="primary">{row.status}</Badge>}
+            {row.status !== 'New' && <Badge tone={statusTone(row.status)}>{row.status}</Badge>}
             {row.followUpDate && (
               <Badge tone={overdue ? 'danger' : 'warning'}>
                 <CalendarClock className="h-3 w-3" /> {overdue ? `Overdue · ${formatDate(row.followUpDate)}` : formatDate(row.followUpDate)}

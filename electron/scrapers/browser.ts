@@ -8,9 +8,9 @@ import { log } from '../logger'
 export type Partition = 'persist:maps' | 'persist:web' | 'persist:instagram'
 
 const TITLES: Record<Partition, string> = {
-  'persist:maps': 'Lead Hunter – Google Maps browser',
-  'persist:web': 'Lead Hunter – Website browser',
-  'persist:instagram': 'Lead Hunter – Instagram browser'
+  'persist:maps': 'NextLead – Google Maps browser',
+  'persist:web': 'NextLead – Website browser',
+  'persist:instagram': 'NextLead – Instagram browser'
 }
 
 const windows = new Map<Partition, BrowserWindow>()
