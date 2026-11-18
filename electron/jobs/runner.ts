@@ -31,6 +31,7 @@ import { getSettings } from '../settings'
 import { getDb } from '../db'
 import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts } from '../db/audits'
 import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
+import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
 import { log } from '../logger'
 
 class PauseSignal extends Error {}
@@ -162,6 +163,8 @@ async function run(id: number): Promise<void> {
     await stageMapsSearch(job)
     await stagePlaceDetails(job)
     await stageWebsiteAudit(job)
+    // Instagram (phase 7) and AI review (phase 6) stages will go here.
+    stageScoring(job)
     // Website, Instagram, AI and scoring stages arrive in later phases.
     updateSearch(id, { stage: 'done', status: 'done' })
     const c = getSearchRecord(id)!.counts
@@ -450,4 +453,16 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
     markWebsiteDone(job.id, item.businessId)
     refresh()
   }
+}
+
+// ---------------- Stage: scoring ----------------
+
+function stageScoring(job: Running): void {
+  setStage(job, 'scoring')
+  const ids = pendingScoring(job.id)
+  for (const id of ids) {
+    scoreBusiness(id)
+    markScoringDone(job.id, id)
+  }
+  if (ids.length) jobLog(job.id, `Scored ${ids.length} businesses as sales opportunities`)
 }

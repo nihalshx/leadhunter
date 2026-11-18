@@ -48,6 +48,15 @@ const api: LeadHunterApi = {
     list: () => invoke('leads:list'),
     get: (id) => invoke('leads:get', id),
     auditWebsite: (id) => invoke('leads:auditWebsite', id)
+  },
+  crm: {
+    update: (id, patch) => invoke('crm:update', id, patch),
+    logCall: (id, input) => invoke('crm:logCall', id, input),
+    deleteCall: (callId, leadId) => invoke('crm:deleteCall', callId, leadId),
+    queue: () => invoke('crm:queue')
+  },
+  dashboard: {
+    get: () => invoke('dashboard:get')
   }
 }
 

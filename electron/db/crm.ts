@@ -1,0 +1,327 @@
+// Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
+
+import { getDb } from './index'
+import { normalisePhone } from '../phone'
+import { computeInsights, type LeadFacts } from '../scoring'
+import { getSettings } from '../settings'
+import {
+  CALL_OUTCOMES,
+  CLOSED_STATUSES,
+  type CallLog,
+  type CallQueueRow,
+  type CrmUpdate,
+  type DashboardData,
+  type LeadInsights,
+  type LogCallInput,
+  type Problem
+} from '@shared/insights'
+import { CRM_STATUSES } from '@shared/leads'
+import type { WebsiteAudit } from '@shared/website'
+
+function parse<T>(json: string | null | undefined, fallback: T): T {
+  if (!json) return fallback
+  try {
+    return JSON.parse(json) as T
+  } catch {
+    return fallback
+  }
+}
+
+/** Local date as YYYY-MM-DD (the owner's own calendar day). */
+export function todayLocal(offsetDays = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// ---------------- Scoring ----------------
+
+function gatherFacts(businessId: number): LeadFacts | null {
+  const db = getDb()
+  const b = db
+    .prepare('SELECT name, category, area, city, rating, review_count, website_url FROM businesses WHERE id = ?')
+    .get(businessId) as any
+  if (!b) return null
+  const wa = db.prepare('SELECT data_json, ai_score FROM website_audits WHERE business_id = ?').get(businessId) as any
+  const ig = db.prepare('SELECT status, data_json, ai_score FROM instagram_audits WHERE business_id = ?').get(businessId) as any
+  const igData = parse<{ lastPostAt?: string; inactive?: boolean }>(ig?.data_json, {})
+  const website = parse<WebsiteAudit | null>(wa?.data_json, null)
+  return {
+    name: b.name,
+    category: b.category,
+    area: b.area,
+    city: b.city,
+    rating: b.rating,
+    reviewCount: b.review_count,
+    websiteUrl: b.website_url,
+    hasPhone: !!db.prepare('SELECT 1 FROM phones WHERE business_id = ? AND e164 IS NOT NULL').get(businessId),
+    website,
+    websiteAiScore: wa?.ai_score ?? null,
+    hasInstagram: !!db.prepare("SELECT 1 FROM socials WHERE business_id = ? AND platform = 'instagram'").get(businessId),
+    socialsChecked: !b.website_url || !!website,
+    instagramLastPost: igData.lastPostAt ?? null,
+    instagramInactive: ig && ig.status === 'checked' ? !!igData.inactive : null,
+    posterAiScore: ig?.ai_score ?? null
+  }
+}
+
+/** Recalculate one lead's score, problems, services and (rules) pitch. */
+export function scoreBusiness(businessId: number): LeadInsights | null {
+  const facts = gatherFacts(businessId)
+  if (!facts) return null
+  const insights = computeInsights(facts, getSettings())
+  const db = getDb()
+  const existing = db.prepare('SELECT generated_by FROM lead_insights WHERE business_id = ?').get(businessId) as { generated_by: string } | undefined
+  if (existing?.generated_by === 'ai') {
+    // Keep the AI-written pitch; only refresh the score and problems.
+    db.prepare(
+      `UPDATE lead_insights SET opportunity_score = ?, callable = ?, problems_json = ?, updated_at = datetime('now') WHERE business_id = ?`
+    ).run(insights.score, insights.callable ? 1 : 0, JSON.stringify(insights.problems), businessId)
+  } else {
+    db.prepare(
+      `INSERT INTO lead_insights (business_id, opportunity_score, callable, problems_json, services_json, pitch_call, pitch_whatsapp, generated_by, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'rules', datetime('now'))
+       ON CONFLICT(business_id) DO UPDATE SET opportunity_score = excluded.opportunity_score, callable = excluded.callable,
+         problems_json = excluded.problems_json, services_json = excluded.services_json, pitch_call = excluded.pitch_call,
+         pitch_whatsapp = excluded.pitch_whatsapp, generated_by = 'rules', updated_at = excluded.updated_at`
+    ).run(
+      businessId,
+      insights.score,
+      insights.callable ? 1 : 0,
+      JSON.stringify(insights.problems),
+      JSON.stringify(insights.services),
+      insights.pitchCall,
+      insights.pitchWhatsapp
+    )
+  }
+  return getInsights(businessId)
+}
+
+export function getInsights(businessId: number): LeadInsights | null {
+  const r = getDb().prepare('SELECT * FROM lead_insights WHERE business_id = ?').get(businessId) as any
+  if (!r) return null
+  return {
+    score: r.opportunity_score,
+    callable: !!r.callable,
+    problems: parse<Problem[]>(r.problems_json, []),
+    services: parse(r.services_json, []),
+    pitchCall: r.pitch_call ?? '',
+    pitchWhatsapp: r.pitch_whatsapp ?? '',
+    generatedBy: r.generated_by
+  }
+}
+
+/** Score every lead (after weights or agency profile change, or for old leads). Fast: no network. */
+export function rescoreAll(onlyMissing = false): number {
+  const ids = getDb()
+    .prepare(
+      onlyMissing
+        ? 'SELECT id FROM businesses WHERE id NOT IN (SELECT business_id FROM lead_insights)'
+        : 'SELECT id FROM businesses'
+    )
+    .pluck()
+    .all() as number[]
+  const run = getDb().transaction(() => {
+    for (const id of ids) scoreBusiness(id)
+  })
+  run()
+  return ids.length
+}
+
+export function pendingScoring(searchId: number): number[] {
+  return getDb().prepare('SELECT business_id FROM search_results WHERE search_id = ? AND scoring_done = 0').pluck().all(searchId) as number[]
+}
+
+export function markScoringDone(searchId: number, businessId: number): void {
+  getDb().prepare('UPDATE search_results SET scoring_done = 1 WHERE search_id = ? AND business_id = ?').run(searchId, businessId)
+}
+
+// ---------------- CRM ----------------
+
+export function updateCrm(businessId: number, patch: CrmUpdate): void {
+  const sets: string[] = []
+  const values: unknown[] = []
+  if (patch.status !== undefined) {
+    if (!(CRM_STATUSES as readonly string[]).includes(patch.status)) throw new Error(`Unknown status: ${patch.status}`)
+    sets.push('status = ?'), values.push(patch.status)
+  }
+  if (patch.followUpDate !== undefined) {
+    if (patch.followUpDate && !/^\d{4}-\d{2}-\d{2}$/.test(patch.followUpDate)) throw new Error('Follow-up date must be YYYY-MM-DD')
+    sets.push('follow_up_date = ?'), values.push(patch.followUpDate || null)
+  }
+  if (patch.tags !== undefined) sets.push('tags = ?'), values.push(patch.tags.trim())
+  if (patch.notes !== undefined) sets.push('notes = ?'), values.push(patch.notes)
+  if (!sets.length) return
+  sets.push("updated_at = datetime('now')")
+  const db = getDb()
+  db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
+  db.prepare(`UPDATE crm SET ${sets.join(', ')} WHERE business_id = ?`).run(...values, businessId)
+}
+
+/** Status a call outcome leads to. */
+function statusFor(outcome: string): string {
+  if (outcome === 'Wrong number') return 'Lost'
+  return outcome
+}
+
+/**
+ * Log a call: adds it to the timeline, adds 1 to attempts and sets the status.
+ * Follow-up date: when not given, "No answer" → tomorrow, "Call back" → in 2 days,
+ * closed outcomes (Won / Lost / Not interested) clear it, others keep it.
+ */
+export function logCall(businessId: number, input: LogCallInput): void {
+  if (!(CALL_OUTCOMES as readonly string[]).includes(input.outcome)) throw new Error(`Unknown outcome: ${input.outcome}`)
+  const db = getDb()
+  const status = statusFor(input.outcome)
+  let followUp: string | null | undefined = input.followUpDate
+  if (followUp === undefined) {
+    if (input.outcome === 'No answer') followUp = todayLocal(1)
+    else if (input.outcome === 'Call back') followUp = todayLocal(2)
+    else if (CLOSED_STATUSES.includes(status)) followUp = null
+    else {
+      // The call that was due has now happened: clear a follow-up date that has passed.
+      const current = (db.prepare('SELECT follow_up_date FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) ?? null
+      if (current && current <= todayLocal()) followUp = null
+    }
+  }
+  db.transaction(() => {
+    db.prepare("INSERT INTO call_logs (business_id, at, outcome, note) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?, ?)").run(
+      businessId,
+      input.outcome,
+      input.note.trim()
+    )
+    db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
+    db.prepare("UPDATE crm SET attempts = attempts + 1, status = ?, updated_at = datetime('now') WHERE business_id = ?").run(status, businessId)
+    if (followUp !== undefined) updateCrm(businessId, { followUpDate: followUp })
+  })()
+}
+
+export function listCallLogs(businessId: number): CallLog[] {
+  return getDb().prepare('SELECT id, at, outcome, note FROM call_logs WHERE business_id = ? ORDER BY id DESC').all(businessId) as CallLog[]
+}
+
+export function deleteCallLog(id: number): void {
+  const db = getDb()
+  const row = db.prepare('SELECT business_id FROM call_logs WHERE id = ?').get(id) as { business_id: number } | undefined
+  if (!row) return
+  db.transaction(() => {
+    db.prepare('DELETE FROM call_logs WHERE id = ?').run(id)
+    db.prepare('UPDATE crm SET attempts = MAX(0, attempts - 1) WHERE business_id = ?').run(row.business_id)
+  })()
+}
+
+export function getCrm(businessId: number): { status: string; followUpDate: string | null; attempts: number; tags: string; notes: string } {
+  const r = getDb().prepare('SELECT status, follow_up_date, attempts, tags, notes FROM crm WHERE business_id = ?').get(businessId) as any
+  return {
+    status: r?.status ?? 'New',
+    followUpDate: r?.follow_up_date ?? null,
+    attempts: r?.attempts ?? 0,
+    tags: r?.tags ?? '',
+    notes: r?.notes ?? ''
+  }
+}
+
+// ---------------- Call tracker ----------------
+
+const QUEUE_SELECT = `
+  SELECT b.id, b.name, b.category, b.area, COALESCE(li.opportunity_score, 0) AS score,
+    p.e164, p.raw, p.type, c.status, c.follow_up_date, c.attempts, li.pitch_call, li.pitch_whatsapp, li.problems_json,
+    (SELECT MAX(at) FROM call_logs WHERE business_id = b.id) AS last_call_at
+  FROM businesses b
+  JOIN crm c ON c.business_id = b.id
+  LEFT JOIN lead_insights li ON li.business_id = b.id
+  LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id AND e164 IS NOT NULL ORDER BY is_primary DESC, id LIMIT 1)`
+
+function toQueueRow(r: any): CallQueueRow {
+  const n = r.e164 ? normalisePhone(r.e164) : null
+  return {
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    area: r.area,
+    score: r.score,
+    phoneE164: r.e164,
+    phoneDisplay: n?.display ?? r.raw,
+    phoneType: r.type === 'unknown' && n ? n.type : r.type,
+    status: r.status,
+    followUpDate: r.follow_up_date,
+    attempts: r.attempts,
+    pitchCall: r.pitch_call,
+    pitchWhatsapp: r.pitch_whatsapp,
+    topProblems: parse<Problem[]>(r.problems_json, []).slice(0, 3).map((p) => p.text),
+    lastCallAt: r.last_call_at
+  }
+}
+
+export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today: string } {
+  const db = getDb()
+  const today = todayLocal()
+  const closed = CLOSED_STATUSES.map(() => '?').join(',')
+  const due = db
+    .prepare(`${QUEUE_SELECT} WHERE c.follow_up_date IS NOT NULL AND c.follow_up_date <= ? AND c.status NOT IN (${closed}) ORDER BY c.follow_up_date, score DESC`)
+    .all(today, ...CLOSED_STATUSES)
+    .map(toQueueRow)
+  const fresh = db
+    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?) ORDER BY score DESC, b.id LIMIT 100`)
+    .all(today)
+    .map(toQueueRow)
+  return { due, fresh, today }
+}
+
+// ---------------- Dashboard ----------------
+
+export function dashboard(): DashboardData {
+  const db = getDb()
+  const count = (sql: string, ...args: unknown[]) => (db.prepare(sql).pluck().get(...args) as number) ?? 0
+  const today = todayLocal()
+  const closed = CLOSED_STATUSES.map(() => '?').join(',')
+  const statusCounts = new Map(
+    (db.prepare('SELECT status, COUNT(*) AS n FROM crm GROUP BY status').all() as { status: string; n: number }[]).map((r) => [r.status, r.n])
+  )
+  return {
+    totals: {
+      leads: count('SELECT COUNT(*) FROM businesses'),
+      callable: count('SELECT COUNT(*) FROM lead_insights WHERE callable = 1'),
+      followUpsDue: count(`SELECT COUNT(*) FROM crm WHERE follow_up_date IS NOT NULL AND follow_up_date <= ? AND status NOT IN (${closed})`, today, ...CLOSED_STATUSES),
+      meetingsSet: statusCounts.get('Meeting set') ?? 0,
+      won: statusCounts.get('Won') ?? 0
+    },
+    byStatus: CRM_STATUSES.map((status) => ({ status, count: statusCounts.get(status) ?? 0 })),
+    topOpportunities: (
+      db
+        .prepare(
+          `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json
+           FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
+           WHERE li.callable = 1 AND c.status NOT IN (${closed}) ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
+        )
+        .all(...CLOSED_STATUSES) as any[]
+    ).map((r) => ({
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      area: r.area,
+      score: r.score,
+      status: r.status,
+      problems: parse<Problem[]>(r.problems_json, []).slice(0, 2).map((p) => p.text)
+    })),
+    recentSearches: (
+      db.prepare('SELECT id, niche, location_text, status, counts_json, created_at FROM searches ORDER BY id DESC LIMIT 5').all() as any[]
+    ).map((r) => ({
+      id: r.id,
+      niche: r.niche,
+      locationText: r.location_text,
+      status: r.status,
+      kept: parse<{ kept?: number }>(r.counts_json, {}).kept ?? 0,
+      createdAt: r.created_at
+    })),
+    // Calls logged today (local day; stored in UTC).
+    callsToday: (db.prepare('SELECT at FROM call_logs WHERE at >= ?').all(new Date(Date.now() - 36 * 3600_000).toISOString()) as { at: string }[]).filter(
+      (r) => todayLocalOf(r.at) === today
+    ).length
+  }
+}
+
+function todayLocalOf(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

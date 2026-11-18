@@ -21,6 +21,7 @@ import { listJobLogs, listJobViews } from './db/searches'
 import { listLeads } from './db/leads'
 import { getLeadDetail, saveWebsiteAudit } from './db/audits'
 import { auditWebsite, noWebsiteAudit } from './scrapers/website'
+import { callQueue, dashboard, deleteCallLog, logCall, rescoreAll, scoreBusiness, updateCrm } from './db/crm'
 
 function handle(channel: string, fn: (...args: any[]) => unknown): void {
   ipcMain.handle(channel, async (_event, ...args) => {
@@ -52,11 +53,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('settings:get', () => getSettings())
   handle('settings:save', (patch) => {
     const result = saveSettings(patch ?? {})
+    if (patch && (patch.scoring || patch.agency)) rescoreAll()
     onSettingsChanged()
     void refreshSessions()
     return result
   })
-  handle('settings:resetScoring', () => resetScoring())
+  handle('settings:resetScoring', () => {
+    const result = resetScoring()
+    rescoreAll()
+    return result
+  })
 
   handle('secrets:status', () => getSecretStatus())
   handle('secrets:set', async (key: SecretKey, value: string | null) => {
@@ -86,6 +92,22 @@ export function registerIpc(onSettingsChanged: () => void): void {
     const region = getSettings().scraping.defaultRegion || 'IN'
     const audit = lead.websiteUrl ? await auditWebsite(lead.websiteUrl, lead.id) : noWebsiteAudit()
     saveWebsiteAudit(lead.id, audit, region)
+    scoreBusiness(lead.id)
     return getLeadDetail(lead.id)
   })
+
+  handle('crm:update', (id: number, patch) => {
+    updateCrm(Number(id), patch ?? {})
+    return getLeadDetail(Number(id))
+  })
+  handle('crm:logCall', (id: number, input) => {
+    logCall(Number(id), input)
+    return getLeadDetail(Number(id))
+  })
+  handle('crm:deleteCall', (callId: number, leadId: number) => {
+    deleteCallLog(Number(callId))
+    return getLeadDetail(Number(leadId))
+  })
+  handle('crm:queue', () => callQueue())
+  handle('dashboard:get', () => dashboard())
 }

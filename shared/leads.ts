@@ -72,6 +72,10 @@ export interface LeadDetail {
   status: string
   followUpDate: string | null
   notes: string
+  tags: string
+  attempts: number
+  insights: import('./insights').LeadInsights | null
+  calls: import('./insights').CallLog[]
   searches: { id: number; niche: string; locationText: string; alreadyInList: boolean }[]
   createdAt: string
 }

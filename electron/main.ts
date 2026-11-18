@@ -7,6 +7,7 @@ import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
+import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 
@@ -45,6 +46,16 @@ async function start(): Promise<void> {
   handleMediaProtocol()
   applyTheme()
   initJobs()
+  // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
+  setTimeout(() => {
+    try {
+      const started = Date.now()
+      const n = rescoreAll()
+      if (n) log.info(`Re-scored ${n} leads in ${Date.now() - started} ms`)
+    } catch (err) {
+      log.error('Re-scoring failed', err)
+    }
+  }, 1500)
   registerIpc(applyTheme)
   identifyMapTileRequests()
   buildMenu()

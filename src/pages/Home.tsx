@@ -1,23 +1,31 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, Handshake, Phone, Search, Trophy, Users } from 'lucide-react'
-import type { DbSummary } from '@shared/api'
+import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CalendarClock, Handshake, Phone, PhoneCall, Search, Trophy, Users } from 'lucide-react'
+import type { DashboardData } from '@shared/insights'
+import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
-import { Button, Card, CardBody, PageHeader } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
+import { ScoreBadge } from '@/components/Crm'
+import { StatusBadge } from '@/pages/Jobs'
 
-const CARDS: { key: keyof DbSummary; label: string; icon: typeof Users }[] = [
-  { key: 'businesses', label: 'Total leads', icon: Users },
-  { key: 'callable', label: 'Callable leads', icon: Phone },
-  { key: 'followUpsDueToday', label: 'Follow-ups due', icon: CalendarClock },
-  { key: 'meetingsSet', label: 'Meetings set', icon: Handshake },
-  { key: 'won', label: 'Won', icon: Trophy }
+const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
+  { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
+  { key: 'callable', label: 'Callable leads', icon: Phone, to: '/calls' },
+  { key: 'followUpsDue', label: 'Follow-ups due today', icon: CalendarClock, to: '/calls' },
+  { key: 'meetingsSet', label: 'Meetings set', icon: Handshake, to: '/leads' },
+  { key: 'won', label: 'Won', icon: Trophy, to: '/leads' }
 ]
 
 export function HomePage() {
-  const [summary, setSummary] = useState<DbSummary | null>(null)
+  const [data, setData] = useState<DashboardData | null>(null)
 
   useEffect(() => {
-    api.db.summary().then(setSummary)
+    api.dashboard.get().then(setData)
+    const off = api.jobs.onUpdate((j) => {
+      if (j.status !== 'running') api.dashboard.get().then(setData)
+    })
+    return off
   }, [])
 
   return (
@@ -26,43 +34,134 @@ export function HomePage() {
         title="Home"
         description="Your sales pipeline at a glance."
         actions={
-          <Link to="/search">
-            <Button>
-              <Search className="h-4 w-4" /> New search
-            </Button>
-          </Link>
+          <>
+            <Link to="/calls">
+              <Button variant="outline">
+                <PhoneCall className="h-4 w-4" /> Start calling
+              </Button>
+            </Link>
+            <Link to="/search">
+              <Button>
+                <Search className="h-4 w-4" /> New search
+              </Button>
+            </Link>
+          </>
         }
       />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {CARDS.map(({ key, label, icon: Icon }) => (
-          <Card key={key}>
-            <CardBody className="p-4">
-              <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-medium">{label}</span>
-                <Icon className="h-4 w-4" />
-              </div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums">{summary ? summary[key] : '–'}</div>
-            </CardBody>
-          </Card>
+        {CARDS.map(({ key, label, icon: Icon, to }) => (
+          <Link key={key} to={to}>
+            <Card className="transition-colors hover:border-primary/40">
+              <CardBody className="p-4">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="text-xs font-medium">{label}</span>
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="mt-2 text-2xl font-semibold tabular-nums">{data ? data.totals[key] : '–'}</div>
+              </CardBody>
+            </Card>
+          </Link>
         ))}
       </div>
+      {data && data.callsToday > 0 && (
+        <p className="mt-3 text-sm text-muted-foreground">You've logged {data.callsToday} call{data.callsToday > 1 ? 's' : ''} today. Keep going! 💪</p>
+      )}
 
-      {summary && summary.businesses === 0 && (
+      {data && data.totals.leads === 0 ? (
         <Card className="mt-6">
           <CardBody className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="font-semibold">Welcome to Lead Hunter 👋</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Start by filling in your agency profile in Settings. Searching for businesses arrives in the next
-                phase.
+                Fill in your agency profile in Settings (it's used in your call openers), then run your first search.
               </p>
             </div>
-            <Link to="/settings">
-              <Button variant="outline">Open Settings</Button>
-            </Link>
+            <div className="flex gap-2">
+              <Link to="/settings">
+                <Button variant="outline">Open Settings</Button>
+              </Link>
+              <Link to="/search">
+                <Button>New search</Button>
+              </Link>
+            </div>
           </CardBody>
         </Card>
+      ) : (
+        data && (
+          <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="min-w-0 space-y-6">
+              <StatusChart data={data.byStatus} />
+              <Card>
+                <CardHeader title="Recent searches" />
+                <div>
+                  {data.recentSearches.map((s) => (
+                    <Link key={s.id} to={`/leads?search=${s.id}`} className="flex items-center justify-between gap-3 border-b px-5 py-2.5 text-sm last:border-0 hover:bg-muted/40">
+                      <span className="min-w-0 truncate">
+                        <span className="font-medium">{s.niche}</span> <span className="text-muted-foreground">· {s.locationText}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                        {s.kept} leads <StatusBadge status={s.status as JobStatus} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </Card>
+            </div>
+            <Card className="h-fit min-w-0">
+              <CardHeader title="Top 10 opportunities" description="Callable leads with the most problems you can solve." />
+              <div>
+                {data.topOpportunities.length === 0 && <p className="px-5 py-6 text-sm text-muted-foreground">No open callable leads.</p>}
+                {data.topOpportunities.map((o) => (
+                  <Link key={o.id} to={`/leads/${o.id}`} className="flex items-center gap-3 border-b px-5 py-2.5 last:border-0 hover:bg-muted/40">
+                    <ScoreBadge score={o.score} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{o.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">{[o.area, ...o.problems].filter(Boolean).join(' · ')}</div>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground">{o.status}</span>
+                  </Link>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )
       )}
     </>
+  )
+}
+
+/** One series (leads per status): a single hue, direct value labels, no legend. */
+function StatusChart({ data }: { data: DashboardData['byStatus'] }) {
+  const height = data.length * 30 + 16
+  return (
+    <Card>
+      <CardHeader title="Leads by status" />
+      <CardBody className="pt-3">
+        <div style={{ height }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} layout="vertical" margin={{ top: 0, right: 36, bottom: 0, left: 0 }} barCategoryGap={6}>
+              <XAxis type="number" hide allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="status"
+                width={116}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--muted)' }}
+                contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--foreground)' }}
+                formatter={(v) => [`${v} leads`, '']}
+                separator=""
+              />
+              <Bar dataKey="count" fill="var(--primary)" radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false}>
+                <LabelList dataKey="count" position="right" style={{ fill: 'var(--foreground)', fontSize: 12 }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </CardBody>
+    </Card>
   )
 }

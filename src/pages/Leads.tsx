@@ -13,6 +13,8 @@ import { ArrowDown, ArrowUp, Globe, MapPin, MessageCircle, Phone, Search, Star, 
 import type { LeadRow } from '@shared/leads'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
 import { Badge, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
 
 const col = createColumnHelper<LeadRow>()
@@ -26,6 +28,11 @@ function hostname(url: string): string {
 }
 
 const columns = [
+  col.accessor((r) => r.score ?? -1, {
+    id: 'score',
+    header: 'Score',
+    cell: (info) => <ScoreBadge score={info.row.original.score} />
+  }),
   col.accessor('name', {
     header: 'Business',
     cell: (info) => {
@@ -36,16 +43,11 @@ const columns = [
             {r.name}
           </Link>
           <div className="text-xs text-muted-foreground">
-            {[r.category, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null].filter(Boolean).join(' · ') || '—'}
+            {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null].filter(Boolean).join(' · ') || '—'}
           </div>
         </div>
       )
     }
-  }),
-  col.accessor((r) => r.area ?? r.city ?? '', {
-    id: 'area',
-    header: 'Area',
-    cell: (info) => <span className="block max-w-32 truncate text-sm" title={info.getValue()}>{info.getValue() || '—'}</span>
   }),
   col.accessor('phoneDisplay', {
     header: 'Phone',
@@ -120,6 +122,15 @@ const columns = [
     header: 'Status',
     cell: (info) => <Badge tone="primary">{info.getValue()}</Badge>
   }),
+  col.accessor((r) => r.followUpDate ?? '9999', {
+    id: 'followUp',
+    header: 'Follow-up',
+    cell: (info) => {
+      const d = info.row.original.followUpDate
+      if (!d) return <span className="text-xs text-muted-foreground">—</span>
+      return <span className={cn('text-sm whitespace-nowrap', isOverdue(d) && 'font-medium text-danger')}>{formatDate(d)}</span>
+    }
+  }),
   col.display({
     id: 'maps',
     header: '',
@@ -139,7 +150,7 @@ export function LeadsPage() {
   const [text, setText] = useState('')
   const [onlyNoWebsite, setOnlyNoWebsite] = useState(false)
   const [mobileOnly, setMobileOnly] = useState(false)
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'score', desc: true }])
   const searchId = params.get('search') ? Number(params.get('search')) : null
 
   useEffect(() => {

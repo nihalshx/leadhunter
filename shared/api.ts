@@ -4,6 +4,7 @@
 import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settings'
 import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
+import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
 
 export interface AppInfo {
   version: string
@@ -63,5 +64,14 @@ export interface LeadHunterApi {
     get(id: number): Promise<LeadDetail | null>
     /** Check (or re-check) this lead's website now. */
     auditWebsite(id: number): Promise<LeadDetail | null>
+  }
+  crm: {
+    update(id: number, patch: CrmUpdate): Promise<LeadDetail | null>
+    logCall(id: number, input: LogCallInput): Promise<LeadDetail | null>
+    deleteCall(callId: number, leadId: number): Promise<LeadDetail | null>
+    queue(): Promise<{ due: CallQueueRow[]; fresh: CallQueueRow[]; today: string }>
+  }
+  dashboard: {
+    get(): Promise<DashboardData>
   }
 }

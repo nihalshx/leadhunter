@@ -3,6 +3,7 @@
 import { getDb } from './index'
 import { addPhone } from './leads'
 import { normalisePhone } from '../phone'
+import { getCrm, getInsights, listCallLogs } from './crm'
 import type { LeadDetail, LeadPhone, PhoneType } from '@shared/leads'
 import type { SocialLink, WebsiteAudit } from '@shared/website'
 
@@ -98,6 +99,10 @@ export function getLeadDetail(id: number): LeadDetail | null {
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
     notes: b.notes ?? '',
+    tags: getCrm(id).tags,
+    attempts: getCrm(id).attempts,
+    insights: getInsights(id),
+    calls: listCallLogs(id),
     searches: (
       db
         .prepare(

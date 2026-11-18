@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–3 of 9 are done (app skeleton, Google Maps search, website audit). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–4 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -85,6 +85,35 @@ Click a business name in **Leads** to open its detail page with all of this. **C
 re-checks the website at any time (also works for leads found before the website audit existed).
 
 Optional: Settings → API keys → turn on **PageSpeed Insights** for Google's speed score (slower).
+
+---
+
+## Opportunity score and pitch
+
+Every lead gets an **Opportunity score (0–100)**: the more problems you can help with, the
+higher the score. Each problem adds points — e.g. *No website* +35, *No Instagram* +12,
+*Not running ads* +10. Change the points in **Settings → Scoring** (and **Reset to defaults**).
+
+On a lead's page you see the **problems found**, the **services to pitch**, and a ready-made
+**call opener** and **WhatsApp message** (with Copy buttons). They use your name and agency
+name from **Settings → Agency profile**, so fill that in first. The WhatsApp button opens
+WhatsApp with the message already typed — you still press Send yourself.
+
+## Calling workflow
+
+1. Open **Call Tracker**. At the top: follow-ups due today (overdue ones have a red edge).
+   Below: new leads to call, best opportunities first.
+2. Click a row (or use ↑/↓). Its call opener appears. Click the phone number (or press
+   **Enter**) to call, or the green button (**w**) for WhatsApp.
+3. After the call, click what happened (or press **1–5**): No answer, Call back, Interested,
+   Not interested, Meeting set. Type a note first if you like (press **n**).
+   - *No answer* → follow-up set for tomorrow. *Call back* → in 2 days.
+   - Use the **Tomorrow / +3 days / +1 week** buttons to choose another follow-up date.
+4. Each call is added to the lead's **call log** and counts as an attempt. On the lead's page
+   you can also change the status, pick any follow-up date, add tags and notes.
+
+The **Home** screen shows totals, leads by status, today's calls, top 10 opportunities and
+recent searches.
 
 ---
 

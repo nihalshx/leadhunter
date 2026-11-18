@@ -18,6 +18,9 @@ import {
 } from 'lucide-react'
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
+import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
+import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue } from '@/components/Crm'
+import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -93,7 +96,9 @@ export function LeadDetailPage() {
       {/* Header */}
       <Card className="mb-6">
         <CardBody className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-start gap-3">
+            <ScoreBadge score={lead.insights?.score} className="mt-0.5 h-9 min-w-11 text-base" />
+            <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight">{lead.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               {lead.category && <span>{lead.category}</span>}
@@ -104,6 +109,8 @@ export function LeadDetailPage() {
               )}
               <Badge tone="primary">{lead.status}</Badge>
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
+              {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
+            </div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -115,7 +122,12 @@ export function LeadDetailPage() {
                   </Button>
                 </a>
                 {primary.type === 'mobile' && (
-                  <a href={`https://wa.me/${primary.e164.replace('+', '')}`} target="_blank" rel="noreferrer">
+                  <a
+                    href={`https://wa.me/${primary.e164.replace('+', '')}${lead.insights?.pitchWhatsapp ? `?text=${encodeURIComponent(lead.insights.pitchWhatsapp)}` : ''}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Opens WhatsApp with your opening message filled in (you still press Send)"
+                  >
                     <Button className="bg-success">
                       <MessageCircle className="h-4 w-4" /> WhatsApp
                     </Button>
@@ -178,6 +190,9 @@ export function LeadDetailPage() {
             </CardBody>
           </Card>
 
+          <CrmPanel lead={lead} onChange={setLead} />
+          <CallLogPanel lead={lead} onChange={setLead} />
+
           <Card>
             <CardHeader title="Social media" />
             <CardBody className="space-y-2 text-sm">
@@ -208,7 +223,10 @@ export function LeadDetailPage() {
           )}
         </div>
 
-        <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
+        <div className="min-w-0 space-y-6">
+          <OpportunityPanel lead={lead} />
+          <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
+        </div>
       </div>
     </>
   )
@@ -361,5 +379,173 @@ function BrokenLinks({ audit }: { audit: WebsiteAudit }) {
         </div>
       ))}
     </div>
+  )
+}
+
+function OpportunityPanel({ lead }: { lead: LeadDetail }) {
+  const toast = useToast()
+  const ins = lead.insights
+  if (!ins) return null
+  const copy = (text: string) => {
+    void navigator.clipboard.writeText(text)
+    toast('Copied')
+  }
+  return (
+    <Card>
+      <CardHeader
+        title={`Opportunity score ${ins.score}/100`}
+        description={ins.generatedBy === 'ai' ? 'Pitch written by AI' : 'Pitch written from templates (AI version comes in phase 6)'}
+      />
+      <CardBody className="space-y-5">
+        <div>
+          <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Problems found</h4>
+          {ins.problems.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No problems found — their online presence looks good.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {ins.problems.map((p) => (
+                <li key={p.key} className="flex items-start justify-between gap-3 text-sm">
+                  <span className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
+                    {p.text}
+                  </span>
+                  {p.points > 0 && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{p.points}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {ins.services.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Services to pitch</h4>
+            <div className="flex flex-wrap gap-2">
+              {ins.services.map((s) => (
+                <Badge key={s} tone="primary">
+                  {s}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+        {[
+          ['Call opener', ins.pitchCall],
+          ['WhatsApp message', ins.pitchWhatsapp]
+        ].map(([label, text]) => (
+          <div key={label}>
+            <div className="mb-1.5 flex items-center justify-between">
+              <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h4>
+              <Button size="sm" variant="ghost" onClick={() => copy(text)}>
+                <Copy className="h-3.5 w-3.5" /> Copy
+              </Button>
+            </div>
+            <p className="rounded-lg bg-muted p-3 text-sm leading-relaxed">{text}</p>
+          </div>
+        ))}
+      </CardBody>
+    </Card>
+  )
+}
+
+function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDetail | null) => void }) {
+  const toast = useToast()
+  const [notes, setNotes] = useState(lead.notes)
+  const [tags, setTags] = useState(lead.tags)
+  useEffect(() => {
+    setNotes(lead.notes)
+    setTags(lead.tags)
+  }, [lead.id, lead.notes, lead.tags])
+
+  const save = async (patch: Parameters<typeof api.crm.update>[1], message = 'Saved') => {
+    try {
+      onChange(await api.crm.update(lead.id, patch))
+      toast(message)
+    } catch {
+      toast('Could not save', 'error')
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title="Sales status" description={`${lead.attempts} call attempt${lead.attempts === 1 ? '' : 's'}`} />
+      <CardBody className="space-y-4">
+        <Field label="Status">
+          <StatusSelect value={lead.status} onChange={(v) => save({ status: v }, `Status: ${v}`)} className="w-full" />
+        </Field>
+        <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
+          <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
+          <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
+        </Field>
+        <Field label="Tags" hint="Comma separated, e.g. hot, owner-is-doctor">
+          <Input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => tags !== lead.tags && save({ tags })} />
+        </Field>
+        <Field label="Notes" hint="Saved when you click outside the box.">
+          <Textarea value={notes} rows={4} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== lead.notes && save({ notes }, 'Notes saved')} />
+        </Field>
+      </CardBody>
+    </Card>
+  )
+}
+
+function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDetail | null) => void }) {
+  const toast = useToast()
+  const [outcome, setOutcome] = useState<CallOutcome>('No answer')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function log() {
+    setBusy(true)
+    try {
+      onChange(await api.crm.logCall(lead.id, { outcome, note }))
+      setNote('')
+      toast(`Call logged: ${outcome}`)
+    } catch {
+      toast('Could not log the call', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader title="Call log" />
+      <CardBody className="space-y-4">
+        <div className="space-y-2 rounded-lg border p-3">
+          <div className="text-xs font-medium">Log a call</div>
+          <Select value={outcome} onChange={(e) => setOutcome(e.target.value as CallOutcome)}>
+            {CALL_OUTCOMES.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </Select>
+          <Textarea rows={2} placeholder="What happened? (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Button className="w-full" onClick={log} disabled={busy}>
+            <Phone className="h-4 w-4" /> Save call
+          </Button>
+          <p className="text-xs text-muted-foreground">Sets the status too. “No answer” → follow up tomorrow, “Call back” → in 2 days.</p>
+        </div>
+        {lead.calls.length === 0 && <p className="text-sm text-muted-foreground">No calls yet.</p>}
+        <ol className="relative space-y-3 border-l pl-4">
+          {lead.calls.map((c) => (
+            <li key={c.id} className="relative">
+              <span className="absolute top-1.5 -left-[21px] h-2.5 w-2.5 rounded-full border-2 border-card bg-primary" />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{c.outcome}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {new Date(c.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                  <button
+                    type="button"
+                    title="Delete this entry"
+                    className="cursor-pointer hover:text-danger"
+                    onClick={async () => onChange(await api.crm.deleteCall(c.id, lead.id))}
+                  >
+                    <XIcon className="h-3 w-3" />
+                  </button>
+                </span>
+              </div>
+              {c.note && <p className="mt-0.5 text-sm text-muted-foreground">{c.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </CardBody>
+    </Card>
   )
 }

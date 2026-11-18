@@ -1,0 +1,91 @@
+// Opportunity score, problems found, services to pitch, and CRM types.
+
+export const SERVICES = [
+  'Website',
+  'SEO',
+  'Social media management / poster design',
+  'Meta / Google Ads',
+  'WhatsApp / automation'
+] as const
+export type Service = (typeof SERVICES)[number]
+
+export interface Problem {
+  key: string
+  /** Plain-English problem, e.g. "No website". */
+  text: string
+  points: number
+  services: Service[]
+}
+
+export interface LeadInsights {
+  score: number
+  callable: boolean
+  problems: Problem[]
+  services: Service[]
+  pitchCall: string
+  pitchWhatsapp: string
+  generatedBy: 'ai' | 'rules'
+}
+
+/** Outcomes you can pick when logging a call. Each one also sets the lead's status. */
+export const CALL_OUTCOMES = [
+  'No answer',
+  'Call back',
+  'Interested',
+  'Not interested',
+  'Meeting set',
+  'Won',
+  'Lost',
+  'Wrong number'
+] as const
+export type CallOutcome = (typeof CALL_OUTCOMES)[number]
+
+/** Statuses that mean "nothing more to do". */
+export const CLOSED_STATUSES = ['Won', 'Lost', 'Not interested']
+
+export interface CallLog {
+  id: number
+  at: string
+  outcome: string
+  note: string
+}
+
+export interface CrmUpdate {
+  status?: string
+  followUpDate?: string | null
+  tags?: string
+  notes?: string
+}
+
+export interface LogCallInput {
+  outcome: CallOutcome
+  note: string
+  /** YYYY-MM-DD, or null to clear. Undefined = automatic (see logCall). */
+  followUpDate?: string | null
+}
+
+export interface CallQueueRow {
+  id: number
+  name: string
+  category: string | null
+  area: string | null
+  score: number
+  phoneE164: string | null
+  phoneDisplay: string | null
+  phoneType: string | null
+  status: string
+  followUpDate: string | null
+  attempts: number
+  pitchCall: string | null
+  pitchWhatsapp: string | null
+  topProblems: string[]
+  lastCallAt: string | null
+}
+
+export interface DashboardData {
+  totals: { leads: number; callable: number; followUpsDue: number; meetingsSet: number; won: number }
+  byStatus: { status: string; count: number }[]
+  topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[] }[]
+  recentSearches: { id: number; niche: string; locationText: string; status: string; kept: number; createdAt: string }[]
+  callsToday: number
+}
