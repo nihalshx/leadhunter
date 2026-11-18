@@ -9,21 +9,46 @@
       content="NextLead finds local businesses on Google Maps, audits their website and Instagram, scores each one as a sales opportunity and writes your opening line. Free desktop app for Windows and Mac, by Codifykit."
     />
     <meta property="og:title" content="NextLead — Find your next client" />
-    <meta property="og:description" content="Local lead finder, website & Instagram audit, opportunity score and call tracker — on your own laptop. Windows & Mac." />
-    <meta property="og:image" content="/assets/app-icon-512.png" />
-    <meta name="theme-color" content="#111111" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
-    <link rel="icon" type="image/svg+xml" href="/assets/nextlead-app-icon.svg" />
+    <meta property="og:description" content="Local lead finder, website & Instagram audit, opportunity score and call tracker — on your own laptop. Free for Windows & Mac." />
+    <meta property="og:image" content="/assets/og.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="assets/nextlead-app-icon.svg" />
+    <link rel="apple-touch-icon" href="assets/app-icon-512.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="image" href="assets/shots/leads.webp" media="(prefers-color-scheme: light)" />
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="nav">
+    <!-- Icons used across the page -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M0 3.45 9.75 2.1v9.45H0zm10.95-1.5L24 0v11.4H10.95zM0 12.6h9.75v9.45L0 20.7zm10.95 0H24V24l-13.05-1.8z" /></symbol>
+      <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.93-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.15-1.69 1.63-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.15-3.68 1.09-4.61 1.09zm3.38-3.07c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.67.8-3.54 1.82-.78.9-1.45 2.34-1.27 3.71 1.34.1 2.71-.69 3.56-1.7z" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></g></symbol>
+      <symbol id="i-insta" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".6" fill="currentColor" /></g></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></symbol>
+      <symbol id="i-sheet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M4 9h16M4 15h16M10 9v12" /></g></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M10 9v6M14 9v6" /></g></symbol>
+      <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v10H4V6a1 1 0 0 1 1-1zM2 19h20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+    </svg>
+
+    <header class="nav" data-nav>
       <div class="wrap nav-inner">
         <a href="#top" class="brand" aria-label="NextLead home">
-          <img src="/assets/nextlead-logo-black.svg" alt="NextLead" class="logo" />
+          <picture>
+            <source srcset="assets/nextlead-logo-white.svg" media="(prefers-color-scheme: dark)" />
+            <img src="assets/nextlead-logo-black.svg" alt="NextLead" class="logo" width="120" height="28" />
+          </picture>
           <span class="by">by Codifykit</span>
         </a>
         <nav class="links" aria-label="Main">
@@ -31,197 +56,290 @@
           <a href="#how">How it works</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a href="#download" class="btn btn-dark btn-sm">Download</a>
+        <a href="#download" class="btn btn-primary btn-sm">Download <span class="hide-sm">free</span></a>
       </div>
     </header>
 
     <main id="top">
-      <!-- Hero -->
+      <!-- ─────────── Hero ─────────── -->
       <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <p class="eyebrow">Lead finder for digital-marketing agencies</p>
-            <h1>Find your next client before anyone else calls them.</h1>
-            <p class="lead">
-              NextLead finds local businesses on Google Maps, checks their website and Instagram, scores each one as a
-              sales opportunity and writes your opening line. Then it helps you call, follow up and win.
-            </p>
-            <div class="cta" data-download-ctas>
-              <a class="btn btn-dark" data-os="windows" href="#download">
-                <svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9Zm8.3 1.2L21 21.5V13h-9.7v7.1Zm0-16.2V11H21V2.5l-9.7 1.4Z"/></svg>
-                Download for Windows
-              </a>
-              <a class="btn btn-light" data-os="mac" href="#download">
-                <svg class="os" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.6c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3 0 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.5ZM14 5.1c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4Z"/></svg>
-                Download for Mac
-              </a>
-            </div>
-            <p class="fine">Free · Windows 10 &amp; 11 · macOS (Apple chip &amp; Intel) · Your data stays on your laptop</p>
+        <div class="arcs" aria-hidden="true">
+          <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMin slice">
+            <g fill="none" stroke="currentColor">
+              <circle cx="600" cy="620" r="260" /><circle cx="600" cy="620" r="390" /><circle cx="600" cy="620" r="520" /><circle cx="600" cy="620" r="650" /><circle cx="600" cy="620" r="780" />
+            </g>
+          </svg>
+        </div>
+        <div class="wrap hero-copy">
+          <a href="#sheets" class="pill reveal"><span class="pill-tag">New</span> Live Google Sheets sync <svg class="ic-sm"><use href="#i-arrow" /></svg></a>
+          <h1 class="reveal">Find your next client<br />before anyone else calls.</h1>
+          <p class="lead reveal">
+            NextLead finds local businesses on Google Maps, checks their website and Instagram, scores each one as a sales opportunity and writes
+            your opening line. Then it helps you call, follow up and win.
+          </p>
+          <div class="cta reveal" data-download-ctas>
+            <a class="btn btn-primary btn-lg" data-os="windows" href="#download"><svg class="ic"><use href="#i-win" /></svg> Download for Windows</a>
+            <a class="btn btn-ghost btn-lg" data-os="mac" href="#download"><svg class="ic"><use href="#i-apple" /></svg> Download for Mac</a>
           </div>
+          <p class="fine reveal" data-version>Free · Windows 10 &amp; 11 · macOS (Apple chip &amp; Intel)</p>
+        </div>
 
-          <!-- App preview (drawn, not a screenshot) -->
-          <div class="app" role="img" aria-label="Preview of the NextLead leads screen">
-            <div class="app-bar"><span></span><span></span><span></span><b>NextLead</b></div>
-            <div class="app-body">
-              <aside class="app-side">
-                <img src="/assets/nextlead-icon-black.svg" alt="" />
-                <i class="on"></i><i></i><i></i><i></i><i></i>
-              </aside>
-              <div class="app-main">
-                <div class="app-head">
-                  <div>
-                    <strong>Dental clinics · Kakkanad</strong>
-                    <small>10 leads · sorted by opportunity</small>
-                  </div>
-                  <span class="chip">Export</span>
-                </div>
-                <ul class="rows">
-                  <li><span class="score hi">87</span><div><b>Smile Studio Dental</b><small>No website · No Instagram</small></div><span class="tag wa">WhatsApp</span></li>
-                  <li><span class="score hi">74</span><div><b>Bright Teeth Clinic</b><small>Website not mobile-friendly · Not running ads</small></div><span class="tag due">Call back</span></li>
-                  <li><span class="score mid">52</span><div><b>CarePlus Dental Care</b><small>Instagram inactive since May</small></div><span class="tag good">Interested</span></li>
-                  <li><span class="score mid">41</span><div><b>Pearl Dental Hub</b><small>Slow website · Only 12 reviews</small></div><span class="tag">New</span></li>
-                  <li><span class="score lo">18</span><div><b>Metro Dental Centre</b><small>Not running ads</small></div><span class="tag">New</span></li>
-                </ul>
-                <div class="pitch">
-                  <small>Opening line</small>
-                  “Hi, I was looking at dental clinics in Kakkanad and noticed you don't have a website yet…”
-                </div>
-              </div>
-            </div>
+        <div class="wrap-wide stage reveal">
+          <div class="glow" aria-hidden="true"></div>
+          <figure class="window">
+            <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>NextLead — Leads</span></div>
+            <picture>
+              <source srcset="assets/shots/leads-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="assets/shots/leads.webp" width="2400" height="1500" alt="NextLead Leads screen: dental clinics in Kakkanad sorted by opportunity score, with phone, WhatsApp, website status and follow-up date" />
+            </picture>
+          </figure>
+          <div class="float f1" aria-hidden="true">
+            <span class="score s-mid">65</span>
+            <div><b>Pearl Dental Care</b><small>Not mobile-friendly · No ads</small></div>
+          </div>
+          <div class="float f2" aria-hidden="true">
+            <svg class="ic wa"><use href="#i-chat" /></svg>
+            <div><b>WhatsApp opener ready</b><small>“Hi! I came across your clinic on Google…”</small></div>
+          </div>
+          <div class="float f3" aria-hidden="true">
+            <span class="dot-red"></span>
+            <div><b>Follow-up due today</b><small>2 calls waiting</small></div>
           </div>
         </div>
       </section>
 
-      <!-- Strip -->
-      <section class="strip">
-        <div class="wrap strip-inner">
-          <div><b>Google Maps</b><span>every business in an area</span></div>
-          <div><b>Website + Instagram</b><span>audited automatically</span></div>
-          <div><b>0–100 score</b><span>best opportunities first</span></div>
-          <div><b>₹0 to run</b><span>no subscription, free AI optional</span></div>
+      <!-- ─────────── Numbers ─────────── -->
+      <section class="numbers">
+        <div class="wrap numbers-grid">
+          <div class="reveal"><b>₹0</b><span>to run. No subscription, free AI optional.</span></div>
+          <div class="reveal"><b>0–100</b><span>opportunity score for every business.</span></div>
+          <div class="reveal"><b>3</b><span>checks per lead: Maps, website, Instagram.</span></div>
+          <div class="reveal"><b>100%</b><span>on your laptop. No cloud account.</span></div>
         </div>
       </section>
 
-      <!-- Features -->
+      <!-- ─────────── Feature tour ─────────── -->
       <section id="features" class="section">
         <div class="wrap">
-          <p class="eyebrow center">Features</p>
-          <h2 class="center">Everything between “who should I call?” and “meeting set”.</h2>
-          <div class="grid">
-            <article class="card">
-              <span class="ic">01</span>
-              <h3>Find every local business</h3>
-              <p>Type a niche and an area — “Dental clinics, Kakkanad”. NextLead collects names, phone numbers (mobile or landline), websites, ratings and opening hours from Google Maps. Wide search covers a whole city.</p>
-            </article>
-            <article class="card">
-              <span class="ic">02</span>
+          <div class="head reveal">
+            <p class="eyebrow">Features</p>
+            <h2>Everything between “who should I call?” and “meeting set”.</h2>
+          </div>
+
+          <div class="tour">
+            <div class="tour-text reveal">
+              <span class="step-no">01 — Find</span>
+              <h3>Every local business in an area, in one list.</h3>
+              <p>Type a niche and a place, like “Dental clinics, Kakkanad”. NextLead works through Google Maps for you and collects names, phone numbers, websites, ratings and opening hours. Wide search covers a whole city.</p>
+              <ul class="ticks">
+                <li><svg><use href="#i-check" /></svg>Mobile numbers marked, so you know who has WhatsApp</li>
+                <li><svg><use href="#i-check" /></svg>Duplicates merged, your notes never overwritten</li>
+                <li><svg><use href="#i-check" /></svg>Pause, close the laptop, resume tomorrow</li>
+              </ul>
+            </div>
+            <figure class="shot reveal">
+              <picture>
+                <source srcset="assets/shots/home-dark-crop.webp" media="(prefers-color-scheme: dark)" />
+                <img src="assets/shots/home-crop.webp" width="1800" height="1168" loading="lazy" alt="NextLead home dashboard: total leads, follow-ups due, meetings set, leads by status and top 10 opportunities" />
+              </picture>
+            </figure>
+          </div>
+
+          <div class="tour flip">
+            <div class="tour-text reveal">
+              <span class="step-no">02 — Understand</span>
+              <h3>Know exactly what each business needs — before you dial.</h3>
+              <p>Every lead gets a score from 0 to 100, a plain-English list of problems you can fix, the services to pitch, and a ready-made call opener and WhatsApp message.</p>
+              <ul class="ticks">
+                <li><svg><use href="#i-check" /></svg>“No website”, “Not running ads”, “Instagram inactive since March”</li>
+                <li><svg><use href="#i-check" /></svg>Friendly, honest openers that never insult the business</li>
+                <li><svg><use href="#i-check" /></svg>Free AI writes them in English, Malayalam, Hindi, Tamil and more</li>
+              </ul>
+            </div>
+            <figure class="shot reveal">
+              <img src="assets/shots/detail-crop.webp" width="1800" height="1175" loading="lazy" alt="Lead detail: opportunity score, problems found, services to pitch, call opener and WhatsApp message with copy buttons" />
+            </figure>
+          </div>
+
+          <div class="tour">
+            <div class="tour-text reveal">
+              <span class="step-no">03 — Call &amp; close</span>
+              <h3>A calling session that runs itself.</h3>
+              <p>Today’s follow-ups first, overdue ones in red, then the best new leads. One click to call or open WhatsApp, one key to log what happened, and the next follow-up is set for you.</p>
+              <ul class="ticks">
+                <li><svg><use href="#i-check" /></svg>Keyboard shortcuts for fast calling sessions</li>
+                <li><svg><use href="#i-check" /></svg>Statuses, notes, tags and a full call history</li>
+                <li><svg><use href="#i-check" /></svg>Dashboard of meetings set and deals won</li>
+              </ul>
+            </div>
+            <figure class="shot reveal">
+              <img src="assets/shots/calls-crop.webp" width="1800" height="1175" loading="lazy" alt="Call tracker: follow-ups due today with overdue in red, call opener, quick outcome buttons and click-to-call" />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────── Bento ─────────── -->
+      <section class="section soft">
+        <div class="wrap">
+          <div class="head reveal">
+            <p class="eyebrow">And everything around it</p>
+            <h2>Built for how an agency actually sells.</h2>
+          </div>
+          <div class="bento">
+            <article class="tile t-wide reveal">
+              <svg class="tile-ic"><use href="#i-globe" /></svg>
               <h3>Website audit</h3>
-              <p>Desktop and mobile screenshots, HTTPS, speed, mobile-friendliness, SEO basics, broken links — and whether they run Meta or Google ads. Emails and social links are collected too.</p>
+              <p>Desktop and mobile screenshots, HTTPS, speed, mobile-friendliness, SEO basics and broken links. Plus: are they running Meta or Google ads? Emails and social links are collected too.</p>
+              <div class="chips">
+                <span>HTTPS</span><span>Mobile-friendly</span><span>Speed</span><span>Meta Pixel</span><span>Google Ads</span><span>WordPress · Wix · Shopify</span>
+              </div>
             </article>
-            <article class="card">
-              <span class="ic">03</span>
+            <article class="tile reveal">
+              <svg class="tile-ic"><use href="#i-insta" /></svg>
               <h3>Instagram audit</h3>
-              <p>Followers, last post, posts per month and the latest 9 posts. Spot inactive accounts and weak posters at a glance — using your own spare account, slowly and safely.</p>
+              <p>Followers, last post, posts per month and the latest 9 posts. Spot inactive accounts and weak posters at a glance.</p>
             </article>
-            <article class="card">
-              <span class="ic">04</span>
-              <h3>Opportunity score &amp; pitch</h3>
-              <p>Every lead gets a 0–100 score, a plain-English list of problems and the services to pitch. Ready-made call opener and WhatsApp message — optionally written by free AI in English, Malayalam, Hindi, Tamil and more.</p>
+            <article class="tile reveal">
+              <svg class="tile-ic"><use href="#i-spark" /></svg>
+              <h3>Free AI, optional</h3>
+              <p>Add a free Google Gemini key for AI design reviews and personal pitches. No key? Built-in templates do the job.</p>
+              <p class="tile-label">Pitches in</p>
+              <div class="chips">
+                <span>English</span><span>മലയാളം</span><span>हिन्दी</span><span>தமிழ்</span><span>తెలుగు</span><span>ಕನ್ನಡ</span><span>+6 more</span>
+              </div>
             </article>
-            <article class="card">
-              <span class="ic">05</span>
-              <h3>Call tracker &amp; CRM</h3>
-              <p>Today's follow-ups first, overdue in red. One click to call or WhatsApp, one key to log what happened. Statuses, notes, tags and a full call history for every lead.</p>
+            <article class="tile tile-dark t-wide reveal" id="sheets">
+              <svg class="tile-ic"><use href="#i-sheet" /></svg>
+              <h3>Excel export &amp; live Google Sheets</h3>
+              <p>Export a ready call list with status dropdowns, call &amp; WhatsApp links and colour-coded follow-ups. Or connect a Google Sheet once and it stays updated — your team changes a status in the Sheet and NextLead picks it up.</p>
+              <div class="mini-sheet" aria-hidden="true">
+                <div class="ms-row ms-head"><span>Score</span><span>Business</span><span>Status</span><span>Follow-up</span></div>
+                <div class="ms-row"><span><b>65</b></span><span>Pearl Dental Care</span><span class="st st-amber">Call back</span><span class="due">Today</span></div>
+                <div class="ms-row"><span><b>61</b></span><span>Crown &amp; Care Dental</span><span class="st">New</span><span>—</span></div>
+                <div class="ms-row"><span><b>35</b></span><span>Infopark Dental Clinic</span><span class="st st-green">Interested</span><span>Tomorrow</span></div>
+              </div>
             </article>
-            <article class="card">
-              <span class="ic">06</span>
-              <h3>Excel &amp; Google Sheets</h3>
-              <p>Export a ready-to-use call list with status dropdowns, tap-to-call and WhatsApp links, colour-coded follow-ups — plus full details and a summary sheet.</p>
+            <article class="tile reveal">
+              <svg class="tile-ic"><use href="#i-chat" /></svg>
+              <h3>Click-to-WhatsApp</h3>
+              <p>Opens WhatsApp with your message already typed. You read it and press Send yourself — nothing is sent automatically.</p>
+            </article>
+            <article class="tile reveal">
+              <svg class="tile-ic"><use href="#i-pause" /></svg>
+              <h3>Respectful by design</h3>
+              <p>Human-like pace, daily limits, one browser at a time. If Google or Instagram asks for a check, NextLead pauses and shows you the window.</p>
+            </article>
+            <article class="tile reveal">
+              <svg class="tile-ic"><use href="#i-shield" /></svg>
+              <h3>Backups in one click</h3>
+              <p>All your leads, notes and call history in one file. Back it up to Drive or a pen drive, restore on a new laptop.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- How it works -->
+      <!-- ─────────── How it works ─────────── -->
       <section id="how" class="section dark">
         <div class="wrap">
-          <p class="eyebrow center light">How it works</p>
-          <h2 class="center">Three steps to a full call list.</h2>
+          <div class="head reveal">
+            <p class="eyebrow">How it works</p>
+            <h2>From an empty list to a full day of calls.</h2>
+          </div>
           <ol class="steps">
-            <li><span>1</span><h3>Search</h3><p>Pick a type of business and an area. NextLead works through Google Maps, websites and Instagram for you — pause and resume any time.</p></li>
-            <li><span>2</span><h3>Review</h3><p>Leads arrive sorted by opportunity score, with the problems you can fix and the services to offer.</p></li>
-            <li><span>3</span><h3>Call &amp; close</h3><p>Use the opening line, log each call, set follow-ups. Your dashboard shows meetings set and deals won.</p></li>
+            <li class="reveal"><span>1</span><h3>Search</h3><p>Pick a type of business and an area. NextLead works through Google Maps, websites and Instagram for you.</p></li>
+            <li class="reveal"><span>2</span><h3>Review</h3><p>Leads arrive sorted by opportunity, with the problems you can fix and the services to offer.</p></li>
+            <li class="reveal"><span>3</span><h3>Call &amp; close</h3><p>Use the opening line, log each call, set follow-ups — and watch meetings and wins add up.</p></li>
           </ol>
-        </div>
-      </section>
-
-      <!-- Privacy -->
-      <section class="section">
-        <div class="wrap privacy">
-          <img src="/assets/nextlead-icon-black.svg" alt="" class="privacy-mark" />
-          <div>
-            <h2>Your leads stay yours.</h2>
-            <p>NextLead runs entirely on your own laptop. Your leads, notes and call history are saved in one file on your computer — no cloud account, no subscription. Back it up with one click.</p>
+          <div class="privacy reveal">
+            <svg class="tile-ic"><use href="#i-laptop" /></svg>
+            <div>
+              <h3>Your leads stay yours.</h3>
+              <p>NextLead runs entirely on your own laptop. No server, no cloud account, no subscription. Your data is saved in one file on your computer.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Download -->
-      <section id="download" class="section download">
+      <!-- ─────────── Download ─────────── -->
+      <section id="download" class="section">
         <div class="wrap">
-          <p class="eyebrow center">Download</p>
-          <h2 class="center">Get NextLead — free.</h2>
-          <p class="center sub" data-version>Version 1.0.0</p>
+          <div class="head reveal">
+            <img src="assets/app-icon-512.png" alt="" class="app-icon" width="88" height="88" />
+            <h2>Get NextLead — free.</h2>
+            <p class="sub" data-version-long>Version 1.0.0 · Windows &amp; macOS</p>
+          </div>
           <div class="dl-grid">
-            <article class="dl" data-card="windows">
-              <svg class="dl-os" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.4 4v7.1H3V5.1Zm0 13.8 7.4 1.1v-7H3v5.9Zm8.3 1.2L21 21.5V13h-9.7v7.1Zm0-16.2V11H21V2.5l-9.7 1.4Z"/></svg>
-              <h3>Windows</h3>
-              <p class="muted">Windows 10 and 11 · 64-bit</p>
-              <a class="btn btn-dark btn-block" data-link="windows" href="#">Download for Windows (.exe)</a>
+            <article class="dl reveal" data-card="windows">
+              <span class="rec">Recommended for this computer</span>
+              <div class="dl-top"><svg class="dl-ic"><use href="#i-win" /></svg><div><h3>Windows</h3><p class="muted">Windows 10 and 11 · 64-bit</p></div></div>
+              <a class="btn btn-primary btn-block" data-link="windows" href="#"><svg class="ic"><use href="#i-down" /></svg> Download for Windows</a>
               <details>
                 <summary>First time installing?</summary>
-                <p>Windows may show <b>“Windows protected your PC”</b> because the app isn't signed with a paid certificate. Click <b>More info → Run anyway</b>. The installer adds a desktop shortcut.</p>
+                <p>Windows may show <b>“Windows protected your PC”</b> because the app isn’t signed with a paid certificate. Click <b>More info → Run anyway</b>. The installer adds a desktop shortcut.</p>
               </details>
             </article>
-            <article class="dl" data-card="mac">
-              <svg class="dl-os" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.6c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3 0 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.5ZM14 5.1c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4Z"/></svg>
-              <h3>macOS</h3>
-              <p class="muted">Apple chip = M1, M2, M3, M4. Not sure? Apple menu → About This Mac.</p>
+            <article class="dl reveal" data-card="mac">
+              <span class="rec">Recommended for this computer</span>
+              <div class="dl-top"><svg class="dl-ic"><use href="#i-apple" /></svg><div><h3>macOS</h3><p class="muted">Not sure which? Apple menu → About This Mac.</p></div></div>
               <div class="dl-two">
-                <a class="btn btn-dark btn-block" data-link="macArm" href="#">Apple chip</a>
-                <a class="btn btn-light btn-block" data-link="macIntel" href="#">Intel</a>
+                <a class="btn btn-primary btn-block" data-link="macArm" href="#"><svg class="ic"><use href="#i-down" /></svg> Apple chip <small>M1–M4</small></a>
+                <a class="btn btn-ghost btn-block" data-link="macIntel" href="#"><svg class="ic"><use href="#i-down" /></svg> Intel</a>
               </div>
               <details>
                 <summary>First time opening?</summary>
-                <p>Drag NextLead into <b>Applications</b>, then <b>right-click → Open → Open</b> the first time. If macOS still refuses, go to <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
+                <p>Drag NextLead into <b>Applications</b>, then <b>right-click → Open → Open</b> the first time. If macOS still refuses: <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
               </details>
             </article>
           </div>
-          <p class="center notice" data-notice hidden>Downloads are being prepared — check back very soon.</p>
+          <p class="notice" data-notice hidden>Downloads are being prepared — check back very soon.</p>
         </div>
       </section>
 
-      <!-- FAQ -->
-      <section id="faq" class="section">
-        <div class="wrap narrow">
-          <p class="eyebrow center">FAQ</p>
-          <h2 class="center">Questions</h2>
-          <details class="faq"><summary>Is NextLead really free?</summary><p>Yes. The app is free and has no subscription. The optional AI features use Google's free Gemini tier with your own free key; without a key, built-in templates are used.</p></details>
-          <details class="faq"><summary>Does it need a server or an account?</summary><p>No. Everything runs on your own Windows or Mac laptop, and your data is saved in one file on your computer.</p></details>
-          <details class="faq"><summary>Which languages can the pitch be written in?</summary><p>With the free AI: English, Malayalam, Hindi, Tamil, Telugu, Kannada, Marathi, Bengali, Gujarati, Punjabi, Urdu and Arabic. Without AI, openers are written in English from templates.</p></details>
-          <details class="faq"><summary>Is the Instagram audit safe for my account?</summary><p>Use a spare Instagram account. NextLead only looks at profiles — it never posts, likes, follows or messages — waits 10–25 seconds between profiles, stops at a daily limit and pauses straight away if Instagram asks for a check.</p></details>
-          <details class="faq"><summary>Does it send WhatsApp messages for me?</summary><p>No. NextLead opens WhatsApp with your message already typed — you decide and press Send yourself.</p></details>
+      <!-- ─────────── FAQ ─────────── -->
+      <section id="faq" class="section soft">
+        <div class="wrap faq-grid">
+          <div class="head left reveal">
+            <p class="eyebrow">FAQ</p>
+            <h2>Questions, answered.</h2>
+            <p class="muted">Something else? NextLead is made by Codifykit, a digital-marketing agency that uses it every day.</p>
+          </div>
+          <div class="faqs reveal">
+            <details class="faq"><summary>Is NextLead really free?</summary><p>Yes. The app is free and has no subscription. The optional AI features use Google’s free Gemini tier with your own free key; without a key, built-in templates are used.</p></details>
+            <details class="faq"><summary>Does it need a server or an account?</summary><p>No. Everything runs on your own Windows or Mac laptop, and your data is saved in one file on your computer.</p></details>
+            <details class="faq"><summary>How does the Google Sheets sync work?</summary><p>You paste a small script (copied from NextLead) into your own Google Sheet once. After that, NextLead keeps the Sheet updated and brings back any Status, Follow-up date or Notes your team changes there. It’s free and stays in your Google account.</p></details>
+            <details class="faq"><summary>Which languages can the pitch be written in?</summary><p>With the free AI: English, Malayalam, Hindi, Tamil, Telugu, Kannada, Marathi, Bengali, Gujarati, Punjabi, Urdu and Arabic. Without AI, openers are written in English from templates.</p></details>
+            <details class="faq"><summary>Is the Instagram audit safe for my account?</summary><p>Use a spare Instagram account. NextLead only looks at profiles — it never posts, likes, follows or messages — waits 10–25 seconds between profiles, stops at a daily limit and pauses straight away if Instagram asks for a check.</p></details>
+            <details class="faq"><summary>Does it send WhatsApp messages for me?</summary><p>No. NextLead opens WhatsApp with your message already typed — you decide and press Send yourself.</p></details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─────────── Final CTA ─────────── -->
+      <section class="final">
+        <div class="wrap final-inner reveal">
+          <h2>Your next client is already on Google Maps.</h2>
+          <p>Find them today.</p>
+          <a href="#download" class="btn btn-invert btn-lg"><svg class="ic"><use href="#i-down" /></svg> Download NextLead</a>
         </div>
       </section>
     </main>
 
     <footer class="footer">
       <div class="wrap footer-inner">
-        <img src="/assets/nextlead-logo-white.svg" alt="NextLead" class="logo" />
-        <p>© <span data-year>2026</span> Codifykit. NextLead is a product of Codifykit.</p>
+        <div>
+          <img src="assets/nextlead-logo-white.svg" alt="NextLead" class="logo" width="120" height="28" />
+          <p>A product of Codifykit.</p>
+        </div>
+        <nav aria-label="Footer">
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#download">Download</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <p class="copy">© <span data-year>2026</span> Codifykit</p>
       </div>
     </footer>
-
-    <script src="/script.js"></script>
+    <script src="script.js"></script>
   </body>
 </html>

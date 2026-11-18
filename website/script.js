@@ -13,6 +13,7 @@ const DOWNLOADS = {
 // ──────────────────────────────────────────────────────────────────────────
 
 ;(function () {
+  document.documentElement.classList.add('js')
   const ua = navigator.userAgent || ''
   const os = /Windows/i.test(ua) ? 'windows' : /Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad/i.test(ua) ? 'mac' : null
 
@@ -41,13 +42,13 @@ const DOWNLOADS = {
     if (n) n.hidden = false
   }
 
-  // Hero buttons jump to the download card; put the visitor's own system first.
+  // Hero buttons: put the visitor's own system first and make it the main button.
   const ctas = document.querySelector('[data-download-ctas]')
   if (ctas && os === 'mac') {
     const mac = ctas.querySelector('[data-os="mac"]')
     const win = ctas.querySelector('[data-os="windows"]')
-    mac.classList.replace('btn-light', 'btn-dark')
-    win.classList.replace('btn-dark', 'btn-light')
+    mac.classList.replace('btn-ghost', 'btn-primary')
+    win.classList.replace('btn-primary', 'btn-ghost')
     ctas.insertBefore(mac, win)
   }
   if (os) {
@@ -56,7 +57,40 @@ const DOWNLOADS = {
   }
 
   const v = document.querySelector('[data-version]')
-  if (v) v.textContent = 'Version ' + VERSION + ' · Free'
+  if (v) v.textContent = 'Free · Version ' + VERSION + ' · Windows 10 & 11 · macOS (Apple chip & Intel)'
+  const vl = document.querySelector('[data-version-long]')
+  if (vl) vl.textContent = 'Version ' + VERSION + ' · Windows & macOS · No account needed'
   const y = document.querySelector('[data-year]')
   if (y) y.textContent = String(new Date().getFullYear())
+
+  // Nav gets a border once you scroll.
+  const nav = document.querySelector('[data-nav]')
+  const onScroll = function () {
+    if (nav) nav.classList.toggle('scrolled', window.scrollY > 8)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+
+  // Fade sections in as they scroll into view.
+  const items = document.querySelectorAll('.reveal')
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('in') })
+    return
+  }
+  const io = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in')
+          io.unobserve(e.target)
+        }
+      })
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+  )
+  items.forEach(function (el, i) {
+    // small stagger for siblings in the same row
+    el.style.transitionDelay = (i % 4) * 60 + 'ms'
+    io.observe(el)
+  })
 })()
