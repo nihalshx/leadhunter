@@ -24,7 +24,7 @@ import {
   savePlace,
   unlinkFromSearch
 } from '../db/leads'
-import { BlockedError, LayoutError, planTiles, readPlacePage, searchTile, type MapsPlace, type Tile } from '../scrapers/maps'
+import { BlockedError, LayoutError, planTiles, readPlacePage, searchArea, type MapsPlace, type Tile } from '../scrapers/maps'
 import { geocode } from '../scrapers/geocode'
 import { randomBetween, showWindow, sleep } from '../scrapers/browser'
 import { getSettings } from '../settings'
@@ -311,7 +311,7 @@ async function stageMapsSearch(job: Running): Promise<void> {
       if (countSearchResults(job.id) >= input.maxResults) break
       const tile = tiles[tilesDone]
       jobLog(job.id, tiles.length > 1 ? `Searching part ${tilesDone + 1} of ${tiles.length}…` : 'Searching Google Maps…')
-      const result = await searchTile(input.niche, tile, {
+      const result = await searchArea(input.niche, tile, {
         want: input.maxResults,
         onPlaces,
         checkpoint: () => checkpoint(job),

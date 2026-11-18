@@ -5,6 +5,7 @@ import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settin
 import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
+import type { ExportOptions, ExportResult } from './export'
 
 export interface AppInfo {
   version: string
@@ -73,5 +74,13 @@ export interface LeadHunterApi {
   }
   dashboard: {
     get(): Promise<DashboardData>
+  }
+  export: {
+    /** How many leads the options would export (for the preview). */
+    count(opts: ExportOptions): Promise<number>
+    /** Ask where to save, then write the file. */
+    run(opts: ExportOptions): Promise<ExportResult>
+    openFile(path: string): Promise<void>
+    showInFolder(path: string): Promise<void>
   }
 }

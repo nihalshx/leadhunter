@@ -55,8 +55,11 @@ export const MAPS_FIELDS = {
   dataId: [10],
   /** [[day name, 1-7, date, [[text, ...], ...]], ...] */
   hours: [203, 0],
-  /** [borough/area, street, ?, city, postal code, state, country] */
-  addressParts: [183, 1]
+  /** [area, street, ?, city, …] — Google uses either position, so both are tried. */
+  addressParts: [183, 1],
+  addressPartsAlt: [82],
+  /** "Kunnumpuram, Thrikkakara, …" — neighbourhood names, used when the parts are missing. */
+  areaText: [14]
 } as const
 
 /** Regexes for values inside a /maps/place/ URL. */

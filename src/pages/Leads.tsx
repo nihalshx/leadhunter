@@ -9,13 +9,14 @@ import {
   useReactTable,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Globe, MapPin, MessageCircle, Phone, Search, Star, Users } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, Globe, MapPin, MessageCircle, Phone, Search, Star, Users } from 'lucide-react'
 import type { LeadRow } from '@shared/leads'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
-import { Badge, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
+import { ExportDone, useExportRunner } from '@/pages/Export'
 
 const col = createColumnHelper<LeadRow>()
 
@@ -152,6 +153,7 @@ export function LeadsPage() {
   const [mobileOnly, setMobileOnly] = useState(false)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'score', desc: true }])
   const searchId = params.get('search') ? Number(params.get('search')) : null
+  const exporter = useExportRunner()
 
   useEffect(() => {
     api.leads.list().then(setLeads)
@@ -199,10 +201,37 @@ export function LeadsPage() {
   }
 
   const rows = table.getRowModel().rows
+  const job = jobs.find((j) => j.id === searchId)
+  const exportLabel = [job ? `${job.niche} ${job.locationText}` : 'Leads', onlyNoWebsite && 'no website', mobileOnly && 'mobile', text && `matching ${text}`].filter(Boolean).join(' ')
 
   return (
     <>
-      <PageHeader title="Leads" description={`${rows.length} of ${leads?.length ?? 0} businesses`} />
+      <PageHeader
+        title="Leads"
+        description={`${rows.length} of ${leads?.length ?? 0} businesses`}
+        actions={
+          <Button
+            variant="outline"
+            disabled={!rows.length || exporter.busy}
+            onClick={() =>
+              exporter.run({
+                scope: { kind: 'ids', ids: rows.map((r) => r.original.id), label: exportLabel },
+                format: 'xlsx',
+                onlyCallable: false,
+                skipClosed: false,
+                minScore: 0
+              })
+            }
+          >
+            <Download className="h-4 w-4" /> Export these {rows.length}
+          </Button>
+        }
+      />
+      {exporter.last && (
+        <div className="mb-4">
+          <ExportDone result={exporter.last} />
+        </div>
+      )}
       <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
         <div className="relative min-w-56 flex-1">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />

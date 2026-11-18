@@ -117,6 +117,22 @@ function parseHours(days: unknown): Record<string, string[]> | null {
   return Object.fromEntries(week.map(([, name, spans]) => [name, spans]))
 }
 
+/**
+ * Area and city from an address like "12 MG Rd, Kakkanad, Kochi, Kerala 682030, India":
+ * the city is the part just before "State PIN", the area the part before that.
+ */
+export function areaCityFromAddress(address: string | null): { area: string | null; city: string | null } {
+  if (!address) return { area: null, city: null }
+  const parts = address.split(',').map((p) => p.trim()).filter(Boolean)
+  if (parts.length && /^(india|bharat)$/i.test(parts[parts.length - 1])) parts.pop()
+  const stateIdx = parts.findLastIndex((p) => /\b\d{5,6}\b/.test(p))
+  const end = stateIdx >= 0 ? stateIdx : parts.length
+  const looksLikeStreet = (p: string) => /\d|road|rd\b|street|st\b|floor|building|lane|nagar\b/i.test(p) && p.length > 3
+  const city = end >= 1 ? parts[end - 1] : null
+  const area = end >= 2 && !looksLikeStreet(parts[end - 2]) ? parts[end - 2] : null
+  return { area, city }
+}
+
 /** Remove Google's tracking parameters from website links. */
 function cleanWebsite(url: string | null): string | null {
   if (!url) return null
@@ -134,17 +150,20 @@ export function parseEntity(entity: unknown): MapsPlace | null {
   if (!name) return null
   const placeId = str(dig(entity, MAPS_FIELDS.placeId))
   const dataId = str(dig(entity, MAPS_FIELDS.dataId))
-  const parts = dig(entity, MAPS_FIELDS.addressParts)
+  const p1 = dig(entity, MAPS_FIELDS.addressParts)
+  const parts = Array.isArray(p1) && p1.some((x) => typeof x === 'string') ? p1 : dig(entity, MAPS_FIELDS.addressPartsAlt)
   const partAt = (i: number) => (Array.isArray(parts) ? str(parts[i]) : null)
   const hours = parseHours(dig(entity, MAPS_FIELDS.hours))
+  const address = str(dig(entity, MAPS_FIELDS.address))
+  const fromAddress = areaCityFromAddress(address)
   return {
     placeId,
     dataId,
     name,
     category: str(dig(entity, MAPS_FIELDS.category)),
     address: str(dig(entity, MAPS_FIELDS.address)),
-    area: partAt(0)?.split(',')[0].trim() ?? null,
-    city: partAt(3)?.split(',')[0].trim() ?? null,
+    area: (partAt(0) ?? str(dig(entity, MAPS_FIELDS.areaText)))?.split(',')[0].trim() ?? fromAddress.area,
+    city: partAt(3)?.split(',')[0].trim() ?? fromAddress.city,
     lat: num(dig(entity, MAPS_FIELDS.lat)),
     lng: num(dig(entity, MAPS_FIELDS.lng)),
     mapsUrl: placeUrl(placeId, dataId, name),
@@ -227,6 +246,7 @@ class BatchWatcher {
   asked = 0
   received = 0
   limited = 0
+  binary = 0
   places: MapsPlace[] = []
   private handler = (_e: unknown, method: string, params: any) => void this.onMessage(method, params)
 
@@ -247,8 +267,13 @@ class BatchWatcher {
       this.inflight.delete(p.requestId)
       if (!this.tracked.delete(p.requestId)) return
       try {
-        const { body } = await this.dbg.sendCommand('Network.getResponseBody', { requestId: p.requestId })
+        const { body, base64Encoded } = await this.dbg.sendCommand('Network.getResponseBody', { requestId: p.requestId })
         this.received++
+        // Google sometimes sends a newer binary format we can't read (see newGoogleSession).
+        if (base64Encoded) {
+          this.binary++
+          return
+        }
         if (!FORCE_DOM_BACKUP) this.places.push(...parseBatch(body))
       } catch {
         // Body no longer available; the DOM backup will catch these places.
@@ -320,13 +345,30 @@ export interface SearchCallbacks {
 export type SearchEnd = 'enough' | 'end-of-list' | 'no-growth' | 'timeout' | 'single-place'
 
 /** Search one tile, scrolling until `want` results, the end of the list, or no more growth. */
-export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks): Promise<{ end: SearchEnd; seen: number }> {
+/**
+ * Google randomly puts some browsers (by their `NID` cookie) into a test group that gets a newer
+ * binary result format we can't read. When that happens we drop just that cookie — like opening a
+ * private window — so Google hands out a new one. Never touches CAPTCHA or login cookies.
+ */
+let freshSessions = 0
+const MAX_FRESH_SESSIONS = 3
+
+async function newGoogleSession(win: BrowserWindow): Promise<void> {
+  const cookies = win.webContents.session.cookies
+  for (const c of await cookies.get({ name: 'NID' })) {
+    await cookies.remove(`https://www.google.com${c.path ?? '/'}`, 'NID')
+  }
+  await win.webContents.session.cookies.flushStore()
+}
+
+export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
   const win = await getWindow('persist:maps')
   await setConsentCookies(win)
   const dbg = await attachDebugger(win)
   const watcher = new BatchWatcher(dbg)
   const seen = new Set<string>()
   const started = Date.now()
+  let retrying = false
 
   const flush = (places: MapsPlace[]): boolean => {
     const fresh = places.filter((p) => {
@@ -391,6 +433,14 @@ export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks)
 
     // The first batch arrives with the page.
     for (let i = 0; i < 20 && watcher.received === 0; i++) await sleep(500)
+    if (watcher.binary > 0 && fromBatches === 0 && watcher.places.length === 0 && allowFresh && freshSessions < MAX_FRESH_SESSIONS) {
+      freshSessions++
+      retrying = true
+      cb.log('Google sent its newer data format; starting a fresh Google Maps session and trying again…')
+      await newGoogleSession(win)
+      return { end: 'no-growth', seen: 0 } // replaced by the retry below
+    }
+    if (watcher.binary > 0 && fromBatches === 0) cb.log('Google is using its newer data format; reading each place from the page instead (slower)')
     if (await collect()) return { end: 'enough', seen: seen.size }
 
     let stale = 0
@@ -431,6 +481,7 @@ export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks)
   } finally {
     // Last backup: places on the page that never came through a batch.
     try {
+      if (retrying) throw new Error('retrying')
       flush(takeBatches())
       const missing = await domPlaces()
       if (missing.length && seen.size < cb.want) {
@@ -442,6 +493,14 @@ export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks)
     }
     watcher.stop()
   }
+}
+
+/** searchTile, retried once in a fresh Google session when the newer format shows up. */
+export async function searchArea(niche: string, tile: Tile, cb: SearchCallbacks): Promise<{ end: SearchEnd; seen: number }> {
+  const before = freshSessions
+  const first = await searchTile(niche, tile, cb, true)
+  if (freshSessions > before && first.seen === 0) return searchTile(niche, tile, cb, false)
+  return first
 }
 
 export interface PlaceDetails {

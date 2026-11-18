@@ -57,6 +57,12 @@ const api: LeadHunterApi = {
   },
   dashboard: {
     get: () => invoke('dashboard:get')
+  },
+  export: {
+    count: (opts) => invoke('export:count', opts),
+    run: (opts) => invoke('export:run', opts),
+    openFile: (path) => invoke('export:openFile', path),
+    showInFolder: (path) => invoke('export:showInFolder', path)
   }
 }
 

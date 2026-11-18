@@ -2,7 +2,7 @@
 
 import { getDb } from './index'
 import { normalisePhone } from '../phone'
-import type { MapsPlace } from '../scrapers/maps'
+import { areaCityFromAddress, type MapsPlace } from '../scrapers/maps'
 import type { LeadRow, PhoneType } from '@shared/leads'
 
 export interface SaveResult {
@@ -113,10 +113,11 @@ export function applyPlaceDetails(
       `UPDATE businesses SET
          name = CASE WHEN ? <> '' THEN ? ELSE name END,
          category = COALESCE(NULLIF(?, ''), category), address = COALESCE(NULLIF(?, ''), address),
+         area = COALESCE(area, ?), city = COALESCE(city, ?),
          website_url = COALESCE(NULLIF(?, ''), website_url), rating = COALESCE(?, rating),
          review_count = COALESCE(?, review_count), hours_json = COALESCE(?, hours_json), updated_at = datetime('now')
        WHERE id = ?`
-    ).run(d.name, d.name, d.category, d.address, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
+    ).run(d.name, d.name, d.category, d.address, areaCityFromAddress(d.address).area, areaCityFromAddress(d.address).city, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
     addPhone(businessId, d.phone, region, 'maps')
     markDetailsDone(searchId, businessId)
   })()

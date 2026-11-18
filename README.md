@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–4 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–5 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -115,6 +115,26 @@ WhatsApp with the message already typed — you still press Send yourself.
 The **Home** screen shows totals, leads by status, today's calls, top 10 opportunities and
 recent searches.
 
+## Exporting to Excel / Google Sheets
+
+- **Export** screen: choose **All leads** or **One search**, optional filters (only with phone,
+  leave out Won/Lost/Not interested, minimum score), then **Excel** or **CSV** → **Save file…**.
+- **Leads** screen: filter the table, then **Export these** saves exactly the rows you see.
+- The file is called like `LeadHunter_Dental-clinics_Kakkanad-Kochi_2026-11-18.xlsx`.
+
+The Excel file has three sheets:
+- **Call List** — best leads first: phone, **Call** and **WhatsApp** links (WhatsApp opens with
+  your message typed in), problems, services, opening line, a **Status** dropdown, follow-up date,
+  attempts and notes. Overdue follow-ups are **red**, *Interested* is **green**, score 70+ is **bold**.
+- **Full Details** — everything collected: emails, all social links, website audit, Instagram,
+  Maps link, rating, reviews, opening hours.
+- **Summary** — totals, how many leads have each problem, and how many are in each status.
+
+**Google Sheets:** open sheets.google.com → **File → Import → Upload** → pick the file.
+Note: changes you make in Excel or Sheets are not copied back into the app. In Google Sheets the
+WhatsApp and website links work; “Call” (tel:) links may not be clickable on a computer — use the
+phone number instead.
+
 ---
 
 ## Where your data lives
@@ -134,6 +154,11 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 - **“Google is asking to confirm you are not a robot”:** the search pauses and the Google Maps
   window opens. Complete the check in that window, then press **Resume**. If it keeps happening,
   wait an hour and use smaller searches.
+- **“Google sent its newer data format…”** in the activity log: normal. Google tests a new format
+  on some browsers; the app starts a fresh Google Maps session or reads each place's page instead
+  (a bit slower). Nothing to do.
+- **“The file is open in another program”** when exporting: close the file in Excel, or save
+  with a new name.
 - **“Google Maps layout may have changed — selectors need updating”:** Google changed its page.
   Send the logs file; the fix is usually a small change in `electron/scrapers/selectors.ts`.
 - **`npm` is not recognised:** restart PowerShell (or the computer) after installing Node.js.

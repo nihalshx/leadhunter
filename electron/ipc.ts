@@ -1,7 +1,10 @@
 // IPC handlers: the only way the UI can ask the main process to do things.
 // Channel names match the shape of `LeadHunterApi` in shared/api.ts.
 
-import { app, ipcMain, shell } from 'electron'
+import path from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { defaultFileName, loadLeads, writeExport } from './export/excel'
+import type { ExportOptions } from '@shared/export'
 import { getDbPath, getSummary } from './db'
 import { getLogDir, log } from './logger'
 import {
@@ -110,4 +113,41 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('crm:queue', () => callQueue())
   handle('dashboard:get', () => dashboard())
+
+  // Remember the last folder used for exports (Documents by default).
+  let exportDir = app.getPath('documents')
+  const exported = new Set<string>()
+  handle('export:count', (opts: ExportOptions) => loadLeads(opts).length)
+  handle('export:run', async (opts: ExportOptions) => {
+    const { name, label } = defaultFileName(opts)
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const choice = await dialog.showSaveDialog(win, {
+      title: 'Save leads',
+      defaultPath: path.join(exportDir, name),
+      filters: opts.format === 'csv' ? [{ name: 'CSV', extensions: ['csv'] }] : [{ name: 'Excel workbook', extensions: ['xlsx'] }]
+    })
+    if (choice.canceled || !choice.filePath) return { filePath: null, rows: 0 }
+    exportDir = path.dirname(choice.filePath)
+    try {
+      const rows = await writeExport(choice.filePath, opts, label)
+      exported.add(choice.filePath)
+      log.info(`Exported ${rows} leads to ${choice.filePath}`)
+      return { filePath: choice.filePath, rows }
+    } catch (err: any) {
+      if (err?.code === 'EBUSY' || err?.code === 'EPERM') {
+        throw new Error('The file is open in another program (e.g. Excel). Close it and try again, or save with a new name.')
+      }
+      throw err
+    }
+  })
+  // Only files this app just exported can be opened from here.
+  handle('export:openFile', async (p: string) => {
+    if (!exported.has(p)) throw new Error('Unknown file')
+    const error = await shell.openPath(p)
+    if (error) throw new Error(error)
+  })
+  handle('export:showInFolder', (p: string) => {
+    if (!exported.has(p)) throw new Error('Unknown file')
+    shell.showItemInFolder(p)
+  })
 }
