@@ -1,19 +1,48 @@
 # Builds the Windows installer (.exe) and the macOS disk images (.dmg, Intel + Apple Silicon)
 # on GitHub's free machines.
 #  - Manually: GitHub → Actions → "Build installers" → Run workflow. Download from the run's "Artifacts".
-#  - On a version tag (e.g. v1.0.0): also publishes a GitHub Release with the files attached.
+#    Type a version (e.g. v1.0.0) in "Release version" to also publish a GitHub Release with the files.
+#  - On a version tag pushed with git (e.g. v1.0.0): also publishes a GitHub Release.
 name: Build installers
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release version to publish, e.g. v1.0.0 (leave empty to only build the installers)'
+        required: false
+        default: ''
   push:
     tags: ['v*']
 
 permissions:
   contents: write
 
+env:
+  # The release version: from the Run workflow box, or from a pushed v* tag.
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
+
 jobs:
+  check:
+    name: Check release version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Version must match package.json
+        if: env.RELEASE_TAG != ''
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release version must look like v1.2.3 (got '$RELEASE_TAG')"; exit 1
+          fi
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo "::error::Release version $RELEASE_TAG does not match the app version $version in package.json"; exit 1
+          fi
+          echo "Publishing $RELEASE_TAG"
+
   build:
+    needs: check
     name: Build (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -58,7 +87,8 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # (Job conditions can't read env, so this repeats the RELEASE_TAG rule.)
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.release != '') || startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -68,5 +98,9 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          # Creates the tag on the commit that was built, if it doesn't exist yet.
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Lead Hunter ${{ env.RELEASE_TAG }}
           files: dist/*
           generate_release_notes: true

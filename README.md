@@ -289,7 +289,9 @@ binaries for Windows, macOS and Linux.
   for Intel and Apple chips). A Mac installer can only be built on a Mac (or on GitHub, below).
 - **On GitHub (free, Windows + Mac at once):** repository → **Actions** → **Build installers** →
   **Run workflow**. After ~10–15 minutes the run shows **Artifacts** to download.
-  To publish a proper **Release** with the files attached, push a version tag:
+  To publish a proper **Release** with the files attached: **Run workflow**, type the version in
+  **Release version** (e.g. `v1.0.0` — it must match `"version"` in `package.json`), then **Run workflow**.
+  Or push a version tag:
   ```
   git tag v1.0.0
   git push origin v1.0.0
