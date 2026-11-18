@@ -1,0 +1,403 @@
+// The job queue. One search = one job, run one at a time through its stages:
+// geocode → maps_search → place_details → (website, Instagram, AI, scoring: later phases) → done.
+// Progress is saved in the database after every step, so a job can be paused,
+// cancelled, or resumed after the app is closed or crashes.
+
+import { BrowserWindow } from 'electron'
+import { EMPTY_COUNTS, type JobAttention, type JobCounts, type JobLogLine, type JobStage, type JobView, type NewSearchInput, type SearchFilters } from '@shared/jobs'
+import {
+  countSearchResults,
+  getJobView,
+  getSearchRecord,
+  insertJobLog,
+  insertSearch,
+  markInterruptedJobs,
+  nextQueuedSearch,
+  updateSearch
+} from '../db/searches'
+import {
+  applyPlaceDetails,
+  detailsCounts,
+  getBusinessForFilter,
+  markDetailsDone,
+  pendingDetails,
+  savePlace,
+  unlinkFromSearch
+} from '../db/leads'
+import { BlockedError, LayoutError, planTiles, readPlacePage, searchTile, type MapsPlace, type Tile } from '../scrapers/maps'
+import { geocode } from '../scrapers/geocode'
+import { randomBetween, showWindow, sleep } from '../scrapers/browser'
+import { getSettings } from '../settings'
+import { getDb } from '../db'
+import { log } from '../logger'
+
+class PauseSignal extends Error {}
+class CancelSignal extends Error {}
+class AttentionPause extends Error {
+  constructor(public attention: JobAttention) {
+    super(attention.message)
+  }
+}
+
+interface Running {
+  id: number
+  pause: boolean
+  cancel: boolean
+}
+
+let running: Running | null = null
+const MAX_LAYOUT_MISSES = 3
+
+// ---------------- Events to the UI ----------------
+
+function broadcast(channel: string, payload: unknown): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed() && win.webContents.getURL().match(/^(file|http):/)) win.webContents.send(channel, payload)
+  }
+}
+
+function emit(id: number): void {
+  const view = getJobView(id)
+  if (view) broadcast('jobs:update', view)
+}
+
+function jobLog(id: number, message: string, level: JobLogLine['level'] = 'info'): void {
+  const line = insertJobLog(id, level, message)
+  log[level](`[job ${id}] ${message}`)
+  broadcast('jobs:log', line)
+}
+
+// ---------------- Public API ----------------
+
+export function initJobs(): void {
+  for (const id of markInterruptedJobs()) jobLog(id, 'The app was closed while this search was running. Press Resume to continue.', 'warn')
+}
+
+export function createJob(input: NewSearchInput): JobView {
+  const clean: NewSearchInput = {
+    ...input,
+    niche: input.niche.trim(),
+    locationText: input.locationText.trim(),
+    maxResults: Math.min(500, Math.max(1, Math.round(input.maxResults || 20)))
+  }
+  if (!clean.niche) throw new Error('Please type what kind of business to look for.')
+  if (!clean.locationText && !Number.isFinite(clean.lat)) throw new Error('Please choose a location.')
+  const id = insertSearch(clean)
+  updateSearch(id, { counts: { ...EMPTY_COUNTS } })
+  jobLog(id, `New search: “${clean.niche}” in ${clean.resolvedName || clean.locationText} (up to ${clean.maxResults} results)`)
+  emit(id)
+  kick()
+  return getJobView(id)!
+}
+
+export function pauseJob(id: number): void {
+  if (running?.id === id) {
+    running.pause = true
+    jobLog(id, 'Pausing… (finishing the current step)')
+  } else {
+    const rec = getSearchRecord(id)
+    if (rec?.status === 'queued') {
+      updateSearch(id, { status: 'paused' })
+      emit(id)
+    }
+  }
+}
+
+export function resumeJob(id: number): void {
+  const rec = getSearchRecord(id)
+  if (!rec || !['paused', 'error'].includes(rec.status)) return
+  updateSearch(id, { status: 'queued', attention: null, error: null })
+  jobLog(id, 'Resumed')
+  showWindow('persist:maps', false)
+  emit(id)
+  kick()
+}
+
+export function cancelJob(id: number): void {
+  if (running?.id === id) {
+    running.cancel = true
+    jobLog(id, 'Cancelling…')
+  } else {
+    const rec = getSearchRecord(id)
+    if (rec && !['done', 'cancelled'].includes(rec.status)) {
+      updateSearch(id, { status: 'cancelled', attention: null })
+      jobLog(id, 'Cancelled. Businesses found so far are kept in your Leads.')
+      emit(id)
+    }
+  }
+}
+
+// ---------------- Runner ----------------
+
+function kick(): void {
+  if (running) return
+  const id = nextQueuedSearch()
+  if (id == null) return
+  void run(id)
+}
+
+function checkpoint(job: Running): void {
+  if (job.cancel) throw new CancelSignal()
+  if (job.pause) throw new PauseSignal()
+}
+
+/** Wait, but stay responsive to Pause / Cancel. */
+async function wait(job: Running, ms: number): Promise<void> {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    checkpoint(job)
+    await sleep(Math.min(250, end - Date.now()))
+  }
+}
+
+async function run(id: number): Promise<void> {
+  const job: Running = { id, pause: false, cancel: false }
+  running = job
+  updateSearch(id, { status: 'running', attention: null, error: null })
+  emit(id)
+  try {
+    await stageGeocode(job)
+    await stageMapsSearch(job)
+    await stagePlaceDetails(job)
+    // Website, Instagram, AI and scoring stages arrive in later phases.
+    updateSearch(id, { stage: 'done', status: 'done' })
+    const c = getSearchRecord(id)!.counts
+    jobLog(id, `Finished: ${c.kept} businesses saved${c.duplicates ? ` (${c.duplicates} were already in your list)` : ''}.`)
+  } catch (err) {
+    if (err instanceof PauseSignal) {
+      updateSearch(id, { status: 'paused' })
+      jobLog(id, 'Paused')
+    } else if (err instanceof CancelSignal) {
+      updateSearch(id, { status: 'cancelled' })
+      jobLog(id, 'Cancelled. Businesses found so far are kept in your Leads.')
+    } else if (err instanceof AttentionPause) {
+      updateSearch(id, { status: 'paused', attention: err.attention })
+      jobLog(id, err.attention.message, 'warn')
+    } else {
+      const message = err instanceof Error ? err.message : String(err)
+      log.error(`Job ${id} failed`, err)
+      updateSearch(id, { status: 'error', error: message })
+      jobLog(id, `Stopped because of an error: ${message}`, 'error')
+    }
+  } finally {
+    running = null
+    emit(id)
+    setTimeout(kick, 500)
+  }
+}
+
+function setStage(job: Running, stage: JobStage): void {
+  updateSearch(job.id, { stage })
+  emit(job.id)
+}
+
+function counts(job: Running): JobCounts {
+  return getSearchRecord(job.id)!.counts
+}
+
+function saveCounts(job: Running, c: JobCounts): void {
+  updateSearch(job.id, { counts: c })
+  emit(job.id)
+}
+
+/** Turn Google blocks and layout changes into a paused job that asks the owner for help. */
+function asAttention(err: unknown): never {
+  if (err instanceof BlockedError) {
+    showWindow('persist:maps', true)
+    throw new AttentionPause({
+      kind: 'captcha',
+      message: `${err.message} The Google Maps window is now open: please complete the check there, then press Resume.`
+    })
+  }
+  if (err instanceof LayoutError) {
+    showWindow('persist:maps', true)
+    throw new AttentionPause({ kind: 'layout', message: err.message })
+  }
+  throw err
+}
+
+// ---------------- Stage: geocode ----------------
+
+async function stageGeocode(job: Running): Promise<void> {
+  const rec = getSearchRecord(job.id)!
+  if (Number.isFinite(rec.input.lat) && Number.isFinite(rec.input.lng) && rec.input.bbox?.length === 4) return
+  setStage(job, 'geocode')
+  jobLog(job.id, `Looking up “${rec.input.locationText}” on OpenStreetMap…`)
+  const results = await geocode(rec.input.locationText)
+  if (!results.length) throw new Error(`Could not find the location “${rec.input.locationText}”. Try adding the city name.`)
+  const best = results[0]
+  const input = { ...rec.input, lat: best.lat, lng: best.lng, bbox: best.bbox, resolvedName: best.displayName }
+  updateSearch(job.id, { progress: { ...rec.progress } })
+  getDb()
+    .prepare('UPDATE searches SET lat = ?, lng = ?, bbox_json = ?, resolved_name = ?, options_json = ? WHERE id = ?')
+    .run(best.lat, best.lng, JSON.stringify(best.bbox), best.displayName, JSON.stringify(input), job.id)
+  jobLog(job.id, `Location: ${best.displayName}`)
+}
+
+// ---------------- Stage: Google Maps search ----------------
+
+export function passesFilters(
+  p: { name: string; category: string | null; website: string | null; rating: number | null; reviewCount: number | null; hasPhone: boolean },
+  f: SearchFilters,
+  complete: boolean
+): { ok: boolean; reason?: string } {
+  const words = f.excludeKeywords
+    .split(',')
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean)
+  const hay = `${p.name} ${p.category ?? ''}`.toLowerCase()
+  const word = words.find((w) => hay.includes(w))
+  if (word) return { ok: false, reason: `contains “${word}”` }
+  if (!complete) return { ok: true } // the rest is checked after its details load
+  if (f.onlyNoWebsite && p.website) return { ok: false, reason: 'has a website' }
+  if (f.hasPhoneOnly && !p.hasPhone) return { ok: false, reason: 'no phone number' }
+  if (f.ratingBelow != null && p.rating != null && p.rating >= f.ratingBelow) return { ok: false, reason: `rating ${p.rating}` }
+  if (f.reviewsBelow != null && (p.reviewCount ?? 0) >= f.reviewsBelow) return { ok: false, reason: `${p.reviewCount} reviews` }
+  return { ok: true }
+}
+
+async function stageMapsSearch(job: Running): Promise<void> {
+  const rec = getSearchRecord(job.id)!
+  const { input } = rec
+  if (rec.progress.mapsDone) return
+  setStage(job, 'maps_search')
+  const settings = getSettings()
+  const region = settings.scraping.defaultRegion || 'IN'
+
+  let tiles: Tile[] = rec.progress.tiles
+  if (!tiles?.length) {
+    tiles = planTiles(input.bbox, { lat: input.lat, lng: input.lng }, input.area === 'wide')
+    updateSearch(job.id, { progress: { ...rec.progress, tiles, tilesDone: 0 } })
+  }
+  let tilesDone: number = getSearchRecord(job.id)!.progress.tilesDone ?? 0
+  const c = { ...counts(job), tilesTotal: tiles.length, tilesDone }
+  saveCounts(job, c)
+  if (tiles.length > 1) jobLog(job.id, `Wide search: the area is split into ${tiles.length} parts`)
+
+  const onPlaces = (places: MapsPlace[]): number => {
+    for (const p of places) {
+      const kept = countSearchResults(job.id)
+      if (kept >= input.maxResults) break
+      const filter = passesFilters({ ...p, hasPhone: !!p.phone }, input.filters, p.complete)
+      if (!filter.ok) {
+        c.found++
+        c.skipped++
+        continue
+      }
+      const res = savePlace(job.id, p, region)
+      // After a resume the same places come back; only count each once.
+      if (res.linked) {
+        c.found++
+        if (res.alreadyInList) {
+          c.duplicates++
+          jobLog(job.id, `${p.name} — already in your list (kept its status and notes)`)
+        }
+      }
+    }
+    c.kept = countSearchResults(job.id)
+    saveCounts(job, c)
+    return c.kept
+  }
+
+  try {
+    while (tilesDone < tiles.length) {
+      checkpoint(job)
+      if (countSearchResults(job.id) >= input.maxResults) break
+      const tile = tiles[tilesDone]
+      jobLog(job.id, tiles.length > 1 ? `Searching part ${tilesDone + 1} of ${tiles.length}…` : 'Searching Google Maps…')
+      const result = await searchTile(input.niche, tile, {
+        want: input.maxResults,
+        onPlaces,
+        checkpoint: () => checkpoint(job),
+        log: (m) => jobLog(job.id, m)
+      })
+      jobLog(job.id, `Google Maps returned ${result.seen} places for this area (${describeEnd(result.end)})`)
+
+      // Normal search hit Google's ~120 limit but we still want more: switch to a grid.
+      if (input.area === 'normal' && tiles.length === 1 && result.seen >= 100 && countSearchResults(job.id) < input.maxResults) {
+        const extra = planTiles(input.bbox, { lat: input.lat, lng: input.lng }, true)
+        tiles = [...tiles, ...extra]
+        jobLog(job.id, `Google stops at about 120 results, so the area is now split into ${extra.length} smaller parts`)
+      }
+      tilesDone++
+      c.tilesDone = tilesDone
+      c.tilesTotal = tiles.length
+      updateSearch(job.id, { progress: { ...getSearchRecord(job.id)!.progress, tiles, tilesDone } })
+      saveCounts(job, c)
+      if (tilesDone < tiles.length && countSearchResults(job.id) < input.maxResults) {
+        await wait(job, randomBetween(settings.scraping.minDelaySec, settings.scraping.maxDelaySec))
+      }
+    }
+  } catch (err) {
+    asAttention(err)
+  }
+  updateSearch(job.id, { progress: { ...getSearchRecord(job.id)!.progress, mapsDone: true } })
+  jobLog(job.id, `Saved ${countSearchResults(job.id)} businesses from Google Maps`)
+}
+
+function describeEnd(end: string): string {
+  return (
+    {
+      enough: 'reached your maximum',
+      'end-of-list': 'end of the list',
+      'no-growth': 'no more results',
+      timeout: 'time limit for one area',
+      'single-place': 'only one match'
+    }[end] ?? end
+  )
+}
+
+// ---------------- Stage: place details ----------------
+
+async function stagePlaceDetails(job: Running): Promise<void> {
+  setStage(job, 'place_details')
+  const rec = getSearchRecord(job.id)!
+  const settings = getSettings()
+  const region = settings.scraping.defaultRegion || 'IN'
+  const pending = pendingDetails(job.id)
+  const c = counts(job)
+  const dc = detailsCounts(job.id)
+  c.details = dc.done
+  c.detailsTotal = dc.total
+  saveCounts(job, c)
+  if (!pending.length) {
+    jobLog(job.id, 'All place details came with the search results — no extra pages needed')
+    return
+  }
+  jobLog(job.id, `Opening ${pending.length} place pages for their details…`)
+  let misses = 0
+  try {
+    for (const item of pending) {
+      checkpoint(job)
+      const details = await readPlacePage(item.mapsUrl)
+      if (!details || (!details.name && !details.address)) {
+        misses++
+        jobLog(job.id, `Could not read details for ${item.name}`, 'warn')
+        if (misses >= MAX_LAYOUT_MISSES) {
+          throw new LayoutError(
+            'Several place pages could not be read in a row. Google Maps layout may have changed — selectors need updating.'
+          )
+        }
+        markDetailsDone(job.id, item.businessId)
+      } else {
+        misses = 0
+        applyPlaceDetails(job.id, item.businessId, details, region)
+        const b = getBusinessForFilter(item.businessId)
+        const filter = passesFilters(b, rec.input.filters, true)
+        if (!filter.ok) {
+          unlinkFromSearch(job.id, item.businessId)
+          c.skipped++
+          jobLog(job.id, `${b.name} skipped by your filters (${filter.reason})`)
+        }
+      }
+      const now = detailsCounts(job.id)
+      c.details = now.done
+      c.detailsTotal = now.total
+      c.kept = countSearchResults(job.id)
+      saveCounts(job, c)
+      await wait(job, randomBetween(settings.scraping.minDelaySec, settings.scraping.maxDelaySec))
+    }
+  } catch (err) {
+    asAttention(err)
+  }
+}

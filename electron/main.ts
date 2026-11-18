@@ -1,11 +1,13 @@
 // App entry point: starts logging and the database, then opens the main window.
 
 import path from 'node:path'
-import { app, BrowserWindow, Menu, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, session, shell } from 'electron'
 import { initLogger, log } from './logger'
 import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
+import { initJobs } from './jobs/runner'
+import { nominatimUserAgent } from './scrapers/geocode'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -38,7 +40,9 @@ async function start(): Promise<void> {
 
   openDatabase(userData)
   applyTheme()
+  initJobs()
   registerIpc(applyTheme)
+  identifyMapTileRequests()
   buildMenu()
   createMainWindow()
 
@@ -89,6 +93,17 @@ function createMainWindow(): void {
   } else {
     void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
+}
+
+// OpenStreetMap's tile servers ask apps to identify themselves with a User-Agent.
+function identifyMapTileRequests(): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://tile.openstreetmap.org/*', 'https://*.tile.openstreetmap.org/*'] },
+    (details, callback) => {
+      details.requestHeaders['User-Agent'] = nominatimUserAgent()
+      callback({ requestHeaders: details.requestHeaders })
+    }
+  )
 }
 
 function buildMenu(): void {

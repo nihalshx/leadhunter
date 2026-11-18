@@ -148,5 +148,21 @@ export const MIGRATIONS: string[] = [
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  `,
+
+  /* v2: job progress, attention flags, job log lines, Maps feature id */ `
+  ALTER TABLE searches ADD COLUMN progress_json TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE searches ADD COLUMN attention_json TEXT;
+  ALTER TABLE businesses ADD COLUMN data_id TEXT;
+  CREATE INDEX idx_businesses_data_id ON businesses(data_id);
+
+  CREATE TABLE job_logs (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    search_id INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+    at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    level     TEXT NOT NULL DEFAULT 'info',
+    message   TEXT NOT NULL
+  );
+  CREATE INDEX idx_job_logs_search ON job_logs(search_id);
   `
 ]

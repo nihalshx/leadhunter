@@ -1,16 +1,293 @@
-import { Search } from 'lucide-react'
-import { PlaceholderPage } from './Placeholder'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Crosshair, Loader2, MapPin, Play, Search } from 'lucide-react'
+import { DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
+import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useToast } from '@/components/Toast'
+import { MapPreview } from '@/components/MapPreview'
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader } from '@/components/ui'
+
+const NICHE_SUGGESTIONS = [
+  'Dental clinics', 'Restaurants', 'Cafes', 'Bakeries', 'Beauty salons', 'Spas', 'Gyms', 'Yoga studios',
+  'Real estate agents', 'Interior designers', 'Architects', 'Car dealers', 'Car repair', 'Hotels',
+  'Resorts', 'Travel agencies', 'Schools', 'Coaching centres', 'Clinics', 'Physiotherapy', 'Pharmacies',
+  'Opticians', 'Jewellery shops', 'Boutiques', 'Furniture shops', 'Event planners', 'Wedding photographers',
+  'Lawyers', 'Chartered accountants', 'Pet shops', 'Veterinary clinics', 'Hospitals', 'Supermarkets'
+]
+
+interface Place {
+  name: string
+  lat: number
+  lng: number
+  bbox: BBox
+}
+
+function bboxAround(lat: number, lng: number, km: number): BBox {
+  const dLat = km / 111
+  const dLng = km / (111 * Math.max(0.1, Math.cos((lat * Math.PI) / 180)))
+  return [lat - dLat, lat + dLat, lng - dLng, lng + dLng]
+}
+
+function spanKm(b: BBox): number {
+  const mid = (b[0] + b[1]) / 2
+  return Math.max(b[1] - b[0], (b[3] - b[2]) * Math.cos((mid * Math.PI) / 180)) * 111
+}
 
 export function NewSearchPage() {
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [niche, setNiche] = useState('')
+  const [location, setLocation] = useState('')
+  const [results, setResults] = useState<GeocodeResult[] | null>(null)
+  const [place, setPlace] = useState<Place | null>(null)
+  const [finding, setFinding] = useState(false)
+  const [manual, setManual] = useState(false)
+  const [manualLat, setManualLat] = useState('')
+  const [manualLng, setManualLng] = useState('')
+  const [manualKm, setManualKm] = useState('3')
+  const [maxResults, setMaxResults] = useState(20)
+  const [area, setArea] = useState<SearchArea>('normal')
+  const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
+  const [starting, setStarting] = useState(false)
+
+  async function findLocation(e?: FormEvent) {
+    e?.preventDefault()
+    if (!location.trim()) return
+    setFinding(true)
+    setResults(null)
+    setPlace(null)
+    try {
+      const found = await api.geocode.search(location)
+      setResults(found)
+      if (found.length) choose(found[0])
+      else toast('No place found. Try adding the city, e.g. “Kakkanad, Kochi”.', 'error')
+    } catch {
+      toast('Could not reach the map service. Check your internet connection.', 'error')
+    } finally {
+      setFinding(false)
+    }
+  }
+
+  function choose(r: GeocodeResult) {
+    // Very small boxes (a single building) are widened to about 2 km around the point.
+    const bbox = spanKm(r.bbox) < 1.5 ? bboxAround(r.lat, r.lng, 1) : r.bbox
+    setPlace({ name: r.displayName, lat: r.lat, lng: r.lng, bbox })
+  }
+
+  function applyManual() {
+    const lat = Number(manualLat)
+    const lng = Number(manualLng)
+    const km = Math.max(0.5, Number(manualKm) || 3)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      toast('Please enter valid coordinates, e.g. 10.0159 and 76.3419', 'error')
+      return
+    }
+    setPlace({ name: `${lat.toFixed(4)}, ${lng.toFixed(4)} (within ${km} km)`, lat, lng, bbox: bboxAround(lat, lng, km) })
+  }
+
+  async function start() {
+    if (!niche.trim()) return toast('Type what kind of business to look for', 'error')
+    if (!place) return toast('Find and confirm the location first', 'error')
+    setStarting(true)
+    try {
+      await api.jobs.create({
+        niche: niche.trim(),
+        locationText: location.trim() || place.name,
+        resolvedName: place.name,
+        lat: place.lat,
+        lng: place.lng,
+        bbox: place.bbox,
+        maxResults,
+        area,
+        stages: { website: false, instagram: false, ai: false },
+        filters
+      })
+      navigate('/jobs')
+    } catch (err) {
+      toast(err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : 'Could not start', 'error')
+    } finally {
+      setStarting(false)
+    }
+  }
+
+  const setFilter = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => setFilters((f) => ({ ...f, [key]: value }))
+  const numOrNull = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+
   return (
-    <PlaceholderPage
-      title="New Search"
-      description="Pick a niche and a location, and Lead Hunter finds the businesses for you."
-      icon={<Search className="h-5 w-5" />}
-      heading="Search is coming next"
-      phase={2}
-    >
-      You will type something like “Dental clinics” + “Kakkanad, Kochi”, confirm the place on a small map, and press Start.
-    </PlaceholderPage>
+    <>
+      <PageHeader
+        title="New Search"
+        description="Pick a type of business and an area. Lead Hunter finds them on Google Maps."
+        actions={
+          <Button onClick={start} disabled={starting || !place || !niche.trim()}>
+            {starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Start search
+          </Button>
+        }
+      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="1. What and where" />
+            <CardBody className="space-y-4">
+              <Field label="Type of business" hint="Type anything, or pick a suggestion.">
+                <Input list="niche-suggestions" placeholder="e.g. Dental clinics" value={niche} onChange={(e) => setNiche(e.target.value)} />
+                <datalist id="niche-suggestions">
+                  {NICHE_SUGGESTIONS.map((n) => (
+                    <option key={n} value={n} />
+                  ))}
+                </datalist>
+              </Field>
+
+              {!manual ? (
+                <form onSubmit={findLocation} className="space-y-1.5">
+                  <span className="text-xs font-medium">Location</span>
+                  <div className="flex gap-2">
+                    <Input placeholder="e.g. Kakkanad, Kochi" value={location} onChange={(e) => setLocation(e.target.value)} />
+                    <Button type="submit" variant="outline" disabled={finding || !location.trim()}>
+                      {finding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Find
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  <Field label="Latitude">
+                    <Input value={manualLat} placeholder="10.0159" onChange={(e) => setManualLat(e.target.value)} />
+                  </Field>
+                  <Field label="Longitude">
+                    <Input value={manualLng} placeholder="76.3419" onChange={(e) => setManualLng(e.target.value)} />
+                  </Field>
+                  <Field label="Radius (km)">
+                    <Input value={manualKm} onChange={(e) => setManualKm(e.target.value)} />
+                  </Field>
+                  <Button variant="outline" className="col-span-3" onClick={applyManual}>
+                    <Crosshair className="h-4 w-4" /> Use these coordinates
+                  </Button>
+                </div>
+              )}
+              <button
+                type="button"
+                className="cursor-pointer text-xs text-primary hover:underline"
+                onClick={() => {
+                  setManual(!manual)
+                  setPlace(null)
+                }}
+              >
+                {manual ? 'Search by place name instead' : 'Enter coordinates manually instead'}
+              </button>
+
+              {results && results.length > 1 && !manual && (
+                <div className="space-y-1">
+                  <div className="text-xs font-medium">Did you mean…</div>
+                  {results.map((r) => (
+                    <button
+                      key={`${r.lat},${r.lng}`}
+                      type="button"
+                      onClick={() => choose(r)}
+                      className={cn(
+                        'flex w-full cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs hover:bg-muted',
+                        place && place.lat === r.lat && place.lng === r.lng && 'border-primary bg-accent'
+                      )}
+                    >
+                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{r.displayName}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="2. How many" />
+            <CardBody className="space-y-4">
+              <Field label="Maximum results" hint="Start small (10–20) to try it out.">
+                <Input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={maxResults}
+                  onChange={(e) => setMaxResults(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+                />
+              </Field>
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium">Search area</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['normal', 'Normal', 'One search around the centre. Best for a neighbourhood.'],
+                      ['wide', 'Wide (grid)', 'Splits the area into parts. For a whole city or 100+ results.']
+                    ] as const
+                  ).map(([value, label, hint]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setArea(value)}
+                      className={cn(
+                        'cursor-pointer rounded-lg border p-3 text-left',
+                        area === value ? 'border-primary bg-accent' : 'hover:bg-muted'
+                      )}
+                    >
+                      <div className="text-sm font-medium">{label}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Area preview" description={place ? place.name : 'Find a location to see it on the map.'} />
+            <CardBody>
+              {place ? (
+                <MapPreview lat={place.lat} lng={place.lng} bbox={place.bbox} />
+              ) : (
+                <div className="flex h-64 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                  <MapPin className="mr-2 h-4 w-4" /> No location yet
+                </div>
+              )}
+              {place && <p className="mt-2 text-xs text-muted-foreground">Area: about {spanKm(place.bbox).toFixed(1)} km across</p>}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="3. Filters (optional)" description="Places that don't match are skipped." />
+            <CardBody className="space-y-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={filters.onlyNoWebsite} onChange={(e) => setFilter('onlyNoWebsite', e.target.checked)} />
+                Only businesses <b>without</b> a website
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={filters.hasPhoneOnly} onChange={(e) => setFilter('hasPhoneOnly', e.target.checked)} />
+                Only businesses with a phone number
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Rating below" hint="e.g. 4.0 (empty = any)">
+                  <Input value={filters.ratingBelow ?? ''} onChange={(e) => setFilter('ratingBelow', numOrNull(e.target.value))} />
+                </Field>
+                <Field label="Reviews below" hint="e.g. 50 (empty = any)">
+                  <Input value={filters.reviewsBelow ?? ''} onChange={(e) => setFilter('reviewsBelow', numOrNull(e.target.value))} />
+                </Field>
+              </div>
+              <Field label="Skip names containing" hint="Comma separated, e.g. hospital, government">
+                <Input value={filters.excludeKeywords} onChange={(e) => setFilter('excludeKeywords', e.target.value)} />
+              </Field>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="4. Extra checks" description="These are added in later phases." />
+            <CardBody className="flex flex-wrap gap-2">
+              <Badge>Website audit · phase 3</Badge>
+              <Badge>Instagram audit · phase 7</Badge>
+              <Badge>AI review · phase 6</Badge>
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </>
   )
 }

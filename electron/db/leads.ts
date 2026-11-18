@@ -1,0 +1,236 @@
+// Saving businesses found on Google Maps, with dedupe by place and by phone number.
+
+import { getDb } from './index'
+import { normalisePhone } from '../phone'
+import type { MapsPlace } from '../scrapers/maps'
+import type { LeadRow, PhoneType } from '@shared/leads'
+
+export interface SaveResult {
+  businessId: number
+  /** A brand-new business (not seen in any earlier search). */
+  isNew: boolean
+  /** It was already in the list from an earlier search. */
+  alreadyInList: boolean
+  /** It was newly linked to this search (false if this search already had it). */
+  linked: boolean
+}
+
+interface BusinessRow {
+  id: number
+  first_search_id: number | null
+}
+
+function findExisting(place: MapsPlace, e164: string | null): BusinessRow | undefined {
+  const db = getDb()
+  if (place.placeId) {
+    const r = db.prepare('SELECT id, first_search_id FROM businesses WHERE place_id = ?').get(place.placeId) as BusinessRow | undefined
+    if (r) return r
+  }
+  if (place.dataId) {
+    const r = db.prepare('SELECT id, first_search_id FROM businesses WHERE data_id = ?').get(place.dataId) as BusinessRow | undefined
+    if (r) return r
+  }
+  if (e164) {
+    return db
+      .prepare('SELECT b.id, b.first_search_id FROM phones p JOIN businesses b ON b.id = p.business_id WHERE p.e164 = ?')
+      .get(e164) as BusinessRow | undefined
+  }
+  return undefined
+}
+
+function addPhone(businessId: number, raw: string | null, region: string, source: 'maps' | 'website'): void {
+  const phone = normalisePhone(raw, region)
+  if (!phone) return
+  const db = getDb()
+  const hasPrimary = db.prepare('SELECT 1 FROM phones WHERE business_id = ? AND is_primary = 1').get(businessId)
+  // e164 is unique across the app: a number already attached to any business is not added again.
+  db.prepare(
+    'INSERT OR IGNORE INTO phones (business_id, raw, e164, type, source, is_primary) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(businessId, phone.raw, phone.e164, phone.type, source, hasPrimary ? 0 : 1)
+}
+
+/** Save (or update) a place for a search. Never touches CRM status/notes of existing leads. */
+export function savePlace(searchId: number, place: MapsPlace, region: string): SaveResult {
+  const db = getDb()
+  return db.transaction((): SaveResult => {
+    const phone = normalisePhone(place.phone, region)
+    const existing = findExisting(place, phone?.e164 ?? null)
+    let businessId: number
+    let isNew = false
+    if (existing) {
+      businessId = existing.id
+      db.prepare(
+        `UPDATE businesses SET
+           place_id = COALESCE(place_id, ?), data_id = COALESCE(data_id, ?),
+           category = COALESCE(?, category), address = COALESCE(?, address), area = COALESCE(?, area),
+           city = COALESCE(?, city), lat = COALESCE(?, lat), lng = COALESCE(?, lng),
+           rating = COALESCE(?, rating), review_count = COALESCE(?, review_count),
+           hours_json = COALESCE(?, hours_json), website_url = COALESCE(?, website_url),
+           updated_at = datetime('now')
+         WHERE id = ?`
+      ).run(
+        place.placeId, place.dataId, place.category, place.address, place.area, place.city, place.lat, place.lng,
+        place.rating, place.reviewCount, place.hours ? JSON.stringify(place.hours) : null, place.website, businessId
+      )
+    } else {
+      isNew = true
+      const res = db
+        .prepare(
+          `INSERT INTO businesses (place_id, data_id, name, category, address, area, city, lat, lng, maps_url,
+             rating, review_count, hours_json, website_url, first_search_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          place.placeId, place.dataId, place.name, place.category, place.address, place.area, place.city,
+          place.lat, place.lng, place.mapsUrl, place.rating, place.reviewCount,
+          place.hours ? JSON.stringify(place.hours) : null, place.website, searchId
+        )
+      businessId = Number(res.lastInsertRowid)
+      db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
+    }
+    addPhone(businessId, place.phone, region, 'maps')
+
+    const alreadyInList = !isNew && !!existing && existing.first_search_id !== searchId
+    const link = db
+      .prepare(
+        'INSERT OR IGNORE INTO search_results (search_id, business_id, already_in_list, details_done) VALUES (?, ?, ?, ?)'
+      )
+      .run(searchId, businessId, alreadyInList ? 1 : 0, place.complete ? 1 : 0)
+    return { businessId, isNew, alreadyInList, linked: link.changes > 0 }
+  })()
+}
+
+/** Update a business from its place page (backup path). */
+export function applyPlaceDetails(
+  searchId: number,
+  businessId: number,
+  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null },
+  region: string
+): void {
+  const db = getDb()
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE businesses SET
+         name = CASE WHEN ? <> '' THEN ? ELSE name END,
+         category = COALESCE(NULLIF(?, ''), category), address = COALESCE(NULLIF(?, ''), address),
+         website_url = COALESCE(NULLIF(?, ''), website_url), rating = COALESCE(?, rating),
+         review_count = COALESCE(?, review_count), hours_json = COALESCE(?, hours_json), updated_at = datetime('now')
+       WHERE id = ?`
+    ).run(d.name, d.name, d.category, d.address, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
+    addPhone(businessId, d.phone, region, 'maps')
+    markDetailsDone(searchId, businessId)
+  })()
+}
+
+export function markDetailsDone(searchId: number, businessId: number): void {
+  getDb().prepare('UPDATE search_results SET details_done = 1 WHERE search_id = ? AND business_id = ?').run(searchId, businessId)
+}
+
+export function pendingDetails(searchId: number): { businessId: number; mapsUrl: string; name: string }[] {
+  return getDb()
+    .prepare(
+      `SELECT b.id AS businessId, b.maps_url AS mapsUrl, b.name FROM search_results sr
+       JOIN businesses b ON b.id = sr.business_id
+       WHERE sr.search_id = ? AND sr.details_done = 0 ORDER BY b.id`
+    )
+    .all(searchId) as { businessId: number; mapsUrl: string; name: string }[]
+}
+
+export function detailsCounts(searchId: number): { done: number; total: number } {
+  const r = getDb()
+    .prepare('SELECT COUNT(*) AS total, COALESCE(SUM(details_done), 0) AS done FROM search_results WHERE search_id = ?')
+    .get(searchId) as { total: number; done: number }
+  return r
+}
+
+/** Remove a business from a search (e.g. it failed the filters after its details loaded). */
+export function unlinkFromSearch(searchId: number, businessId: number): void {
+  const db = getDb()
+  db.transaction(() => {
+    db.prepare('DELETE FROM search_results WHERE search_id = ? AND business_id = ?').run(searchId, businessId)
+    const stillUsed = db.prepare('SELECT 1 FROM search_results WHERE business_id = ?').get(businessId)
+    const touched = db.prepare("SELECT 1 FROM crm WHERE business_id = ? AND (status <> 'New' OR notes <> '')").get(businessId)
+    if (!stillUsed && !touched) db.prepare('DELETE FROM businesses WHERE id = ?').run(businessId)
+  })()
+}
+
+export function getBusinessForFilter(businessId: number): {
+  name: string
+  category: string | null
+  website: string | null
+  rating: number | null
+  reviewCount: number | null
+  hasPhone: boolean
+} {
+  return getDb()
+    .prepare(
+      `SELECT name, category, website_url AS website, rating, review_count AS reviewCount,
+         EXISTS(SELECT 1 FROM phones WHERE business_id = b.id) AS hasPhone
+       FROM businesses b WHERE id = ?`
+    )
+    .get(businessId) as any
+}
+
+interface LeadDbRow {
+  id: number
+  name: string
+  category: string | null
+  area: string | null
+  city: string | null
+  address: string | null
+  website_url: string | null
+  rating: number | null
+  review_count: number | null
+  maps_url: string | null
+  created_at: string
+  status: string | null
+  follow_up_date: string | null
+  score: number | null
+  e164: string | null
+  raw: string | null
+  type: PhoneType | null
+  search_ids: string | null
+  niches: string | null
+}
+
+export function listLeads(): LeadRow[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
+         b.maps_url, b.created_at, c.status, c.follow_up_date, li.opportunity_score AS score,
+         p.e164, p.raw, p.type,
+         (SELECT GROUP_CONCAT(search_id) FROM search_results WHERE business_id = b.id) AS search_ids,
+         (SELECT GROUP_CONCAT(DISTINCT s.niche) FROM search_results sr JOIN searches s ON s.id = sr.search_id WHERE sr.business_id = b.id) AS niches
+       FROM businesses b
+       LEFT JOIN crm c ON c.business_id = b.id
+       LEFT JOIN lead_insights li ON li.business_id = b.id
+       LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id ORDER BY is_primary DESC, id LIMIT 1)
+       ORDER BY b.id DESC`
+    )
+    .all() as LeadDbRow[]
+  return rows.map((r) => {
+    const phone = r.e164 ? normalisePhone(r.e164) : null
+    return {
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      area: r.area,
+      city: r.city,
+      address: r.address,
+      phoneDisplay: phone?.display ?? r.raw,
+      phoneE164: r.e164,
+      // Re-check numbers saved as "unknown" with the current rules.
+      phoneType: r.type === 'unknown' && phone ? phone.type : r.type,
+      websiteUrl: r.website_url,
+      rating: r.rating,
+      reviewCount: r.review_count,
+      mapsUrl: r.maps_url,
+      status: r.status ?? 'New',
+      followUpDate: r.follow_up_date,
+      score: r.score,
+      searchIds: r.search_ids ? r.search_ids.split(',').map(Number) : [],
+      niches: r.niches ?? '',
+      createdAt: r.created_at
+    }
+  })
+}

@@ -6,6 +6,12 @@ import type { LeadHunterApi } from '@shared/api'
 
 const invoke = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
 
+function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
+  const listener = (_event: Electron.IpcRendererEvent, payload: T) => cb(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
+
 const api: LeadHunterApi = {
   app: {
     info: () => invoke('app:info'),
@@ -22,6 +28,24 @@ const api: LeadHunterApi = {
   },
   db: {
     summary: () => invoke('db:summary')
+  },
+  geocode: {
+    search: (query) => invoke('geocode:search', query)
+  },
+  jobs: {
+    create: (input) => invoke('jobs:create', input),
+    list: () => invoke('jobs:list'),
+    logs: (id) => invoke('jobs:logs', id),
+    pause: (id) => invoke('jobs:pause', id),
+    resume: (id) => invoke('jobs:resume', id),
+    cancel: (id) => invoke('jobs:cancel', id),
+    showBrowser: (visible) => invoke('jobs:showBrowser', visible),
+    browserVisible: () => invoke('jobs:browserVisible'),
+    onUpdate: (cb) => subscribe('jobs:update', cb),
+    onLog: (cb) => subscribe('jobs:log', cb)
+  },
+  leads: {
+    list: () => invoke('leads:list')
   }
 }
 

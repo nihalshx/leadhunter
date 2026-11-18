@@ -1,0 +1,122 @@
+// Types for searches ("jobs"), their progress, and geocoding results.
+
+export type JobStatus = 'queued' | 'running' | 'paused' | 'cancelled' | 'done' | 'error'
+
+export type JobStage =
+  | 'geocode'
+  | 'maps_search'
+  | 'place_details'
+  | 'website_audit'
+  | 'instagram_audit'
+  | 'ai_review'
+  | 'scoring'
+  | 'done'
+
+export const STAGES: { id: JobStage; label: string }[] = [
+  { id: 'geocode', label: 'Find location' },
+  { id: 'maps_search', label: 'Google Maps search' },
+  { id: 'place_details', label: 'Place details' },
+  { id: 'website_audit', label: 'Website audit' },
+  { id: 'instagram_audit', label: 'Instagram audit' },
+  { id: 'ai_review', label: 'AI review' },
+  { id: 'scoring', label: 'Scoring' }
+]
+
+/** [south, north, west, east] in degrees. */
+export type BBox = [number, number, number, number]
+
+export interface GeocodeResult {
+  displayName: string
+  lat: number
+  lng: number
+  bbox: BBox
+  kind: string
+}
+
+export interface SearchFilters {
+  onlyNoWebsite: boolean
+  ratingBelow: number | null
+  reviewsBelow: number | null
+  excludeKeywords: string
+  hasPhoneOnly: boolean
+}
+
+export const DEFAULT_FILTERS: SearchFilters = {
+  onlyNoWebsite: false,
+  ratingBelow: null,
+  reviewsBelow: null,
+  excludeKeywords: '',
+  hasPhoneOnly: false
+}
+
+export type SearchArea = 'normal' | 'wide'
+
+export interface NewSearchInput {
+  niche: string
+  locationText: string
+  resolvedName: string
+  lat: number
+  lng: number
+  bbox: BBox
+  maxResults: number
+  area: SearchArea
+  stages: { website: boolean; instagram: boolean; ai: boolean }
+  filters: SearchFilters
+}
+
+export interface JobCounts {
+  /** Places Google returned (before filters and duplicates). */
+  found: number
+  /** Places saved to this search. */
+  kept: number
+  /** Places skipped by your filters. */
+  skipped: number
+  /** Places that were already in your list from an earlier search. */
+  duplicates: number
+  details: number
+  detailsTotal: number
+  tilesDone: number
+  tilesTotal: number
+}
+
+export const EMPTY_COUNTS: JobCounts = {
+  found: 0,
+  kept: 0,
+  skipped: 0,
+  duplicates: 0,
+  details: 0,
+  detailsTotal: 0,
+  tilesDone: 0,
+  tilesTotal: 0
+}
+
+export type AttentionKind = 'captcha' | 'layout' | 'interrupted' | 'network'
+
+export interface JobAttention {
+  kind: AttentionKind
+  message: string
+}
+
+export interface JobView {
+  id: number
+  niche: string
+  locationText: string
+  resolvedName: string | null
+  maxResults: number
+  area: SearchArea
+  status: JobStatus
+  stage: JobStage | null
+  counts: JobCounts
+  attention: JobAttention | null
+  error: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface JobLogLine {
+  id: number
+  searchId: number
+  at: string
+  level: 'info' | 'warn' | 'error'
+  message: string
+}

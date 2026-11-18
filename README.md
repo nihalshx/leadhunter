@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phase 1 of 9 (skeleton) is done. See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–2 of 9 are done (app skeleton + Google Maps search). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -51,6 +51,28 @@ To get the latest version later: `git pull` then `npm install`, then `npm run de
 
 ---
 
+## Running a search
+
+1. Click **New Search**.
+2. Type the kind of business (e.g. `Dental clinics`) and the area (e.g. `Kakkanad, Kochi`), then
+   click **Find**. Check the map: the blue box is the area that will be searched. If the wrong
+   place was picked, choose another under “Did you mean…”.
+3. Set **Maximum results** (start with 10–20). For a whole city or more than ~100 results,
+   choose **Wide (grid)**.
+4. Optional filters: only businesses without a website, only with a phone number, rating or
+   reviews below a number, or skip names containing words like “hospital”.
+5. Click **Start search**. The **Jobs** screen shows live progress. You can **Pause**, **Resume**
+   or **Cancel** at any time. If you close the app mid-search, press **Resume** next time.
+6. Click **View leads** (or **Leads** in the sidebar) to see the businesses with their phone
+   numbers. Tap the phone number to call, or **Chat** to open WhatsApp (mobiles only).
+
+If a business was already found in an earlier search, it is marked “already in your list” and
+its status and notes are never reset.
+
+**Show live browser** (on the Jobs screen) lets you watch the app's own browser at work.
+
+---
+
 ## Where your data lives
 
 Everything (leads, notes, settings) is in one database file on your computer:
@@ -65,6 +87,11 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 
 - **Something went wrong?** Settings → Data → **Open logs folder**, and send the file
   `lead-hunter.log`.
+- **“Google is asking to confirm you are not a robot”:** the search pauses and the Google Maps
+  window opens. Complete the check in that window, then press **Resume**. If it keeps happening,
+  wait an hour and use smaller searches.
+- **“Google Maps layout may have changed — selectors need updating”:** Google changed its page.
+  Send the logs file; the fix is usually a small change in `electron/scrapers/selectors.ts`.
 - **`npm` is not recognised:** restart PowerShell (or the computer) after installing Node.js.
 
 _More sections (Gemini key, Instagram login, searching, calling, exporting, backups,

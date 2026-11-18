@@ -2,6 +2,8 @@
 // The preload script exposes an object of this shape as `window.api`.
 
 import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settings'
+import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
+import type { LeadRow } from './leads'
 
 export interface AppInfo {
   version: string
@@ -39,5 +41,24 @@ export interface LeadHunterApi {
   }
   db: {
     summary(): Promise<DbSummary>
+  }
+  geocode: {
+    search(query: string): Promise<GeocodeResult[]>
+  }
+  jobs: {
+    create(input: NewSearchInput): Promise<JobView>
+    list(): Promise<JobView[]>
+    logs(id: number): Promise<JobLogLine[]>
+    pause(id: number): Promise<void>
+    resume(id: number): Promise<void>
+    cancel(id: number): Promise<void>
+    showBrowser(visible: boolean): Promise<void>
+    browserVisible(): Promise<boolean>
+    /** Subscribe to live updates; returns an unsubscribe function. */
+    onUpdate(cb: (job: JobView) => void): () => void
+    onLog(cb: (line: JobLogLine) => void): () => void
+  }
+  leads: {
+    list(): Promise<LeadRow[]>
   }
 }

@@ -14,6 +14,11 @@ import {
 } from './settings'
 import { SECRET_KEYS, type SecretKey } from '@shared/settings'
 import type { AppInfo, FolderKind } from '@shared/api'
+import { geocode } from './scrapers/geocode'
+import { isWindowVisible, refreshSessions, showWindow } from './scrapers/browser'
+import { cancelJob, createJob, pauseJob, resumeJob } from './jobs/runner'
+import { listJobLogs, listJobViews } from './db/searches'
+import { listLeads } from './db/leads'
 
 function handle(channel: string, fn: (...args: any[]) => unknown): void {
   ipcMain.handle(channel, async (_event, ...args) => {
@@ -46,6 +51,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('settings:save', (patch) => {
     const result = saveSettings(patch ?? {})
     onSettingsChanged()
+    void refreshSessions()
     return result
   })
   handle('settings:resetScoring', () => resetScoring())
@@ -58,4 +64,17 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
 
   handle('db:summary', () => getSummary())
+
+  handle('geocode:search', (query: string) => geocode(String(query ?? '')))
+
+  handle('jobs:create', (input) => createJob(input))
+  handle('jobs:list', () => listJobViews())
+  handle('jobs:logs', (id: number) => listJobLogs(Number(id)))
+  handle('jobs:pause', (id: number) => pauseJob(Number(id)))
+  handle('jobs:resume', (id: number) => resumeJob(Number(id)))
+  handle('jobs:cancel', (id: number) => cancelJob(Number(id)))
+  handle('jobs:showBrowser', (visible: boolean) => showWindow('persist:maps', !!visible))
+  handle('jobs:browserVisible', () => isWindowVisible('persist:maps'))
+
+  handle('leads:list', () => listLeads())
 }
