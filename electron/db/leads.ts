@@ -195,6 +195,8 @@ interface LeadDbRow {
   audit_json: string | null
   email_count: number
   social_count: number
+  has_ig: number
+  ig_state: string | null
 }
 
 export function listLeads(): LeadRow[] {
@@ -205,6 +207,8 @@ export function listLeads(): LeadRow[] {
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
          (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
+         EXISTS(SELECT 1 FROM socials WHERE business_id = b.id AND platform = 'instagram') AS has_ig,
+         (SELECT status || '|' || COALESCE(json_extract(data_json, '$.inactive'), '') FROM instagram_audits WHERE business_id = b.id) AS ig_state,
          (SELECT GROUP_CONCAT(search_id) FROM search_results WHERE business_id = b.id) AS search_ids,
          (SELECT GROUP_CONCAT(DISTINCT s.niche) FROM search_results sr JOIN searches s ON s.id = sr.search_id WHERE sr.business_id = b.id) AS niches
        FROM businesses b
@@ -230,6 +234,7 @@ export function listLeads(): LeadRow[] {
       runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
       emailCount: r.email_count,
       socialCount: r.social_count,
+      instagramStatus: !r.has_ig ? 'none' : r.ig_state?.startsWith('checked|') ? (r.ig_state.endsWith('|1') ? 'inactive' : 'active') : 'link',
       id: r.id,
       name: r.name,
       category: r.category,

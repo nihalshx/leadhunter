@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–6 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export, Gemini AI). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–7 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export, Gemini AI, Instagram). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -122,6 +122,27 @@ templates and those leads are marked **AI pending**. The next day (quota resets 
 Pacific time, ≈ 12:30–1:30 pm India) click **Run pending AI reviews** (Home, Jobs or Settings).
 On a lead's page, **Write with AI** / **Rewrite with AI** does one lead at once.
 
+## Instagram audit (spare account)
+
+Lead Hunter checks the Instagram profiles it finds on businesses' websites: followers, posts,
+last post date, posts in the last 30/90 days, and the latest 9 posts (saved as a 3×3 grid). With
+a Gemini key, the AI also rates the posters (score 1–10 + issues). An inactive Instagram (no post
+in 90 days) or weak posters add points to the Opportunity score.
+
+**Use a spare Instagram account, never your main one.**
+1. **Settings → Instagram → Log in to Instagram.** A window opens; log in with the spare account
+   (complete any check Instagram shows yourself). It closes by itself once you're logged in.
+2. Keep **Instagram audit** ticked on New Search. Without logging in, Instagram links are saved
+   but marked “Not checked (no login)”.
+
+Safety: the app opens one profile at a time, waits 10–25 seconds between profiles, and stops at
+**120 profiles a day** (change both in Settings → Instagram). It only looks at profiles — it never
+posts, likes, follows or messages. If Instagram shows a login, “confirm it's you” or
+“suspicious activity” screen, the search **pauses straight away** and shows you the Instagram
+window. Deal with it yourself (the app never answers these), then press **Resume** — or untick
+Instagram for a few days. A single lead can be checked with **Check Instagram now** on its page.
+**Log out** in Settings clears the Instagram login from the app.
+
 ## Calling workflow
 
 1. Open **Call Tracker**. At the top: follow-ups due today (overdue ones have a red edge).
@@ -180,6 +201,9 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 - **“Google sent its newer data format…”** in the activity log: normal. Google tests a new format
   on some browsers; the app starts a fresh Google Maps session or reads each place's page instead
   (a bit slower). Nothing to do.
+- **Instagram “confirm it's you” / logged out:** open the Instagram window from the Jobs screen
+  (**Open window**), sort it out there, then **Resume**. If it happens often, lower the daily
+  limit and raise the waiting time in Settings → Instagram.
 - **AI says “Gemini rejected the API key”:** copy the key again from aistudio.google.com and
   press **Test key**. **“daily AI limit”:** wait until the next day, then *Run pending AI reviews*.
 - **“The file is open in another program”** when exporting: close the file in Excel, or save

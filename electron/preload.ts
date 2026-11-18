@@ -39,7 +39,7 @@ const api: LeadHunterApi = {
     pause: (id) => invoke('jobs:pause', id),
     resume: (id) => invoke('jobs:resume', id),
     cancel: (id) => invoke('jobs:cancel', id),
-    showBrowser: (visible) => invoke('jobs:showBrowser', visible),
+    showBrowser: (visible, which) => invoke('jobs:showBrowser', visible, which),
     browserVisible: () => invoke('jobs:browserVisible'),
     onUpdate: (cb) => subscribe('jobs:update', cb),
     onLog: (cb) => subscribe('jobs:log', cb)
@@ -57,6 +57,12 @@ const api: LeadHunterApi = {
   },
   dashboard: {
     get: () => invoke('dashboard:get')
+  },
+  instagram: {
+    status: () => invoke('instagram:status'),
+    login: () => invoke('instagram:login'),
+    logout: () => invoke('instagram:logout'),
+    auditLead: (id) => invoke('instagram:auditLead', id)
   },
   ai: {
     testKey: () => invoke('ai:testKey'),

@@ -6,6 +6,7 @@ import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
 import type { ExportOptions, ExportResult } from './export'
+import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
   version: string
@@ -61,7 +62,7 @@ export interface LeadHunterApi {
     pause(id: number): Promise<void>
     resume(id: number): Promise<void>
     cancel(id: number): Promise<void>
-    showBrowser(visible: boolean): Promise<void>
+    showBrowser(visible: boolean, which?: 'maps' | 'instagram'): Promise<void>
     browserVisible(): Promise<boolean>
     /** Subscribe to live updates; returns an unsubscribe function. */
     onUpdate(cb: (job: JobView) => void): () => void
@@ -81,6 +82,14 @@ export interface LeadHunterApi {
   }
   dashboard: {
     get(): Promise<DashboardData>
+  }
+  instagram: {
+    status(): Promise<InstagramLoginStatus>
+    /** Opens the Instagram window on the login page; resolves when logged in or closed. */
+    login(): Promise<InstagramLoginStatus>
+    logout(): Promise<InstagramLoginStatus>
+    /** Check this lead's Instagram now. */
+    auditLead(id: number): Promise<{ lead: LeadDetail | null; message: string }>
   }
   ai: {
     /** Test the saved Gemini key; also lists Flash models the key can use. */

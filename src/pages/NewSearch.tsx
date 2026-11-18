@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { MapPreview } from '@/components/MapPreview'
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader } from '@/components/ui'
 
 const NICHE_SUGGESTIONS = [
   'Dental clinics', 'Restaurants', 'Cafes', 'Bakeries', 'Beauty salons', 'Spas', 'Gyms', 'Yoga studios',
@@ -53,8 +53,11 @@ export function NewSearchPage() {
   const [checkWebsites, setCheckWebsites] = useState(true)
   const [useAi, setUseAi] = useState(true)
   const [aiKey, setAiKey] = useState<boolean | null>(null)
+  const [checkInstagram, setCheckInstagram] = useState(true)
+  const [igLoggedIn, setIgLoggedIn] = useState<boolean | null>(null)
   useEffect(() => {
     api.ai.usage().then((u) => setAiKey(u.hasKey))
+    api.instagram.status().then((s) => setIgLoggedIn(s.loggedIn))
   }, [])
 
   async function findLocation(e?: FormEvent) {
@@ -106,7 +109,7 @@ export function NewSearchPage() {
         bbox: place.bbox,
         maxResults,
         area,
-        stages: { website: checkWebsites, instagram: false, ai: useAi && !!aiKey },
+        stages: { website: checkWebsites, instagram: checkInstagram, ai: useAi && !!aiKey },
         filters
       })
       navigate('/jobs')
@@ -304,9 +307,18 @@ export function NewSearchPage() {
                   </span>
                 </span>
               </label>
-              <div className="flex flex-wrap gap-2">
-                <Badge>Instagram audit · phase 7</Badge>
-              </div>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={checkInstagram} onChange={(e) => setCheckInstagram(e.target.checked)} />
+                <span>
+                  <b>Instagram audit</b> — followers, last post, posts per month and the latest 9 posts (for businesses whose
+                  website links to Instagram).
+                  <span className="block text-xs text-muted-foreground">
+                    {igLoggedIn === false
+                      ? 'Not logged in: links are saved but not checked. Log in with a spare account in Settings → Instagram.'
+                      : '10–25 seconds per profile, with a daily limit, to keep your spare account safe.'}
+                  </span>
+                </span>
+              </label>
             </CardBody>
           </Card>
         </div>

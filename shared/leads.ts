@@ -37,6 +37,8 @@ export interface LeadRow {
   runningAds: boolean | null
   emailCount: number
   socialCount: number
+  /** none = no link; link = found but not checked; active / inactive after a check. */
+  instagramStatus: 'none' | 'link' | 'active' | 'inactive'
   /** Searches (ids) this business was found in. */
   searchIds: number[]
   niches: string
@@ -72,6 +74,7 @@ export interface LeadDetail {
   /** AI design review of the website (phase 6). */
   websiteAi: { score: number; issues: string[]; summary: string } | null
   aiPending: boolean
+  instagram: import('./instagram').LeadInstagram | null
   status: string
   followUpDate: string | null
   notes: string

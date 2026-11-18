@@ -104,3 +104,34 @@ export const PLACE_DOM_SCRIPT = `(() => {
     url: location.href
   };
 })()`
+
+// ---------------- Instagram ----------------
+// The app opens a profile page in the logged-in `persist:instagram` window (like a person would)
+// and reads the profile data that the page itself downloads. The page text is a backup.
+
+export const INSTAGRAM = {
+  /** Only for automated tests (a local fake site). Never set in normal use. */
+  base: (process.env.LH_INSTAGRAM_BASE_URL || 'https://www.instagram.com').replace(/\/$/, ''),
+  /** Responses the profile page loads that contain profile / post data. */
+  dataResponse: /\/api\/v1\/users\/web_profile_info|\/graphql\/query|\/api\/graphql|\/api\/v1\/feed\/user\//,
+  /** Cookie that exists only while logged in. */
+  sessionCookie: 'sessionid',
+  /** Addresses that mean "stop and let the owner look". */
+  challengeUrl: /\/challenge\/|\/accounts\/suspended|\/accounts\/disabled|\/checkpoint\//,
+  loginUrl: /\/accounts\/login/,
+  /** Page text that means "stop now". */
+  challengeTexts: [
+    'suspicious activity',
+    "confirm it's you",
+    'confirm it’s you',
+    'we suspect automated behavior',
+    'try again later',
+    'help us confirm',
+    'your account has been suspended',
+    'please wait a few minutes'
+  ],
+  notFoundTexts: ["sorry, this page isn't available", 'sorry, this page isn’t available', 'page not found'],
+  /** Backup readers (page HTML). */
+  metaDescription: 'meta[property="og:description"], meta[name="description"]',
+  postImages: 'a[href*="/p/"] img, a[href*="/reel/"] img'
+}

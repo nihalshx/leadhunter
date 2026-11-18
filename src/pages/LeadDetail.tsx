@@ -227,6 +227,7 @@ export function LeadDetailPage() {
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
+          <InstagramPanel lead={lead} onChange={setLead} />
         </div>
       </div>
     </>
@@ -602,6 +603,117 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
             </li>
           ))}
         </ol>
+      </CardBody>
+    </Card>
+  )
+}
+
+function InstagramPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDetail | null) => void }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const ig = lead.instagram
+  const check = async () => {
+    setBusy(true)
+    try {
+      const res = await api.instagram.auditLead(lead.id)
+      onChange(res.lead)
+      toast(res.message, res.message === 'Instagram checked' ? 'success' : 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!ig) {
+    return (
+      <Card className="h-fit">
+        <CardHeader title="Instagram" />
+        <CardBody>
+          <div className="rounded-lg bg-warning/10 p-4 text-sm">
+            <b>No Instagram found</b>{lead.website ? ' on their website.' : '.'} A chance to offer social media management and poster design.
+          </div>
+        </CardBody>
+      </Card>
+    )
+  }
+  const p = ig.profile
+  const action = (
+    <Button size="sm" variant="outline" onClick={check} disabled={busy}>
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+      {busy ? 'Checking…' : p ? 'Check again' : 'Check Instagram now'}
+    </Button>
+  )
+  const statusText: Record<string, string> = {
+    no_login: 'Not checked — log in to Instagram in Settings → Instagram.',
+    cap: "Not checked yet — today's Instagram limit was reached.",
+    not_found: 'This Instagram profile does not exist (link on their website is broken).',
+    error: ig.message ?? 'Could not read this profile.',
+    private: 'Private account — posts are hidden.'
+  }
+  return (
+    <Card className="h-fit">
+      <CardHeader
+        title={
+          <a href={ig.url ?? '#'} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+            Instagram{p ? ` @${p.username}` : ''}
+          </a>
+        }
+        description={p ? `Checked ${new Date(p.checkedAt).toLocaleString()}` : undefined}
+        action={action}
+      />
+      <CardBody className="space-y-5">
+        {!p || ig.status !== 'checked' ? (
+          <div className="rounded-lg bg-muted p-4 text-sm">{statusText[ig.status] ?? 'Not checked yet.'}</div>
+        ) : null}
+        {p && (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ['Followers', p.followers?.toLocaleString() ?? '—'],
+                ['Posts', p.posts?.toLocaleString() ?? '—'],
+                ['Last 30 days', p.postsLast30 ?? '—'],
+                ['Last post', p.lastPostAt ? new Date(p.lastPostAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—']
+              ].map(([label, value]) => (
+                <div key={String(label)} className="rounded-lg bg-muted px-3 py-2">
+                  <div className="text-xs text-muted-foreground">{label}</div>
+                  <div className="text-base font-semibold tabular-nums">{value}</div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {p.inactive && <Badge tone="danger">Inactive (no post in 90 days)</Badge>}
+              {p.lowActivity && !p.inactive && <Badge tone="warning">Low activity (under 4 posts a month)</Badge>}
+              {p.lowFollowers && <Badge tone="warning">Low followers</Badge>}
+              {p.inactive === false && !p.lowActivity && <Badge tone="success">Active</Badge>}
+              {p.category && <Badge>{p.category}</Badge>}
+            </div>
+            {p.bio && <p className="text-sm whitespace-pre-line text-muted-foreground">{p.bio}</p>}
+            {ig.ai && (
+              <div className="rounded-lg border bg-accent/40 p-4">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-semibold">AI poster review: {ig.ai.score}/10</span>
+                </div>
+                <p className="mt-1 text-sm">{ig.ai.summary}</p>
+                {ig.ai.issues.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+                    {ig.ai.issues.map((i) => (
+                      <li key={i}>{i}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {p.images.length > 0 && (
+              <div>
+                <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Latest posts</h4>
+                <div className="grid max-w-md grid-cols-3 gap-1">
+                  {p.images.map((img) => (
+                    <img key={img} src={media(img, p.checkedAt)!} alt="" className="aspect-square w-full rounded object-cover" />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </CardBody>
     </Card>
   )

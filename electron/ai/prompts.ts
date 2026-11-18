@@ -36,6 +36,36 @@ Be fair and specific. Do not invent problems you cannot see. Write issues in pla
 Return JSON: { "design_score": 1-10, "issues": [..], "summary": "one line" }.`
 }
 
+// ---------------- Instagram poster review ----------------
+
+export const PosterReview = z.object({
+  poster_score: z.coerce.number().int().min(1).max(10),
+  issues: z.array(z.string().min(2).max(200)).max(8),
+  summary: z.string().min(3).max(300)
+})
+export type PosterReview = z.infer<typeof PosterReview>
+
+export const posterReviewJsonSchema = {
+  type: 'object',
+  properties: {
+    poster_score: { type: 'integer', minimum: 1, maximum: 10, description: '1 = very poor, 10 = excellent' },
+    issues: { type: 'array', items: { type: 'string' }, maxItems: 6 },
+    summary: { type: 'string', description: 'One plain-English line' }
+  },
+  required: ['poster_score', 'issues', 'summary']
+}
+
+export function posterReviewPrompt(name: string, category: string | null, p: { followers: number | null; posts: number | null; lastPostAt: string | null; postsLast30: number | null }): string {
+  return `You are a social-media designer reviewing a local business's Instagram for a digital-marketing agency in India.
+Business: ${name}${category ? ` (${category})` : ''}
+Followers: ${p.followers ?? 'unknown'}; total posts: ${p.posts ?? 'unknown'}; posts in the last 30 days: ${p.postsLast30 ?? 'unknown'}; last post: ${p.lastPostAt ? p.lastPostAt.slice(0, 10) : 'unknown'}.
+
+The image is a 3×3 grid of their latest posts (newest top-left).
+Judge only what you can see: design quality of posters, consistent branding and colours, text readability, professional photos vs low-quality templates, and variety (offers, reels, testimonials, before/after, team).
+Be fair and specific; do not invent things you cannot see. Issues in plain English (max 6, short).
+Return JSON: { "poster_score": 1-10, "issues": [..], "summary": "one line" }.`
+}
+
 // ---------------- Pitch ----------------
 
 export const Pitch = z.object({
@@ -65,6 +95,7 @@ export interface PitchFacts {
   websiteUrl: string | null
   problems: string[]
   websiteSummary: string | null
+  instagramSummary: string | null
 }
 
 export function pitchPrompt(f: PitchFacts, settings: AppSettings): string {
@@ -85,6 +116,7 @@ Website: ${f.websiteUrl ?? 'none'}
 Problems we found:
 ${f.problems.length ? f.problems.map((p) => `- ${p}`).join('\n') : '- none obvious'}
 ${f.websiteSummary ? `Website design review: ${f.websiteSummary}` : ''}
+${f.instagramSummary ? `Instagram review: ${f.instagramSummary}` : ''}
 
 Write in ${language}${language !== 'English' ? ' (natural, conversational; keep brand names and "WhatsApp", "Instagram", "Google" in English)' : ''}.
 Rules: friendly, specific to this business, honest, never insulting or exaggerated about their business. Mention at most the 2 most important problems as opportunities. Do not invent facts or prices that are not given. Use the caller's and agency's names if given.

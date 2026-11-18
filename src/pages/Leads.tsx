@@ -44,7 +44,7 @@ const columns = [
             {r.name}
           </Link>
           <div className="text-xs text-muted-foreground">
-            {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null].filter(Boolean).join(' · ') || '—'}
+            {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null, r.instagramStatus === 'inactive' ? 'IG inactive' : r.instagramStatus === 'active' ? 'IG active' : null].filter(Boolean).join(' · ') || '—'}
           </div>
         </div>
       )

@@ -9,6 +9,19 @@ import { hasKey, testKey } from './ai/gemini'
 import { usageToday } from './ai/limiter'
 import { aiRunState, startPendingRun, stopPendingRun } from './ai/pending'
 import { aiReviewLead, pendingAiLeads } from './ai/review'
+import {
+  auditInstagramProfile,
+  capReached,
+  InstagramChallengeError,
+  InstagramLoginNeededError,
+  InstagramNotFoundError,
+  instagramLoggedIn,
+  loginStatus,
+  logoutInstagram,
+  openLoginWindow,
+  usernameFromUrl
+} from './scrapers/instagram'
+import { instagramLinkFor, saveInstagram } from './db/instagram'
 import { getDbPath, getSummary } from './db'
 import { getLogDir, log } from './logger'
 import {
@@ -88,7 +101,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('jobs:pause', (id: number) => pauseJob(Number(id)))
   handle('jobs:resume', (id: number) => resumeJob(Number(id)))
   handle('jobs:cancel', (id: number) => cancelJob(Number(id)))
-  handle('jobs:showBrowser', (visible: boolean) => showWindow('persist:maps', !!visible))
+  handle('jobs:showBrowser', (visible: boolean, which?: string) => showWindow(which === 'instagram' ? 'persist:instagram' : 'persist:maps', !!visible))
   handle('jobs:browserVisible', () => isWindowVisible('persist:maps'))
 
   handle('leads:list', () => listLeads())
@@ -117,6 +130,42 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('crm:queue', () => callQueue())
   handle('dashboard:get', () => dashboard())
+
+  handle('instagram:status', () => loginStatus())
+  handle('instagram:login', async () => {
+    await openLoginWindow()
+    return loginStatus()
+  })
+  handle('instagram:logout', async () => {
+    await logoutInstagram()
+    return loginStatus()
+  })
+  handle('instagram:auditLead', async (id: number) => {
+    const leadId = Number(id)
+    const url = instagramLinkFor(leadId)
+    const username = url ? usernameFromUrl(url) : null
+    if (!username) return { lead: getLeadDetail(leadId), message: 'No Instagram link is known for this business.' }
+    if (!(await instagramLoggedIn())) return { lead: getLeadDetail(leadId), message: 'Log in to Instagram first (Settings → Instagram).' }
+    if (capReached()) return { lead: getLeadDetail(leadId), message: "Today's Instagram limit is reached. Try tomorrow, or raise the limit in Settings." }
+    let message = 'Instagram checked'
+    try {
+      const profile = await auditInstagramProfile(username, leadId)
+      saveInstagram(leadId, profile.isPrivate && !profile.images.length ? 'private' : 'checked', profile)
+    } catch (err) {
+      if (err instanceof InstagramChallengeError || err instanceof InstagramLoginNeededError) {
+        showWindow('persist:instagram', true)
+        message = `${err.message} The Instagram window is open — please deal with it there.`
+      } else if (err instanceof InstagramNotFoundError) {
+        saveInstagram(leadId, 'not_found', null, err.message)
+        message = err.message
+      } else {
+        message = err instanceof Error ? err.message : String(err)
+        saveInstagram(leadId, 'error', null, message)
+      }
+    }
+    scoreBusiness(leadId)
+    return { lead: getLeadDetail(leadId), message }
+  })
 
   handle('ai:testKey', () => testKey())
   handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), pending: pendingAiLeads().length }))

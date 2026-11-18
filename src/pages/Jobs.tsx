@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<JobStatus, string> = {
   error: 'Error'
 }
 
-const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details', 'website_audit', 'ai_review', 'scoring']
+const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details', 'website_audit', 'instagram_audit', 'ai_review', 'scoring']
 
 function timeAgo(sqlDate: string): string {
   const d = new Date(sqlDate.includes('T') ? sqlDate : sqlDate.replace(' ', 'T') + 'Z')
@@ -107,6 +107,9 @@ function StageRow({ job, stage, label }: { job: JobView; stage: JobStage; label:
   if (stage === 'maps_search') {
     progress = done ? 1 : Math.min(1, c.kept / Math.max(1, job.maxResults))
     detail = `${c.kept} of up to ${job.maxResults} saved${c.tilesTotal > 1 ? ` · area part ${Math.min(c.tilesDone + 1, c.tilesTotal)}/${c.tilesTotal}` : ''}`
+  } else if (stage === 'instagram_audit') {
+    progress = c.instagramTotal ? c.instagram / c.instagramTotal : done ? 1 : 0
+    detail = c.instagramTotal ? `${c.instagram} of ${c.instagramTotal} profiles` : done ? 'no Instagram links found' : ''
   } else if (stage === 'ai_review') {
     progress = c.aiTotal ? c.ai / c.aiTotal : done ? 1 : 0
     const queue = c.aiTotal - c.ai
@@ -181,7 +184,7 @@ function JobDetail({ job }: { job: JobView }) {
           <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
           <div className="min-w-0 flex-1">{job.attention.message}</div>
           {job.attention.kind !== 'interrupted' && (
-            <Button size="sm" variant="outline" onClick={() => toggleBrowser(true)}>
+            <Button size="sm" variant="outline" onClick={() => (job.attention?.kind === 'instagram' ? api.jobs.showBrowser(true, 'instagram') : toggleBrowser(true))}>
               <ExternalLink className="h-3.5 w-3.5" /> Open window
             </Button>
           )}

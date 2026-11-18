@@ -35,6 +35,16 @@ import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
 import { aiReviewLead, markAiPending } from '../ai/review'
 import { hasKey } from '../ai/gemini'
 import { isExhausted } from '../ai/limiter'
+import {
+  auditInstagramProfile,
+  capReached,
+  instagramLoggedIn,
+  InstagramChallengeError,
+  InstagramLoginNeededError,
+  InstagramNotFoundError,
+  usernameFromUrl
+} from '../scrapers/instagram'
+import { instagramLinkFor, lastInstagramCheck, markInstagramDone, saveInstagram } from '../db/instagram'
 import { log } from '../logger'
 
 class PauseSignal extends Error {}
@@ -166,7 +176,7 @@ async function run(id: number): Promise<void> {
     await stageMapsSearch(job)
     await stagePlaceDetails(job)
     await stageWebsiteAudit(job)
-    // Instagram (phase 7) will go here.
+    await stageInstagram(job)
     await stageAiReview(job)
     stageScoring(job)
     // Website, Instagram, AI and scoring stages arrive in later phases.
@@ -538,5 +548,94 @@ async function stageAiReview(job: Running): Promise<void> {
     markDone(id)
     c.ai++
     saveCounts(job, c)
+  }
+}
+
+// ---------------- Stage: Instagram ----------------
+
+async function stageInstagram(job: Running): Promise<void> {
+  const rec = getSearchRecord(job.id)!
+  if (rec.input.stages?.instagram === false) return
+  const db = getDb()
+  const pending = db.prepare('SELECT business_id FROM search_results WHERE search_id = ? AND instagram_done = 0 ORDER BY business_id').pluck().all(job.id) as number[]
+  if (!pending.length) return
+  setStage(job, 'instagram_audit')
+  const c = counts(job)
+  const withLink = pending.filter((id) => instagramLinkFor(id))
+  c.instagramTotal = (c.instagram ?? 0) + withLink.length
+  saveCounts(job, c)
+  const loggedIn = await instagramLoggedIn()
+  if (withLink.length) {
+    jobLog(
+      job.id,
+      loggedIn
+        ? `Checking ${withLink.length} Instagram profile${withLink.length === 1 ? '' : 's'} (10–25 s apart, to keep your spare account safe)…`
+        : `${withLink.length} Instagram link${withLink.length === 1 ? '' : 's'} found. Not checked: log in to Instagram in Settings to audit them.`
+    )
+  }
+  const settings = getSettings()
+  let capLogged = false
+  let checkedOne = false
+  let errorsInARow = 0
+  for (const id of pending) {
+    checkpoint(job)
+    const url = instagramLinkFor(id)
+    const username = url ? usernameFromUrl(url) : null
+    if (!url || !username) {
+      markInstagramDone(job.id, id)
+      continue
+    }
+    const last = lastInstagramCheck(id)
+    const recent = last?.status === 'checked' && Date.now() - new Date(last.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000
+    if (recent) {
+      jobLog(job.id, `@${username}: checked recently, keeping that result`)
+    } else if (!loggedIn) {
+      if (last?.status !== 'checked') saveInstagram(id, 'no_login', null, 'Not checked (no Instagram login)')
+    } else if (capReached()) {
+      if (!capLogged) jobLog(job.id, `Today's Instagram limit (${settings.instagram.dailyCap} profiles) is reached; the rest are left for another day.`, 'warn')
+      capLogged = true
+      if (last?.status !== 'checked') saveInstagram(id, 'cap', null, "Not checked yet (today's Instagram limit was reached)")
+    } else {
+      if (checkedOne) await wait(job, randomBetween(settings.instagram.minDelaySec, settings.instagram.maxDelaySec))
+      checkedOne = true
+      jobLog(job.id, `Opening Instagram @${username}…`)
+      try {
+        const profile = await auditInstagramProfile(username, id)
+        saveInstagram(id, profile.isPrivate && !profile.images.length ? 'private' : 'checked', profile)
+        errorsInARow = 0
+        jobLog(
+          job.id,
+          `@${username}: ${profile.followers ?? '?'} followers, ${profile.posts ?? '?'} posts` +
+            (profile.lastPostAt ? `, last post ${new Date(profile.lastPostAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : '') +
+            (profile.inactive ? ' — inactive' : '')
+        )
+      } catch (err) {
+        if (err instanceof InstagramChallengeError || err instanceof InstagramLoginNeededError) {
+          showWindow('persist:instagram', true)
+          throw new AttentionPause({
+            kind: 'instagram',
+            message:
+              err instanceof InstagramLoginNeededError
+                ? 'Instagram logged your spare account out. Log in again in the Instagram window (or Settings → Instagram), then press Resume.'
+                : `${err.message} Instagram checks have stopped. Look at the Instagram window and deal with it yourself (the app never answers these), then press Resume — or untick Instagram for now.`
+          })
+        }
+        if (err instanceof InstagramNotFoundError) {
+          saveInstagram(id, 'not_found', null, err.message)
+          jobLog(job.id, err.message, 'warn')
+        } else {
+          saveInstagram(id, 'error', null, err instanceof Error ? err.message : String(err))
+          jobLog(job.id, `@${username}: ${err instanceof Error ? err.message : err}`, 'warn')
+          if (++errorsInARow >= 3) {
+            throw new AttentionPause({ kind: 'layout', message: 'Several Instagram profiles could not be read in a row. Instagram may have changed its page — selectors need updating.' })
+          }
+        }
+      }
+    }
+    markInstagramDone(job.id, id)
+    if (url) {
+      c.instagram = (c.instagram ?? 0) + 1
+      saveCounts(job, c)
+    }
   }
 }

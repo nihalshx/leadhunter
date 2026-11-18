@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { AiPendingButton } from '@/components/AiPending'
+import type { InstagramLoginStatus } from '@shared/instagram'
 import type { AppInfo } from '@shared/api'
 import {
   PITCH_LANGUAGES,
@@ -321,24 +322,75 @@ function AiKeyTools({ hasKey, onPickModel }: { hasKey: boolean; onPickModel: (m:
 
 // ---------------- Instagram ----------------
 
+function InstagramLoginCard() {
+  const toast = useToast()
+  const [status, setStatus] = useState<InstagramLoginStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    api.instagram.status().then(setStatus)
+  }, [])
+
+  async function login() {
+    setBusy(true)
+    try {
+      const s = await api.instagram.login()
+      setStatus(s)
+      toast(s.loggedIn ? 'Logged in to Instagram' : 'Instagram window closed — not logged in', s.loggedIn ? 'success' : 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function logout() {
+    if (!window.confirm('Log out of Instagram in Lead Hunter? Instagram checks will stop until you log in again.')) return
+    setStatus(await api.instagram.logout())
+    toast('Logged out of Instagram')
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Instagram login"
+        description="Use a spare Instagram account, not your main one. Lead Hunter only looks at business profiles, slowly, and never posts, likes or messages."
+      />
+      <CardBody className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm">
+            Status:{' '}
+            {status?.loggedIn ? <Badge tone="success">Logged in</Badge> : <Badge>Not logged in</Badge>}
+            {status && (
+              <span className="text-xs text-muted-foreground">
+                · {status.checkedToday} of {status.dailyCap} profiles checked today
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={login} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {busy ? 'Waiting for you to log in…' : status?.loggedIn ? 'Open Instagram window' : 'Log in to Instagram'}
+            </Button>
+            {status?.loggedIn && (
+              <Button variant="ghost" onClick={logout}>
+                Log out
+              </Button>
+            )}
+          </div>
+        </div>
+        {busy && (
+          <p className="rounded-md bg-muted p-2 text-xs">
+            An Instagram window has opened. Log in with your spare account there (and finish any check Instagram asks for yourself).
+            It closes by itself once you're logged in — or close it when you're done.
+          </p>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
 function InstagramTab({ s, update }: { s: AppSettings; update: Updater }) {
   const ig = s.instagram
   return (
     <>
-      <Card>
-        <CardHeader
-          title="Instagram login"
-          description="Use a spare Instagram account, not your main one. The app only looks at public business profiles."
-        />
-        <CardBody className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm">
-            Status: <Badge>Not logged in</Badge>
-          </div>
-          <Button variant="outline" disabled title="Available in phase 7">
-            Log in to Instagram
-          </Button>
-        </CardBody>
-      </Card>
+      <InstagramLoginCard />
       <Card>
         <CardHeader title="Safety limits" description="Slow and steady keeps the spare account safe." />
         <CardBody>

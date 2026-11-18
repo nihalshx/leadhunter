@@ -77,6 +77,8 @@ export interface JobCounts {
   detailsTotal: number
   websites: number
   websitesTotal: number
+  instagram: number
+  instagramTotal: number
   ai: number
   aiTotal: number
   /** Leads left for AI because the quota ran out / no key / error. */
@@ -94,6 +96,8 @@ export const EMPTY_COUNTS: JobCounts = {
   detailsTotal: 0,
   websites: 0,
   websitesTotal: 0,
+  instagram: 0,
+  instagramTotal: 0,
   ai: 0,
   aiTotal: 0,
   aiPending: 0,
@@ -101,7 +105,7 @@ export const EMPTY_COUNTS: JobCounts = {
   tilesTotal: 0
 }
 
-export type AttentionKind = 'captcha' | 'layout' | 'interrupted' | 'network'
+export type AttentionKind = 'captcha' | 'layout' | 'interrupted' | 'network' | 'instagram'
 
 export interface JobAttention {
   kind: AttentionKind

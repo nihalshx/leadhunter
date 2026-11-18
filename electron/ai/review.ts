@@ -10,7 +10,8 @@ import { log } from '../logger'
 import { SERVICES, type Service } from '@shared/insights'
 import type { WebsiteAudit } from '@shared/website'
 import { AiError, AiKeyError, callJson, DailyLimitError, imagePart, type Part } from './gemini'
-import { DesignReview, designReviewJsonSchema, designReviewPrompt, Pitch, pitchJsonSchema, pitchPrompt } from './prompts'
+import { DesignReview, designReviewJsonSchema, designReviewPrompt, Pitch, pitchJsonSchema, pitchPrompt, PosterReview, posterReviewJsonSchema, posterReviewPrompt } from './prompts'
+import type { InstagramProfile } from '@shared/instagram'
 
 export type AiOutcome = 'done' | 'partial' | 'pending' | 'quota' | 'badkey'
 
@@ -25,6 +26,23 @@ function parse<T>(json: string | null | undefined, fallback: T): T {
 
 function setDesignPending(businessId: number, pending: boolean): void {
   getDb().prepare('UPDATE website_audits SET ai_pending = ? WHERE business_id = ?').run(pending ? 1 : 0, businessId)
+}
+
+function setPosterPending(businessId: number, pending: boolean): void {
+  getDb().prepare('UPDATE instagram_audits SET ai_pending = ? WHERE business_id = ?').run(pending ? 1 : 0, businessId)
+}
+
+/** Instagram grid still waiting for an AI poster review? */
+function needsPosterReview(businessId: number): { profile: InstagramProfile; name: string; category: string | null } | null {
+  const r = getDb()
+    .prepare(
+      `SELECT b.name, b.category, ia.data_json, ia.ai_score, ia.status FROM instagram_audits ia JOIN businesses b ON b.id = ia.business_id WHERE ia.business_id = ?`
+    )
+    .get(businessId) as any
+  if (!r || r.status !== 'checked' || r.ai_score != null) return null
+  const profile = parse<InstagramProfile | null>(r.data_json, null)
+  if (!profile?.gridImage) return null
+  return { profile, name: r.name, category: r.category }
 }
 
 function setPitchPending(businessId: number, pending: boolean): void {
@@ -60,8 +78,9 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
   const name = (getDb().prepare('SELECT name FROM businesses WHERE id = ?').pluck().get(businessId) as string) ?? `#${businessId}`
   let failed = false
 
-  const handle = (err: unknown, step: 'design' | 'pitch'): AiOutcome | null => {
+  const handle = (err: unknown, step: 'design' | 'poster' | 'pitch'): AiOutcome | null => {
     if (step === 'design') setDesignPending(businessId, true)
+    if (step === 'poster') setPosterPending(businessId, true)
     setPitchPending(businessId, true)
     if (err instanceof DailyLimitError) return 'quota'
     if (err instanceof AiKeyError) return 'badkey'
@@ -99,7 +118,32 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
     }
   }
 
-  // 2. Score again (the design score can add points), then 3. the AI pitch.
+  // 2. Instagram poster review (one 3×3 grid image).
+  const poster = needsPosterReview(businessId)
+  if (poster) {
+    const grid = imagePart(mediaPath(poster.profile.gridImage!))
+    if (grid) {
+      try {
+        const review = await callJson({
+          label: `Instagram review of ${name}`,
+          parts: [{ text: posterReviewPrompt(poster.name, poster.category, poster.profile) }, grid],
+          schema: PosterReview,
+          jsonSchema: posterReviewJsonSchema,
+          shouldStop: opts.shouldStop,
+          onWait: say
+        })
+        getDb()
+          .prepare('UPDATE instagram_audits SET ai_score = ?, ai_issues_json = ?, ai_summary = ?, ai_pending = 0 WHERE business_id = ?')
+          .run(review.poster_score, JSON.stringify(review.issues), review.summary, businessId)
+        say(`${name}: Instagram posters ${review.poster_score}/10 — ${review.summary}`)
+      } catch (err) {
+        const stop = handle(err, 'poster')
+        if (stop) return stop
+      }
+    }
+  }
+
+  // 3. Score again (design / poster scores can add points), then 4. the AI pitch.
   scoreBusiness(businessId)
   const insights = getInsights(businessId)
   if (!insights) return 'pending'
@@ -109,8 +153,9 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
   }
   const b = getDb()
     .prepare(
-      `SELECT b.name, b.category, b.area, b.city, b.rating, b.review_count, b.website_url, wa.ai_summary
-       FROM businesses b LEFT JOIN website_audits wa ON wa.business_id = b.id WHERE b.id = ?`
+      `SELECT b.name, b.category, b.area, b.city, b.rating, b.review_count, b.website_url, wa.ai_summary, ia.ai_summary AS ig_summary
+       FROM businesses b LEFT JOIN website_audits wa ON wa.business_id = b.id
+       LEFT JOIN instagram_audits ia ON ia.business_id = b.id WHERE b.id = ?`
     )
     .get(businessId) as any
   try {
@@ -128,7 +173,8 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
               reviewCount: b.review_count,
               websiteUrl: b.website_url,
               problems: insights.problems.map((p) => p.text),
-              websiteSummary: b.ai_summary
+              websiteSummary: b.ai_summary,
+              instagramSummary: b.ig_summary
             },
             getSettings()
           )
@@ -159,7 +205,8 @@ export function pendingAiLeads(): number[] {
   return getDb()
     .prepare(
       `SELECT business_id FROM lead_insights WHERE ai_pending = 1
-       UNION SELECT business_id FROM website_audits WHERE ai_pending = 1`
+       UNION SELECT business_id FROM website_audits WHERE ai_pending = 1
+       UNION SELECT business_id FROM instagram_audits WHERE ai_pending = 1`
     )
     .pluck()
     .all() as number[]
@@ -168,4 +215,5 @@ export function pendingAiLeads(): number[] {
 export function markAiPending(businessId: number): void {
   setPitchPending(businessId, true)
   if (needsDesignReview(businessId)) setDesignPending(businessId, true)
+  if (needsPosterReview(businessId)) setPosterPending(businessId, true)
 }

@@ -4,6 +4,7 @@ import { getDb } from './index'
 import { addPhone } from './leads'
 import { normalisePhone } from '../phone'
 import { getCrm, getInsights, listCallLogs } from './crm'
+import { getLeadInstagram } from './instagram'
 import type { LeadDetail, LeadPhone, PhoneType } from '@shared/leads'
 import type { SocialLink, WebsiteAudit } from '@shared/website'
 
@@ -102,6 +103,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
     website: audit ? parse<WebsiteAudit | null>(audit.data_json, null) : null,
     websiteAi: audit?.ai_score != null ? { score: audit.ai_score, issues: parse<string[]>(audit.ai_issues_json, []), summary: audit.ai_summary ?? '' } : null,
     aiPending: !!audit?.ai_pending || !!insightsPending,
+    instagram: getLeadInstagram(id),
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
     notes: b.notes ?? '',
