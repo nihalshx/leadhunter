@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Square, Users } from 'lucide-react'
 import { STAGES, type JobStage, type JobStatus, type JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
+import { AiPendingButton } from '@/components/AiPending'
 import { cn } from '@/lib/utils'
 import { useJobLogs, useJobs } from '@/lib/useJobs'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Switch } from '@/components/ui'
@@ -24,7 +25,7 @@ const STATUS_LABEL: Record<JobStatus, string> = {
   error: 'Error'
 }
 
-const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details', 'website_audit']
+const IMPLEMENTED: JobStage[] = ['geocode', 'maps_search', 'place_details', 'website_audit', 'ai_review', 'scoring']
 
 function timeAgo(sqlDate: string): string {
   const d = new Date(sqlDate.includes('T') ? sqlDate : sqlDate.replace(' ', 'T') + 'Z')
@@ -106,6 +107,14 @@ function StageRow({ job, stage, label }: { job: JobView; stage: JobStage; label:
   if (stage === 'maps_search') {
     progress = done ? 1 : Math.min(1, c.kept / Math.max(1, job.maxResults))
     detail = `${c.kept} of up to ${job.maxResults} saved${c.tilesTotal > 1 ? ` · area part ${Math.min(c.tilesDone + 1, c.tilesTotal)}/${c.tilesTotal}` : ''}`
+  } else if (stage === 'ai_review') {
+    progress = c.aiTotal ? c.ai / c.aiTotal : done ? 1 : 0
+    const queue = c.aiTotal - c.ai
+    detail = c.aiTotal
+      ? `${c.ai} of ${c.aiTotal}${active && queue > 0 ? ` · AI queue: ${queue} waiting` : ''}${c.aiPending ? ` · ${c.aiPending} pending` : ''}`
+      : done
+        ? 'skipped (no key or turned off)'
+        : ''
   } else if (stage === 'website_audit') {
     progress = c.websitesTotal ? c.websites / c.websitesTotal : done ? 1 : 0
     detail = c.websitesTotal ? `${c.websites} of ${c.websitesTotal}` : ''
@@ -234,6 +243,12 @@ function JobDetail({ job }: { job: JobView }) {
               <StageRow key={s.id} job={job} stage={s.id} label={s.label} />
             ))}
           </div>
+          {c.aiPending > 0 && job.status !== 'running' && (
+            <div className="rounded-lg bg-warning/10 p-3 text-sm">
+              <p className="mb-2">{c.aiPending} leads used template pitches because the AI wasn't available. You can run AI for them later:</p>
+              <AiPendingButton always />
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <Switch
               checked={browserVisible}

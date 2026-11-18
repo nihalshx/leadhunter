@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Crosshair, Loader2, MapPin, Play, Search } from 'lucide-react'
 import { DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
@@ -51,6 +51,11 @@ export function NewSearchPage() {
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
   const [starting, setStarting] = useState(false)
   const [checkWebsites, setCheckWebsites] = useState(true)
+  const [useAi, setUseAi] = useState(true)
+  const [aiKey, setAiKey] = useState<boolean | null>(null)
+  useEffect(() => {
+    api.ai.usage().then((u) => setAiKey(u.hasKey))
+  }, [])
 
   async function findLocation(e?: FormEvent) {
     e?.preventDefault()
@@ -101,7 +106,7 @@ export function NewSearchPage() {
         bbox: place.bbox,
         maxResults,
         area,
-        stages: { website: checkWebsites, instagram: false, ai: false },
+        stages: { website: checkWebsites, instagram: false, ai: useAi && !!aiKey },
         filters
       })
       navigate('/jobs')
@@ -289,9 +294,18 @@ export function NewSearchPage() {
                   <span className="block text-xs text-muted-foreground">Takes about 20–40 seconds per website.</span>
                 </span>
               </label>
+              <label className={cn('flex items-start gap-2 text-sm', !aiKey && 'opacity-60')}>
+                <input type="checkbox" className="mt-1" disabled={!aiKey} checked={useAi && !!aiKey} onChange={(e) => setUseAi(e.target.checked)} />
+                <span>
+                  <b>AI review</b> — Gemini rates each website's design and writes the call opener and WhatsApp message
+                  in your pitch language.
+                  <span className="block text-xs text-muted-foreground">
+                    {aiKey === false ? 'Add a free Gemini key in Settings → API keys to turn this on. Without it, template pitches are used.' : 'Uses your free daily AI quota; if it runs out, templates are used and the rest can be done later.'}
+                  </span>
+                </span>
+              </label>
               <div className="flex flex-wrap gap-2">
                 <Badge>Instagram audit · phase 7</Badge>
-                <Badge>AI review · phase 6</Badge>
               </div>
             </CardBody>
           </Card>

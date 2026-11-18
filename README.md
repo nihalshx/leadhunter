@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–5 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–6 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export, Gemini AI). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -99,6 +99,29 @@ On a lead's page you see the **problems found**, the **services to pitch**, and 
 name from **Settings → Agency profile**, so fill that in first. The WhatsApp button opens
 WhatsApp with the message already typed — you still press Send yourself.
 
+## Free AI (Google Gemini) — optional
+
+Without a key everything works with built-in templates. With a free key, the AI also:
+- rates each website's design from its screenshots (score 1–10, issues, one-line summary) —
+  a low score adds points to the Opportunity score;
+- writes the call opener and WhatsApp message for each lead, **in your pitch language**
+  (Settings → Agency profile → Pitch language: English, Malayalam, Hindi, Tamil…).
+
+**Get a free key (2 minutes):**
+1. Go to **aistudio.google.com** and sign in with any Google account.
+2. Click **Get API key** → **Create API key**. Copy it.
+3. In Lead Hunter: **Settings → API keys** → paste it in **Gemini API key** → **Save key** →
+   **Test key**. You should see “The key works…”. If it says the model was not found, click one
+   of the model names shown under the message, then **Save changes**.
+
+**Free limits:** Google's free tier allows a limited number of AI requests per day (the exact
+number changes; check aistudio.google.com). Each lead uses about 2 requests (design review +
+pitch). The app counts requests and stays under the limits you set in Settings (default 8 per
+minute, 200 per day). If Google says the daily quota is used up, the search carries on with
+templates and those leads are marked **AI pending**. The next day (quota resets at midnight US
+Pacific time, ≈ 12:30–1:30 pm India) click **Run pending AI reviews** (Home, Jobs or Settings).
+On a lead's page, **Write with AI** / **Rewrite with AI** does one lead at once.
+
 ## Calling workflow
 
 1. Open **Call Tracker**. At the top: follow-ups due today (overdue ones have a red edge).
@@ -157,6 +180,8 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 - **“Google sent its newer data format…”** in the activity log: normal. Google tests a new format
   on some browsers; the app starts a fresh Google Maps session or reads each place's page instead
   (a bit slower). Nothing to do.
+- **AI says “Gemini rejected the API key”:** copy the key again from aistudio.google.com and
+  press **Test key**. **“daily AI limit”:** wait until the next day, then *Run pending AI reviews*.
 - **“The file is open in another program”** when exporting: close the file in Excel, or save
   with a new name.
 - **“Google Maps layout may have changed — selectors need updating”:** Google changed its page.

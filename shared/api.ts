@@ -27,6 +27,13 @@ export interface DbSummary {
 
 export type FolderKind = 'data' | 'logs'
 
+export interface AiRunState {
+  running: boolean
+  done: number
+  total: number
+  message: string
+}
+
 export interface LeadHunterApi {
   app: {
     info(): Promise<AppInfo>
@@ -74,6 +81,17 @@ export interface LeadHunterApi {
   }
   dashboard: {
     get(): Promise<DashboardData>
+  }
+  ai: {
+    /** Test the saved Gemini key; also lists Flash models the key can use. */
+    testKey(): Promise<{ ok: boolean; message: string; models: string[] }>
+    usage(): Promise<{ used: number; limit: number; exhausted: boolean; waiting: number; hasKey: boolean; pending: number }>
+    runPending(): Promise<AiRunState>
+    stopPending(): Promise<void>
+    state(): Promise<AiRunState>
+    onProgress(cb: (s: AiRunState) => void): () => void
+    /** AI review + AI pitch for one lead now. */
+    reviewLead(id: number): Promise<{ lead: LeadDetail | null; outcome: string }>
   }
   export: {
     /** How many leads the options would export (for the preview). */

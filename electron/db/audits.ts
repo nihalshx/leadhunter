@@ -14,7 +14,8 @@ export function saveWebsiteAudit(businessId: number, audit: WebsiteAudit, region
       `INSERT INTO website_audits (business_id, data_json, desktop_shot, mobile_shot, audited_at)
        VALUES (?, ?, ?, ?, datetime('now'))
        ON CONFLICT(business_id) DO UPDATE SET data_json = excluded.data_json, desktop_shot = excluded.desktop_shot,
-         mobile_shot = excluded.mobile_shot, audited_at = excluded.audited_at`
+         mobile_shot = excluded.mobile_shot, audited_at = excluded.audited_at,
+         ai_score = NULL, ai_issues_json = NULL, ai_summary = NULL, ai_pending = 0`
     ).run(businessId, JSON.stringify(audit), audit.desktopShot, audit.mobileShot)
     // Replace what an earlier check of this website found.
     db.prepare('DELETE FROM emails WHERE business_id = ?').run(businessId)
@@ -77,7 +78,10 @@ export function getLeadDetail(id: number): LeadDetail | null {
       isPrimary: !!p.is_primary
     }
   })
-  const audit = db.prepare('SELECT data_json FROM website_audits WHERE business_id = ?').get(id) as { data_json: string } | undefined
+  const audit = db.prepare('SELECT data_json, ai_score, ai_issues_json, ai_summary, ai_pending FROM website_audits WHERE business_id = ?').get(id) as
+    | { data_json: string; ai_score: number | null; ai_issues_json: string | null; ai_summary: string | null; ai_pending: number }
+    | undefined
+  const insightsPending = db.prepare('SELECT ai_pending FROM lead_insights WHERE business_id = ?').pluck().get(id) as number | undefined
   return {
     id: b.id,
     name: b.name,
@@ -96,6 +100,8 @@ export function getLeadDetail(id: number): LeadDetail | null {
     emails: db.prepare('SELECT email, source_url AS sourceUrl FROM emails WHERE business_id = ? ORDER BY id').all(id) as any,
     socials: db.prepare('SELECT platform, url, handle FROM socials WHERE business_id = ?').all(id) as SocialLink[],
     website: audit ? parse<WebsiteAudit | null>(audit.data_json, null) : null,
+    websiteAi: audit?.ai_score != null ? { score: audit.ai_score, issues: parse<string[]>(audit.ai_issues_json, []), summary: audit.ai_summary ?? '' } : null,
+    aiPending: !!audit?.ai_pending || !!insightsPending,
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
     notes: b.notes ?? '',

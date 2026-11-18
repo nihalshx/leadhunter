@@ -69,6 +69,9 @@ export interface LeadDetail {
   emails: { email: string; sourceUrl: string | null }[]
   socials: import('./website').SocialLink[]
   website: import('./website').WebsiteAudit | null
+  /** AI design review of the website (phase 6). */
+  websiteAi: { score: number; issues: string[]; summary: string } | null
+  aiPending: boolean
   status: string
   followUpDate: string | null
   notes: string

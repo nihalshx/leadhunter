@@ -58,6 +58,15 @@ const api: LeadHunterApi = {
   dashboard: {
     get: () => invoke('dashboard:get')
   },
+  ai: {
+    testKey: () => invoke('ai:testKey'),
+    usage: () => invoke('ai:usage'),
+    runPending: () => invoke('ai:runPending'),
+    stopPending: () => invoke('ai:stopPending'),
+    state: () => invoke('ai:state'),
+    onProgress: (cb) => subscribe('ai:progress', cb),
+    reviewLead: (id) => invoke('ai:reviewLead', id)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),

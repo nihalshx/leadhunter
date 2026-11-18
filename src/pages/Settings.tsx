@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { FolderOpen, KeyRound, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { AiPendingButton } from '@/components/AiPending'
 import type { AppInfo } from '@shared/api'
 import {
   PITCH_LANGUAGES,
@@ -212,7 +213,7 @@ function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
           />
           <Grid>
             <Field label="Model name" hint="Free-tier Gemini model. Leave as is unless told otherwise.">
-              <Input value={s.ai.model} onChange={(e) => update('ai', { model: e.target.value })} />
+              <Input list="gemini-models" value={s.ai.model} onChange={(e) => update('ai', { model: e.target.value })} />
             </Field>
             <div />
             <Field label="Max AI requests per minute" hint="Keep below Google's free limit.">
@@ -232,7 +233,7 @@ function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
               />
             </Field>
           </Grid>
-          <p className="text-xs text-muted-foreground">The “Test key” button arrives with the AI features in phase 6.</p>
+          <AiKeyTools hasKey={!!status?.geminiApiKey.set} onPickModel={(m) => update('ai', { model: m })} />
         </CardBody>
       </Card>
 
@@ -257,6 +258,64 @@ function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
         </CardBody>
       </Card>
     </>
+  )
+}
+
+function AiKeyTools({ hasKey, onPickModel }: { hasKey: boolean; onPickModel: (m: string) => void }) {
+  const [testing, setTesting] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; message: string; models: string[] } | null>(null)
+  const [usage, setUsage] = useState<{ used: number; limit: number; exhausted: boolean } | null>(null)
+  useEffect(() => {
+    api.ai.usage().then(setUsage)
+  }, [result])
+
+  async function test() {
+    setTesting(true)
+    try {
+      setResult(await api.ai.testKey())
+    } catch {
+      setResult({ ok: false, message: 'The test failed. Check your internet connection.', models: [] })
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" size="sm" onClick={test} disabled={!hasKey || testing}>
+          {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />} Test key
+        </Button>
+        {usage && (
+          <span className="text-xs text-muted-foreground">
+            Today: {usage.used} of {usage.limit} AI requests used{usage.exhausted ? " — Google says today's free quota is used up" : ''}. Resets at midnight US Pacific time
+            (≈ 12:30–1:30 pm India).
+          </span>
+        )}
+      </div>
+      {!hasKey && <p className="text-xs text-muted-foreground">Save a key first. Without a key, the app uses its built-in templates.</p>}
+      {result && (
+        <div className={cn('rounded-md p-2 text-sm', result.ok ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger')}>{result.message}</div>
+      )}
+      {result && result.models.length > 0 && (
+        <div className="text-xs">
+          <span className="text-muted-foreground">Models your key can use (click to choose, then Save changes): </span>
+          <span className="flex flex-wrap gap-1 pt-1">
+            {result.models.map((m) => (
+              <button key={m} type="button" onClick={() => onPickModel(m)} className="cursor-pointer rounded border px-1.5 py-0.5 hover:bg-muted">
+                {m}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
+      <datalist id="gemini-models">
+        {(result?.models ?? []).map((m) => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
+      <AiPendingButton />
+    </div>
   )
 }
 

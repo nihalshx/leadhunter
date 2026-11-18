@@ -5,6 +5,10 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultFileName, loadLeads, writeExport } from './export/excel'
 import type { ExportOptions } from '@shared/export'
+import { hasKey, testKey } from './ai/gemini'
+import { usageToday } from './ai/limiter'
+import { aiRunState, startPendingRun, stopPendingRun } from './ai/pending'
+import { aiReviewLead, pendingAiLeads } from './ai/review'
 import { getDbPath, getSummary } from './db'
 import { getLogDir, log } from './logger'
 import {
@@ -113,6 +117,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('crm:queue', () => callQueue())
   handle('dashboard:get', () => dashboard())
+
+  handle('ai:testKey', () => testKey())
+  handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), pending: pendingAiLeads().length }))
+  handle('ai:runPending', () => startPendingRun())
+  handle('ai:stopPending', () => stopPendingRun())
+  handle('ai:state', () => aiRunState())
+  handle('ai:reviewLead', async (id: number) => {
+    const outcome = await aiReviewLead(Number(id), { forcePitch: true })
+    return { lead: getLeadDetail(Number(id)), outcome }
+  })
 
   // Remember the last folder used for exports (Documents by default).
   let exportDir = app.getPath('documents')

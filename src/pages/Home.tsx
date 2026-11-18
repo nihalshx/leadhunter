@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
 import { ScoreBadge } from '@/components/Crm'
 import { StatusBadge } from '@/pages/Jobs'
+import { AiPendingButton } from '@/components/AiPending'
 
 const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
   { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
@@ -62,6 +63,9 @@ export function HomePage() {
             </Card>
           </Link>
         ))}
+      </div>
+      <div className="mt-3">
+        <AiPendingButton />
       </div>
       {data && data.callsToday > 0 && (
         <p className="mt-3 text-sm text-muted-foreground">You've logged {data.callsToday} call{data.callsToday > 1 ? 's' : ''} today. Keep going! 💪</p>

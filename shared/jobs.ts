@@ -77,6 +77,10 @@ export interface JobCounts {
   detailsTotal: number
   websites: number
   websitesTotal: number
+  ai: number
+  aiTotal: number
+  /** Leads left for AI because the quota ran out / no key / error. */
+  aiPending: number
   tilesDone: number
   tilesTotal: number
 }
@@ -90,6 +94,9 @@ export const EMPTY_COUNTS: JobCounts = {
   detailsTotal: 0,
   websites: 0,
   websitesTotal: 0,
+  ai: 0,
+  aiTotal: 0,
+  aiPending: 0,
   tilesDone: 0,
   tilesTotal: 0
 }

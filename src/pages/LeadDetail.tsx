@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
+  Sparkles,
   Check,
   Clock,
   Copy,
@@ -224,7 +225,7 @@ export function LeadDetailPage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          <OpportunityPanel lead={lead} />
+          <OpportunityPanel lead={lead} onChange={setLead} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
         </div>
       </div>
@@ -295,6 +296,22 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
           </div>
         )}
 
+        {lead.websiteAi && (
+          <div className="rounded-lg border bg-accent/40 p-4">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="text-sm font-semibold">AI design review: {lead.websiteAi.score}/10</span>
+            </div>
+            <p className="mt-1 text-sm">{lead.websiteAi.summary}</p>
+            {lead.websiteAi.issues.length > 0 && (
+              <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+                {lead.websiteAi.issues.map((i) => (
+                  <li key={i}>{i}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           <div>
             <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Basics</h4>
@@ -382,10 +399,34 @@ function BrokenLinks({ audit }: { audit: WebsiteAudit }) {
   )
 }
 
-function OpportunityPanel({ lead }: { lead: LeadDetail }) {
+function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDetail | null) => void }) {
   const toast = useToast()
   const ins = lead.insights
+  const [aiBusy, setAiBusy] = useState(false)
+  const [hasKey, setHasKey] = useState(false)
+  useEffect(() => {
+    api.ai.usage().then((u) => setHasKey(u.hasKey))
+  }, [])
   if (!ins) return null
+  const writeWithAi = async () => {
+    setAiBusy(true)
+    try {
+      const res = await api.ai.reviewLead(lead.id)
+      onChange(res.lead)
+      const msg: Record<string, string> = {
+        done: 'AI review and pitch done',
+        partial: 'Partly done — see the activity log',
+        pending: 'AI could not finish; marked as pending',
+        quota: "Today's free AI limit is used up — try again tomorrow",
+        badkey: 'Gemini rejected the API key — check Settings'
+      }
+      toast(msg[res.outcome] ?? 'Done', res.outcome === 'done' ? 'success' : 'error')
+    } catch {
+      toast('AI request failed', 'error')
+    } finally {
+      setAiBusy(false)
+    }
+  }
   const copy = (text: string) => {
     void navigator.clipboard.writeText(text)
     toast('Copied')
@@ -394,7 +435,23 @@ function OpportunityPanel({ lead }: { lead: LeadDetail }) {
     <Card>
       <CardHeader
         title={`Opportunity score ${ins.score}/100`}
-        description={ins.generatedBy === 'ai' ? 'Pitch written by AI' : 'Pitch written from templates (AI version comes in phase 6)'}
+        description={
+          ins.generatedBy === 'ai'
+            ? 'Pitch written by AI'
+            : lead.aiPending
+              ? 'Template pitch — AI pending (run it when the quota allows)'
+              : hasKey
+                ? 'Template pitch'
+                : 'Template pitch (add a free Gemini key in Settings for AI pitches)'
+        }
+        action={
+          hasKey ? (
+            <Button size="sm" variant="outline" onClick={writeWithAi} disabled={aiBusy}>
+              {aiBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+              {aiBusy ? 'AI is working…' : ins.generatedBy === 'ai' ? 'Rewrite with AI' : 'Write with AI'}
+            </Button>
+          ) : undefined
+        }
       />
       <CardBody className="space-y-5">
         <div>

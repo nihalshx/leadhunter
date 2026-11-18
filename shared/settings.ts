@@ -115,7 +115,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ai: {
     provider: 'gemini',
     // Alias that always points at Google's current Flash-Lite model, which has the
-    // most generous free-tier quota. Editable in Settings; verified again in Phase 6.
+    // most generous free-tier quota. Editable in Settings; "Test key" lists the models a key can use.
     model: 'gemini-flash-lite-latest',
     requestsPerMinute: 8,
     requestsPerDay: 200,

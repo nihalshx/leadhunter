@@ -32,6 +32,9 @@ import { getDb } from '../db'
 import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts } from '../db/audits'
 import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
 import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
+import { aiReviewLead, markAiPending } from '../ai/review'
+import { hasKey } from '../ai/gemini'
+import { isExhausted } from '../ai/limiter'
 import { log } from '../logger'
 
 class PauseSignal extends Error {}
@@ -163,7 +166,8 @@ async function run(id: number): Promise<void> {
     await stageMapsSearch(job)
     await stagePlaceDetails(job)
     await stageWebsiteAudit(job)
-    // Instagram (phase 7) and AI review (phase 6) stages will go here.
+    // Instagram (phase 7) will go here.
+    await stageAiReview(job)
     stageScoring(job)
     // Website, Instagram, AI and scoring stages arrive in later phases.
     updateSearch(id, { stage: 'done', status: 'done' })
@@ -429,7 +433,8 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
   refresh()
   if (!pending.length) return
   const withSite = pending.filter((p) => p.websiteUrl).length
-  jobLog(job.id, `Checking ${withSite} websites (${pending.length - withSite} businesses have no website)…`)
+  const noSite = pending.length - withSite
+  jobLog(job.id, `Checking ${withSite} website${withSite === 1 ? '' : 's'}${noSite ? ` (${noSite} ${noSite === 1 ? 'business has' : 'businesses have'} no website)` : ''}…`)
   let offlineInARow = 0
   for (const item of pending) {
     checkpoint(job)
@@ -465,4 +470,73 @@ function stageScoring(job: Running): void {
     markScoringDone(job.id, id)
   }
   if (ids.length) jobLog(job.id, `Scored ${ids.length} businesses as sales opportunities`)
+}
+
+// ---------------- Stage: AI review ----------------
+
+async function stageAiReview(job: Running): Promise<void> {
+  const rec = getSearchRecord(job.id)!
+  if (rec.input.stages?.ai === false) return
+  const db = getDb()
+  const pending = db.prepare('SELECT business_id FROM search_results WHERE search_id = ? AND ai_done = 0 ORDER BY business_id').pluck().all(job.id) as number[]
+  const markDone = (id: number) => db.prepare('UPDATE search_results SET ai_done = 1 WHERE search_id = ? AND business_id = ?').run(job.id, id)
+  const c = counts(job)
+  const total = db.prepare('SELECT COUNT(*) FROM search_results WHERE search_id = ?').pluck().get(job.id) as number
+  if (!pending.length) return
+
+  // No key, or quota already used up today: rules only, everything marked "AI pending".
+  const reason = !(await hasKey()) ? null : isExhausted() ? 'quota' : 'ok'
+  if (reason !== 'ok') {
+    for (const id of pending) {
+      scoreBusiness(id)
+      if (reason === 'quota') markAiPending(id)
+      markDone(id)
+    }
+    if (reason === 'quota') {
+      c.aiPending += pending.length
+      saveCounts(job, c)
+      jobLog(job.id, "Today's free AI limit is used up, so template pitches are used. Press “Run pending AI reviews” tomorrow.", 'warn')
+    }
+    return
+  }
+
+  setStage(job, 'ai_review')
+  c.aiTotal = total
+  c.ai = total - pending.length
+  saveCounts(job, c)
+  jobLog(job.id, `AI is reviewing websites and writing pitches for ${pending.length} leads…`)
+  let stopAi: 'quota' | 'badkey' | null = null
+  for (const id of pending) {
+    checkpoint(job)
+    scoreBusiness(id)
+    if (stopAi) {
+      markAiPending(id)
+      c.aiPending++
+    } else {
+      let outcome
+      try {
+        outcome = await aiReviewLead(id, { shouldStop: () => job.pause || job.cancel, log: (m) => jobLog(job.id, m) })
+      } catch (err) {
+        // Paused / cancelled while waiting for the AI rate limit.
+        checkpoint(job)
+        throw err
+      }
+      if (outcome === 'quota' || outcome === 'badkey') {
+        stopAi = outcome
+        c.aiPending++
+        jobLog(
+          job.id,
+          outcome === 'quota'
+            ? "Today's free AI limit is reached — the remaining leads use template pitches. Press “Run pending AI reviews” tomorrow."
+            : 'Gemini rejected the API key — the remaining leads use template pitches. Check the key in Settings → API keys.',
+          'warn'
+        )
+      } else if (outcome === 'partial' || outcome === 'pending') {
+        c.aiPending++
+      }
+    }
+    markDone(id)
+    c.ai++
+    saveCounts(job, c)
+  }
 }
