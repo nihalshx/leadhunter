@@ -85,6 +85,10 @@ function jobLog(id: number, message: string, level: JobLogLine['level'] = 'info'
 
 // ---------------- Public API ----------------
 
+export function isJobRunning(): boolean {
+  return running != null
+}
+
 export function initJobs(): void {
   for (const id of markInterruptedJobs()) jobLog(id, 'The app was closed while this search was running. Press Resume to continue.', 'warn')
 }

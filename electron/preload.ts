@@ -4,7 +4,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { LeadHunterApi } from '@shared/api'
 
-const invoke = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
+// Errors reach the screens as plain sentences (without Electron's "Error invoking remote method…").
+const invoke = (channel: string, ...args: unknown[]) =>
+  ipcRenderer.invoke(channel, ...args).catch((err: unknown) => {
+    const raw = err instanceof Error ? err.message : String(err)
+    throw new Error(raw.replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, ''))
+  })
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
   const listener = (_event: Electron.IpcRendererEvent, payload: T) => cb(payload)
@@ -47,7 +52,15 @@ const api: LeadHunterApi = {
   leads: {
     list: () => invoke('leads:list'),
     get: (id) => invoke('leads:get', id),
-    auditWebsite: (id) => invoke('leads:auditWebsite', id)
+    auditWebsite: (id) => invoke('leads:auditWebsite', id),
+    remove: (ids) => invoke('leads:remove', ids),
+    setStatus: (ids, status) => invoke('leads:setStatus', ids, status)
+  },
+  data: {
+    sizes: () => invoke('data:sizes'),
+    backup: () => invoke('data:backup'),
+    restore: () => invoke('data:restore'),
+    clearMedia: () => invoke('data:clearMedia')
   },
   crm: {
     update: (id, patch) => invoke('crm:update', id, patch),

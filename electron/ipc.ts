@@ -36,9 +36,12 @@ import { SECRET_KEYS, type SecretKey } from '@shared/settings'
 import type { AppInfo, FolderKind } from '@shared/api'
 import { geocode } from './scrapers/geocode'
 import { isWindowVisible, refreshSessions, showWindow } from './scrapers/browser'
-import { cancelJob, createJob, pauseJob, resumeJob } from './jobs/runner'
+import { cancelJob, createJob, isJobRunning, pauseJob, resumeJob } from './jobs/runner'
 import { listJobLogs, listJobViews } from './db/searches'
-import { listLeads } from './db/leads'
+import { deleteLeads, listLeads, setStatusForLeads } from './db/leads'
+import { backupDatabase, clearMediaCache, dataSizes, restoreDatabase } from './data'
+import { removeBusinessMedia } from './media'
+import { CRM_STATUSES } from '@shared/leads'
 import { getLeadDetail, saveWebsiteAudit } from './db/audits'
 import { auditWebsite, noWebsiteAudit } from './scrapers/website'
 import { callQueue, dashboard, deleteCallLog, logCall, rescoreAll, scoreBusiness, updateCrm } from './db/crm'
@@ -49,6 +52,11 @@ function handle(channel: string, fn: (...args: any[]) => unknown): void {
       return await fn(...args)
     } catch (err) {
       log.error(`IPC ${channel} failed`, err)
+      // Database / file-system errors are technical; show a plain sentence instead.
+      const code = (err as { code?: unknown })?.code
+      if ((err as Error)?.name === 'SqliteError' || (typeof code === 'string' && /^(SQLITE_|E[A-Z]+$)/.test(code) && code !== 'EBUSY' && code !== 'EPERM')) {
+        throw new Error('Something went wrong. Details are in the log file (Settings → Data → Open logs folder).')
+      }
       throw err
     }
   })
@@ -106,6 +114,22 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('leads:list', () => listLeads())
   handle('leads:get', (id: number) => getLeadDetail(Number(id)))
+  handle('leads:remove', (ids: number[]) => {
+    const list = (Array.isArray(ids) ? ids : []).map(Number).filter(Number.isFinite)
+    const n = deleteLeads(list)
+    for (const id of list) removeBusinessMedia(id)
+    log.info(`Deleted ${n} leads`)
+    return n
+  })
+  handle('leads:setStatus', (ids: number[], status: string) => {
+    if (!(CRM_STATUSES as readonly string[]).includes(status)) throw new Error(`Unknown status: ${status}`)
+    setStatusForLeads((Array.isArray(ids) ? ids : []).map(Number), status)
+  })
+
+  handle('data:sizes', () => dataSizes())
+  handle('data:backup', () => backupDatabase())
+  handle('data:restore', () => restoreDatabase(isJobRunning()))
+  handle('data:clearMedia', () => clearMediaCache())
   handle('leads:auditWebsite', async (id: number) => {
     const lead = getLeadDetail(Number(id))
     if (!lead) return null

@@ -4,7 +4,7 @@ A desktop app (Windows + Mac) that finds local businesses on Google Maps, checks
 website and Instagram, scores them as sales opportunities, and helps you manage your calls.
 Everything runs on your own laptop. Running cost: **₹0**.
 
-> **Status:** Phases 1–7 of 9 are done (skeleton, Google Maps search, website audit, scoring + calling, Excel export, Gemini AI, Instagram). See `CLAUDE.md` for the full plan.
+> **Status:** Phases 1–8 of 9 are done. Next: installers (phase 9). See `CLAUDE.md` for the full plan.
 
 ---
 
@@ -87,6 +87,16 @@ re-checks the website at any time (also works for leads found before the website
 Optional: Settings → API keys → turn on **PageSpeed Insights** for Google's speed score (slower).
 
 ---
+
+## Finding the right leads (Leads screen)
+
+- **Filters:** search text, which search, business type, city, status, score range, and ticks for
+  *No website*, *Website not working*, *Not running ads*, *Poor / no Instagram*, *Has email*,
+  *Mobile only*, *Callable only*.
+- **Saved views:** set filters, click **Save view**, give it a name (e.g. “Hot – no website”).
+  Click the name later to bring the same filters back.
+- **Select rows** (tick boxes, or the top box for all) to **set the status**, **export** just those,
+  or **delete** them for good.
 
 ## Opportunity score and pitch
 
@@ -189,6 +199,12 @@ Everything (leads, notes, settings) is in one database file on your computer:
 - **Mac:** `~/Library/Application Support/Lead Hunter/lead-hunter.db`
 
 Settings → **Data** has buttons to open this folder and the logs folder.
+
+**Backups:** Settings → Data → **Back up now…** saves a copy of all your data as one `.db` file.
+Do it every week and keep the file somewhere safe (Google Drive, a pen drive). **Restore from a
+backup…** puts a backup back (the app restarts; your current data is kept as a safety copy in the
+data folder). On a new computer, enter your API keys and Instagram login again after restoring.
+**Clear screenshots & images** frees disk space; leads and results stay.
 API keys are encrypted using Windows/Mac built-in protection, never saved as plain text.
 
 ## Troubleshooting

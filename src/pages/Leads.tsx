@@ -4,13 +4,15 @@ import {
   createColumnHelper,
   flexRender,
   getCoreRowModel,
-  getFilteredRowModel,
   getSortedRowModel,
   useReactTable,
+  type RowSelectionState,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Download, Globe, MapPin, MessageCircle, Phone, Search, Star, Users } from 'lucide-react'
-import type { LeadRow } from '@shared/leads'
+import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
+import { CRM_STATUSES, EMPTY_FILTERS, type LeadFilters, type LeadRow, type SavedView } from '@shared/leads'
+import type { AppSettings } from '@shared/settings'
+import { useToast } from '@/components/Toast'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -144,50 +146,174 @@ const columns = [
   })
 ]
 
+function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
+  const text = f.text.trim().toLowerCase()
+  return leads.filter((l) => {
+    if (f.searchId != null && !l.searchIds.includes(f.searchId)) return false
+    if (f.niche && !l.niches.split(',').includes(f.niche)) return false
+    if (f.city && (l.city ?? '') !== f.city) return false
+    if (f.status && l.status !== f.status) return false
+    if (f.scoreMin != null && (l.score ?? 0) < f.scoreMin) return false
+    if (f.scoreMax != null && (l.score ?? 0) > f.scoreMax) return false
+    if (f.noWebsite && l.websiteUrl) return false
+    if (f.websiteNotWorking && l.websiteStatus !== 'down') return false
+    if (f.notRunningAds && l.runningAds !== false) return false
+    if (f.poorInstagram && !(l.instagramStatus === 'none' || l.instagramStatus === 'inactive' || (l.posterScore != null && l.posterScore <= 6))) return false
+    if (f.hasEmail && !l.emailCount) return false
+    if (f.mobileOnly && l.phoneType !== 'mobile') return false
+    if (f.callableOnly && !l.callable) return false
+    if (text) {
+      const hay = `${l.name} ${l.category ?? ''} ${l.area ?? ''} ${l.city ?? ''} ${l.phoneDisplay ?? ''} ${l.phoneE164 ?? ''} ${l.address ?? ''}`.toLowerCase()
+      if (!hay.includes(text)) return false
+    }
+    return true
+  })
+}
+
+function describeFilters(f: LeadFilters, jobs: JobView[]): string {
+  const job = jobs.find((j) => j.id === f.searchId)
+  return [
+    job ? `${job.niche} ${job.locationText}` : 'Leads',
+    f.niche,
+    f.city,
+    f.status,
+    f.noWebsite && 'no website',
+    f.websiteNotWorking && 'website down',
+    f.notRunningAds && 'no ads',
+    f.poorInstagram && 'poor Instagram',
+    f.hasEmail && 'with email',
+    f.mobileOnly && 'mobile',
+    f.scoreMin != null && `score ${f.scoreMin}+`,
+    f.text && `matching ${f.text}`
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+const CHECKS: [keyof LeadFilters, string][] = [
+  ['noWebsite', 'No website'],
+  ['websiteNotWorking', 'Website not working'],
+  ['notRunningAds', 'Not running ads'],
+  ['poorInstagram', 'Poor / no Instagram'],
+  ['hasEmail', 'Has email'],
+  ['mobileOnly', 'Mobile only'],
+  ['callableOnly', 'Callable only']
+]
+
 export function LeadsPage() {
+  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const [leads, setLeads] = useState<LeadRow[] | null>(null)
   const [jobs, setJobs] = useState<JobView[]>([])
-  const [text, setText] = useState('')
-  const [onlyNoWebsite, setOnlyNoWebsite] = useState(false)
-  const [mobileOnly, setMobileOnly] = useState(false)
+  const [filters, setFilters] = useState<LeadFilters>(() => ({
+    ...EMPTY_FILTERS,
+    searchId: params.get('search') ? Number(params.get('search')) : null
+  }))
+  const [views, setViews] = useState<SavedView[]>([])
+  const [savingView, setSavingView] = useState(false)
+  const [viewName, setViewName] = useState('')
   const [sorting, setSorting] = useState<SortingState>([{ id: 'score', desc: true }])
-  const searchId = params.get('search') ? Number(params.get('search')) : null
+  const [selection, setSelection] = useState<RowSelectionState>({})
   const exporter = useExportRunner()
 
+  const reload = () => api.leads.list().then(setLeads)
   useEffect(() => {
-    api.leads.list().then(setLeads)
+    void reload()
     api.jobs.list().then(setJobs)
+    api.settings.get().then((s) => setViews(s.savedViews as unknown as SavedView[]))
     // Refresh while a search is running.
-    const off = api.jobs.onUpdate(() => api.leads.list().then(setLeads))
+    const off = api.jobs.onUpdate(() => void reload())
     return off
   }, [])
 
-  const data = useMemo(() => {
-    if (!leads) return []
-    return leads.filter(
-      (l) =>
-        (searchId == null || l.searchIds.includes(searchId)) &&
-        (!onlyNoWebsite || !l.websiteUrl) &&
-        (!mobileOnly || l.phoneType === 'mobile')
-    )
-  }, [leads, searchId, onlyNoWebsite, mobileOnly])
+  // Keep ?search= in the address in step with the filter (links from Jobs / Home use it).
+  useEffect(() => {
+    const id = params.get('search') ? Number(params.get('search')) : null
+    setFilters((f) => (f.searchId === id ? f : { ...f, searchId: id }))
+  }, [params])
+
+  const set = <K extends keyof LeadFilters>(key: K, value: LeadFilters[K]) => {
+    setFilters((f) => ({ ...f, [key]: value }))
+    if (key === 'searchId') setParams(value ? { search: String(value) } : {})
+  }
+  const numOrNull = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+
+  const data = useMemo(() => (leads ? applyFilters(leads, filters) : []), [leads, filters])
+  const niches = useMemo(() => [...new Set((leads ?? []).flatMap((l) => l.niches.split(',')).filter(Boolean))].sort(), [leads])
+  const cities = useMemo(() => [...new Set((leads ?? []).map((l) => l.city).filter((c): c is string => !!c))].sort(), [leads])
+  const activeCount = useMemo(
+    () => (Object.keys(EMPTY_FILTERS) as (keyof LeadFilters)[]).filter((k) => filters[k] !== EMPTY_FILTERS[k]).length,
+    [filters]
+  )
+
+  const allColumns = useMemo(
+    () => [
+      col.display({
+        id: 'select',
+        header: ({ table }) => (
+          <input
+            type="checkbox"
+            aria-label="Select all"
+            checked={table.getIsAllRowsSelected()}
+            ref={(el) => {
+              if (el) el.indeterminate = table.getIsSomeRowsSelected()
+            }}
+            onChange={table.getToggleAllRowsSelectedHandler()}
+          />
+        ),
+        cell: ({ row }) => <input type="checkbox" aria-label="Select" checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} />
+      }),
+      ...columns
+    ],
+    []
+  )
 
   const table = useReactTable({
     data,
-    columns,
-    state: { sorting, globalFilter: text },
+    columns: allColumns,
+    state: { sorting, rowSelection: selection },
+    getRowId: (r) => String(r.id),
     onSortingChange: setSorting,
-    onGlobalFilterChange: setText,
-    globalFilterFn: (row, _id, value: string) => {
-      const r = row.original
-      const hay = `${r.name} ${r.category ?? ''} ${r.area ?? ''} ${r.city ?? ''} ${r.phoneDisplay ?? ''} ${r.phoneE164 ?? ''} ${r.address ?? ''}`.toLowerCase()
-      return hay.includes(value.toLowerCase())
-    },
+    onRowSelectionChange: setSelection,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel()
+    getSortedRowModel: getSortedRowModel()
   })
+
+  // Drop selections that are no longer visible.
+  const visibleIds = useMemo(() => new Set(data.map((d) => String(d.id))), [data])
+  const selectedIds = Object.keys(selection).filter((id) => selection[id] && visibleIds.has(id)).map(Number)
+
+  async function saveViews(next: SavedView[]) {
+    setViews(next)
+    await api.settings.save({ savedViews: next as unknown as AppSettings['savedViews'] })
+  }
+  async function saveCurrentView() {
+    const name = viewName.trim()
+    if (!name) return
+    await saveViews([...views.filter((v) => v.name !== name), { name, filters }])
+    setSavingView(false)
+    setViewName('')
+    toast(`View “${name}” saved`)
+  }
+  function applyView(v: SavedView) {
+    const f = { ...EMPTY_FILTERS, ...v.filters }
+    setFilters(f)
+    setParams(f.searchId ? { search: String(f.searchId) } : {})
+  }
+
+  async function bulkStatus(status: string) {
+    if (!status) return
+    await api.leads.setStatus(selectedIds, status)
+    toast(`${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} set to “${status}”`)
+    await reload()
+  }
+  async function bulkDelete() {
+    if (!window.confirm(`Delete ${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} for good? Their notes, call logs and screenshots are deleted too. This can't be undone.`)) return
+    const n = await api.leads.remove(selectedIds)
+    setSelection({})
+    toast(`Deleted ${n} lead${n === 1 ? '' : 's'}`)
+    await reload()
+  }
 
   if (leads && leads.length === 0) {
     return (
@@ -201,8 +327,8 @@ export function LeadsPage() {
   }
 
   const rows = table.getRowModel().rows
-  const job = jobs.find((j) => j.id === searchId)
-  const exportLabel = [job ? `${job.niche} ${job.locationText}` : 'Leads', onlyNoWebsite && 'no website', mobileOnly && 'mobile', text && `matching ${text}`].filter(Boolean).join(' ')
+  const exportIds = (ids: number[], label: string) =>
+    exporter.run({ scope: { kind: 'ids', ids, label }, format: 'xlsx', onlyCallable: false, skipClosed: false, minScore: 0 })
 
   return (
     <>
@@ -210,19 +336,7 @@ export function LeadsPage() {
         title="Leads"
         description={`${rows.length} of ${leads?.length ?? 0} businesses`}
         actions={
-          <Button
-            variant="outline"
-            disabled={!rows.length || exporter.busy}
-            onClick={() =>
-              exporter.run({
-                scope: { kind: 'ids', ids: rows.map((r) => r.original.id), label: exportLabel },
-                format: 'xlsx',
-                onlyCallable: false,
-                skipClosed: false,
-                minScore: 0
-              })
-            }
-          >
+          <Button variant="outline" disabled={!rows.length || exporter.busy} onClick={() => exportIds(rows.map((r) => r.original.id), describeFilters(filters, jobs))}>
             <Download className="h-4 w-4" /> Export these {rows.length}
           </Button>
         }
@@ -232,33 +346,139 @@ export function LeadsPage() {
           <ExportDone result={exporter.last} />
         </div>
       )}
-      <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search name, area, phone…" value={text} onChange={(e) => setText(e.target.value)} />
+
+      <Card className="mb-4 space-y-3 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-56 flex-1">
+            <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
+            <Input className="pl-9" placeholder="Search name, area, phone…" value={filters.text} onChange={(e) => set('text', e.target.value)} />
+          </div>
+          <Select className="w-56" value={filters.searchId ?? ''} onChange={(e) => set('searchId', e.target.value ? Number(e.target.value) : null)}>
+            <option value="">All searches</option>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.niche} — {j.locationText}
+              </option>
+            ))}
+          </Select>
+          <Select className="w-48" value={filters.niche} onChange={(e) => set('niche', e.target.value)}>
+            <option value="">Any business type</option>
+            {niches.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </Select>
+          <Select className="w-36" value={filters.city} onChange={(e) => set('city', e.target.value)}>
+            <option value="">Any city</option>
+            {cities.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <Select className="w-36" value={filters.status} onChange={(e) => set('status', e.target.value)}>
+            <option value="">Any status</option>
+            {CRM_STATUSES.map((st) => (
+              <option key={st}>{st}</option>
+            ))}
+          </Select>
+          <div className="flex items-center gap-1 text-sm">
+            <span className="text-muted-foreground">Score</span>
+            <Input className="w-16" placeholder="min" value={filters.scoreMin ?? ''} onChange={(e) => set('scoreMin', numOrNull(e.target.value))} />
+            <span className="text-muted-foreground">–</span>
+            <Input className="w-16" placeholder="max" value={filters.scoreMax ?? ''} onChange={(e) => set('scoreMax', numOrNull(e.target.value))} />
+          </div>
         </div>
-        <Select
-          className="w-64"
-          value={searchId ?? ''}
-          onChange={(e) => {
-            if (e.target.value) setParams({ search: e.target.value })
-            else setParams({})
-          }}
-        >
-          <option value="">All searches</option>
-          {jobs.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.niche} — {j.locationText}
-            </option>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {CHECKS.map(([key, label]) => (
+            <label key={key} className="flex items-center gap-1.5 text-sm">
+              <input type="checkbox" checked={!!filters[key]} onChange={(e) => set(key, e.target.checked as never)} /> {label}
+            </label>
           ))}
-        </Select>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlyNoWebsite} onChange={(e) => setOnlyNoWebsite(e.target.checked)} /> No website
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={mobileOnly} onChange={(e) => setMobileOnly(e.target.checked)} /> Mobile only
-        </label>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {activeCount > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => applyView({ name: '', filters: EMPTY_FILTERS })}>
+                <X className="h-3.5 w-3.5" /> Clear filters
+              </Button>
+            )}
+            {views.length > 0 && (
+              <Select
+                className="h-8 w-44"
+                value=""
+                onChange={(e) => {
+                  const v = views.find((x) => x.name === e.target.value)
+                  if (v) applyView(v)
+                }}
+              >
+                <option value="">Saved views…</option>
+                {views.map((v) => (
+                  <option key={v.name}>{v.name}</option>
+                ))}
+              </Select>
+            )}
+            {savingView ? (
+              <form
+                className="flex items-center gap-1"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void saveCurrentView()
+                }}
+              >
+                <Input autoFocus className="h-8 w-40" placeholder="View name" value={viewName} onChange={(e) => setViewName(e.target.value)} />
+                <Button size="sm" type="submit" disabled={!viewName.trim()}>
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setSavingView(false)}>
+                  Cancel
+                </Button>
+              </form>
+            ) : (
+              <Button size="sm" variant="outline" disabled={!activeCount} onClick={() => setSavingView(true)}>
+                <Bookmark className="h-3.5 w-3.5" /> Save view
+              </Button>
+            )}
+          </div>
+        </div>
+        {views.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-muted-foreground">Views:</span>
+            {views.map((v) => (
+              <span key={v.name} className="inline-flex items-center gap-1 rounded-full border bg-card pr-1 pl-2.5">
+                <button type="button" className="cursor-pointer py-0.5 hover:text-primary" onClick={() => applyView(v)}>
+                  {v.name}
+                </button>
+                <button
+                  type="button"
+                  title="Delete this view"
+                  className="cursor-pointer rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-danger"
+                  onClick={() => saveViews(views.filter((x) => x.name !== v.name))}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </Card>
+
+      {selectedIds.length > 0 && (
+        <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-accent px-4 py-2.5 text-sm shadow-sm">
+          <b>{selectedIds.length} selected</b>
+          <Select className="h-8 w-44" value="" onChange={(e) => bulkStatus(e.target.value)}>
+            <option value="">Set status…</option>
+            {CRM_STATUSES.map((st) => (
+              <option key={st}>{st}</option>
+            ))}
+          </Select>
+          <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
+            <Download className="h-3.5 w-3.5" /> Export selected
+          </Button>
+          <Button size="sm" variant="danger" onClick={bulkDelete}>
+            <Trash2 className="h-3.5 w-3.5" /> Delete
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelection({})}>
+            Clear selection
+          </Button>
+        </div>
+      )}
+
       <Card className="overflow-x-auto">
         <table className="w-full text-left">
           <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
@@ -282,7 +502,7 @@ export function LeadsPage() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-b last:border-0 hover:bg-muted/40">
+              <tr key={row.id} className={cn('border-b last:border-0 hover:bg-muted/40', row.getIsSelected() && 'bg-accent/50')}>
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-3 py-2.5 align-middle">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -292,8 +512,11 @@ export function LeadsPage() {
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-sm text-muted-foreground">
-                  No leads match these filters.
+                <td colSpan={allColumns.length} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                  No leads match these filters.{' '}
+                  <button type="button" className="cursor-pointer text-primary hover:underline" onClick={() => applyView({ name: '', filters: EMPTY_FILTERS })}>
+                    Clear filters
+                  </button>
                 </td>
               </tr>
             )}

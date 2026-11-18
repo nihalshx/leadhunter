@@ -73,6 +73,15 @@ export interface LeadHunterApi {
     get(id: number): Promise<LeadDetail | null>
     /** Check (or re-check) this lead's website now. */
     auditWebsite(id: number): Promise<LeadDetail | null>
+    /** Delete leads for good. Returns how many were deleted. */
+    remove(ids: number[]): Promise<number>
+    setStatus(ids: number[], status: string): Promise<void>
+  }
+  data: {
+    sizes(): Promise<{ databaseBytes: number; mediaBytes: number }>
+    backup(): Promise<string | null>
+    restore(): Promise<{ restored: boolean; message: string }>
+    clearMedia(): Promise<number>
   }
   crm: {
     update(id: number, patch: CrmUpdate): Promise<LeadDetail | null>

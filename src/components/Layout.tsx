@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './ErrorBoundary'
 import {
   FileSpreadsheet,
   Home,
@@ -45,6 +46,7 @@ function NavItem({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
 
 export function Layout() {
   const { isDark, toggle } = useTheme()
+  const location = useLocation()
   return (
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">
@@ -71,7 +73,9 @@ export function Layout() {
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-6 py-8">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>

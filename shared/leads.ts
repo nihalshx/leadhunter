@@ -39,6 +39,9 @@ export interface LeadRow {
   socialCount: number
   /** none = no link; link = found but not checked; active / inactive after a check. */
   instagramStatus: 'none' | 'link' | 'active' | 'inactive'
+  /** AI poster score (Instagram), if reviewed. */
+  posterScore: number | null
+  callable: boolean
   /** Searches (ids) this business was found in. */
   searchIds: number[]
   niches: string
@@ -84,4 +87,44 @@ export interface LeadDetail {
   calls: import('./insights').CallLog[]
   searches: { id: number; niche: string; locationText: string; alreadyInList: boolean }[]
   createdAt: string
+}
+
+/** Filters on the Leads screen (also saved as named views). */
+export interface LeadFilters {
+  text: string
+  searchId: number | null
+  niche: string
+  city: string
+  status: string
+  scoreMin: number | null
+  scoreMax: number | null
+  noWebsite: boolean
+  websiteNotWorking: boolean
+  notRunningAds: boolean
+  poorInstagram: boolean
+  hasEmail: boolean
+  mobileOnly: boolean
+  callableOnly: boolean
+}
+
+export const EMPTY_FILTERS: LeadFilters = {
+  text: '',
+  searchId: null,
+  niche: '',
+  city: '',
+  status: '',
+  scoreMin: null,
+  scoreMax: null,
+  noWebsite: false,
+  websiteNotWorking: false,
+  notRunningAds: false,
+  poorInstagram: false,
+  hasEmail: false,
+  mobileOnly: false,
+  callableOnly: false
+}
+
+export interface SavedView {
+  name: string
+  filters: LeadFilters
 }

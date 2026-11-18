@@ -29,6 +29,8 @@ export interface ScoringWeights {
 
 export interface AppSettings {
   theme: ThemeMode
+  /** Named filter sets on the Leads screen. */
+  savedViews: { name: string; filters: Record<string, unknown> }[]
   ai: {
     provider: 'gemini'
     model: string
@@ -112,6 +114,7 @@ export const PITCH_LANGUAGES = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
+  savedViews: [],
   ai: {
     provider: 'gemini',
     // Alias that always points at Google's current Flash-Lite model, which has the

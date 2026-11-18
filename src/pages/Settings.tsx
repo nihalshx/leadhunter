@@ -43,7 +43,7 @@ export function SettingsPage() {
   }, [])
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
-  const withoutTheme = (x: AppSettings | null) => (x ? { ...x, theme: undefined } : x)
+  const withoutTheme = (x: AppSettings | null) => (x ? { ...x, theme: undefined, savedViews: undefined } : x)
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -61,7 +61,8 @@ export function SettingsPage() {
     if (!draft) return
     setSaving(true)
     try {
-      const { theme: _theme, ...rest } = draft
+      // Theme and saved views are saved by their own screens.
+      const { theme: _theme, savedViews: _views, ...rest } = draft
       const result = await api.settings.save(rest)
       setSaved(result)
       setDraft(result)
@@ -589,49 +590,125 @@ function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; o
 
 // ---------------- Data ----------------
 
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
+  return `${(n / 1024 ** 3).toFixed(2)} GB`
+}
+
 function DataTab() {
   const toast = useToast()
   const [info, setInfo] = useState<AppInfo>()
-  useEffect(() => {
+  const [sizes, setSizes] = useState<{ databaseBytes: number; mediaBytes: number }>()
+  const [busy, setBusy] = useState<string | null>(null)
+  const refresh = () => {
     api.app.info().then(setInfo)
-  }, [])
+    api.data.sizes().then(setSizes)
+  }
+  useEffect(refresh, [])
 
-  const open = (kind: 'data' | 'logs') =>
-    api.app.openFolder(kind).catch(() => toast('Could not open the folder', 'error'))
+  const open = (kind: 'data' | 'logs') => api.app.openFolder(kind).catch(() => toast('Could not open the folder', 'error'))
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label)
+    try {
+      await fn()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Something went wrong', 'error')
+    } finally {
+      setBusy(null)
+      refresh()
+    }
+  }
 
   return (
-    <Card>
-      <CardHeader title="Your data" description="All leads, notes and settings are stored in one file on this computer." />
-      <CardBody className="space-y-4">
-        {info && (
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">App version</dt>
-            <dd>{info.version}</dd>
-            <dt className="text-muted-foreground">Database file</dt>
-            <dd className="break-all font-mono text-xs">{info.dbPath}</dd>
-            <dt className="text-muted-foreground">Key encryption</dt>
-            <dd>
-              {info.encryptionAvailable ? (
-                <Badge tone="success">
-                  <KeyRound className="h-3 w-3" /> Protected by your operating system
-                </Badge>
-              ) : (
-                <Badge tone="warning">Not available on this system</Badge>
-              )}
-            </dd>
-          </dl>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => open('data')}>
-            <FolderOpen className="h-4 w-4" /> Open data folder
+    <>
+      <Card>
+        <CardHeader title="Your data" description="All leads, notes and settings are stored in one file on this computer." />
+        <CardBody className="space-y-4">
+          {info && (
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">App version</dt>
+              <dd>{info.version}</dd>
+              <dt className="text-muted-foreground">Database file</dt>
+              <dd className="font-mono text-xs break-all">{info.dbPath}</dd>
+              <dt className="text-muted-foreground">Size</dt>
+              <dd>{sizes ? `${formatBytes(sizes.databaseBytes)} data · ${formatBytes(sizes.mediaBytes)} screenshots & images` : '…'}</dd>
+              <dt className="text-muted-foreground">Key encryption</dt>
+              <dd>
+                {info.encryptionAvailable ? (
+                  <Badge tone="success">
+                    <KeyRound className="h-3 w-3" /> Protected by your operating system
+                  </Badge>
+                ) : (
+                  <Badge tone="warning">Not available on this system</Badge>
+                )}
+              </dd>
+            </dl>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => open('data')}>
+              <FolderOpen className="h-4 w-4" /> Open data folder
+            </Button>
+            <Button variant="outline" onClick={() => open('logs')}>
+              <FolderOpen className="h-4 w-4" /> Open logs folder
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Backup & restore"
+          description="Make a backup every week or so, and keep it somewhere safe (Google Drive, a pen drive). Screenshots and Instagram images are not included — they come back when leads are checked again."
+        />
+        <CardBody className="flex flex-wrap gap-2">
+          <Button
+            onClick={() =>
+              run('backup', async () => {
+                const file = await api.data.backup()
+                if (file) toast('Backup saved')
+              })
+            }
+            disabled={!!busy}
+          >
+            {busy === 'backup' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Back up now…
           </Button>
-          <Button variant="outline" onClick={() => open('logs')}>
-            <FolderOpen className="h-4 w-4" /> Open logs folder
+          <Button
+            variant="outline"
+            onClick={() =>
+              run('restore', async () => {
+                const res = await api.data.restore()
+                if (res.message) toast(res.message, res.restored ? 'success' : 'error')
+              })
+            }
+            disabled={!!busy}
+          >
+            <RotateCcw className="h-4 w-4" /> Restore from a backup…
           </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">Backup, restore and “clear media cache” arrive in phase 8.</p>
-      </CardBody>
-    </Card>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Free up space" description="Deletes saved website screenshots and Instagram images. Your leads, notes and audit results stay." />
+        <CardBody>
+          <Button
+            variant="outline"
+            disabled={!!busy || !sizes?.mediaBytes}
+            onClick={() => {
+              if (!window.confirm('Delete all saved screenshots and Instagram images?')) return
+              void run('media', async () => {
+                const freed = await api.data.clearMedia()
+                toast(`Freed ${formatBytes(freed)}`)
+              })
+            }}
+          >
+            <Trash2 className="h-4 w-4" /> Clear screenshots & images{sizes ? ` (${formatBytes(sizes.mediaBytes)})` : ''}
+          </Button>
+        </CardBody>
+      </Card>
+    </>
   )
 }
 
