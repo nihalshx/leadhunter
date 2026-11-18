@@ -1,0 +1,120 @@
+// App entry point: starts logging and the database, then opens the main window.
+
+import path from 'node:path'
+import { app, BrowserWindow, Menu, nativeTheme, shell } from 'electron'
+import { initLogger, log } from './logger'
+import { closeDatabase, openDatabase } from './db'
+import { getSettings } from './settings'
+import { registerIpc } from './ipc'
+
+let mainWindow: BrowserWindow | null = null
+
+// Only one copy of the app at a time (two copies writing the same database is risky).
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.focus()
+  })
+  app.whenReady().then(start).catch((err) => {
+    log.error('Startup failed', err)
+    app.quit()
+  })
+}
+
+process.on('uncaughtException', (err) => log.error('Uncaught exception', err))
+process.on('unhandledRejection', (err) => log.error('Unhandled promise rejection', err))
+
+function applyTheme(): void {
+  nativeTheme.themeSource = getSettings().theme
+}
+
+async function start(): Promise<void> {
+  const userData = app.getPath('userData')
+  initLogger(path.join(userData, 'logs'))
+  log.info(`Lead Hunter ${app.getVersion()} starting on ${process.platform} (Electron ${process.versions.electron})`)
+
+  openDatabase(userData)
+  applyTheme()
+  registerIpc(applyTheme)
+  buildMenu()
+  createMainWindow()
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+  })
+}
+
+function createMainWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1320,
+    height: 840,
+    minWidth: 960,
+    minHeight: 620,
+    show: false,
+    title: 'Lead Hunter',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0b0f17' : '#f7f8fa',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+
+  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('closed', () => (mainWindow = null))
+
+  // Links to websites open in the owner's normal browser, never inside the app.
+  // tel: and WhatsApp links go to the system (phone app / WhatsApp).
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?:|tel:|mailto:)/i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url !== mainWindow?.webContents.getURL()) {
+      event.preventDefault()
+      if (/^(https?:|tel:|mailto:)/i.test(url)) void shell.openExternal(url)
+    }
+  })
+  mainWindow.webContents.on('render-process-gone', (_e, details) =>
+    log.error('Window crashed', details)
+  )
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+}
+
+function buildMenu(): void {
+  const isMac = process.platform === 'darwin'
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    { role: 'viewMenu' },
+    { role: 'windowMenu' },
+    {
+      role: 'help',
+      submenu: [
+        { label: 'Open logs folder', click: () => void shell.openPath(path.join(app.getPath('userData'), 'logs')) },
+        { label: 'Open data folder', click: () => void shell.openPath(app.getPath('userData')) }
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('will-quit', () => {
+  log.info('Lead Hunter closing')
+  closeDatabase()
+})

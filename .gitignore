@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules/
+out/
+dist/
+release/
+*.tsbuildinfo
+
+# Never commit secrets or the owner's data
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+media/
+logs/
+*.log
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Reference code is cloned outside the project, but just in case
+reference/

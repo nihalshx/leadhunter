@@ -1,0 +1,36 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter, Route, Routes } from 'react-router-dom'
+import './index.css'
+import { ThemeProvider } from '@/lib/theme'
+import { ToastProvider } from '@/components/Toast'
+import { Layout } from '@/components/Layout'
+import { HomePage } from '@/pages/Home'
+import { NewSearchPage } from '@/pages/NewSearch'
+import { JobsPage } from '@/pages/Jobs'
+import { LeadsPage } from '@/pages/Leads'
+import { CallTrackerPage } from '@/pages/CallTracker'
+import { ExportPage } from '@/pages/Export'
+import { SettingsPage } from '@/pages/Settings'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ThemeProvider>
+      <ToastProvider>
+        <HashRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="search" element={<NewSearchPage />} />
+              <Route path="jobs" element={<JobsPage />} />
+              <Route path="leads" element={<LeadsPage />} />
+              <Route path="calls" element={<CallTrackerPage />} />
+              <Route path="export" element={<ExportPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </ToastProvider>
+    </ThemeProvider>
+  </StrictMode>
+)

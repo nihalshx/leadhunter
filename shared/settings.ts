@@ -1,0 +1,181 @@
+// Settings shared by the main process (storage) and the UI (forms).
+// Defaults live here so a new setting added later automatically gets a value
+// for people who already have a saved settings file.
+
+export type ThemeMode = 'system' | 'light' | 'dark'
+
+export interface AgencyService {
+  name: string
+  startingPrice: string
+}
+
+export interface ScoringWeights {
+  noWebsite: number
+  notHttps: number
+  notMobileFriendly: number
+  slowSite: number
+  missingSeoBasics: number
+  brokenLinks: number
+  notRunningAds: number
+  noContactOrWhatsApp: number
+  poorWebsiteDesign: number
+  weakWebsiteDesign: number
+  noInstagram: number
+  instagramInactive: number
+  poorPosters: number
+  weakPosters: number
+  lowReputation: number
+}
+
+export interface AppSettings {
+  theme: ThemeMode
+  ai: {
+    provider: 'gemini'
+    model: string
+    requestsPerMinute: number
+    requestsPerDay: number
+    usePageSpeed: boolean
+  }
+  instagram: {
+    dailyCap: number
+    minDelaySec: number
+    maxDelaySec: number
+    lowFollowerThreshold: number
+  }
+  agency: {
+    agencyName: string
+    ownerName: string
+    services: AgencyService[]
+    pitchLanguage: string
+  }
+  scraping: {
+    minDelaySec: number
+    maxDelaySec: number
+    defaultRegion: string
+    proxy: string
+    userAgent: string
+    concurrency: number
+  }
+  scoring: ScoringWeights
+}
+
+export const DEFAULT_SCORING: ScoringWeights = {
+  noWebsite: 35,
+  notHttps: 8,
+  notMobileFriendly: 10,
+  slowSite: 6,
+  missingSeoBasics: 5,
+  brokenLinks: 4,
+  notRunningAds: 10,
+  noContactOrWhatsApp: 5,
+  poorWebsiteDesign: 12,
+  weakWebsiteDesign: 6,
+  noInstagram: 12,
+  instagramInactive: 10,
+  poorPosters: 12,
+  weakPosters: 6,
+  lowReputation: 5
+}
+
+export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
+  noWebsite: 'No website',
+  notHttps: 'Website not HTTPS',
+  notMobileFriendly: 'Not mobile-friendly',
+  slowSite: 'Slow website (over 3 s)',
+  missingSeoBasics: 'Missing title / meta description',
+  brokenLinks: 'Broken links found',
+  notRunningAds: 'Not running ads (no Meta Pixel / Google Ads)',
+  noContactOrWhatsApp: 'No contact form / WhatsApp button',
+  poorWebsiteDesign: 'AI website design score 4 or below',
+  weakWebsiteDesign: 'AI website design score 5–6',
+  noInstagram: 'No Instagram',
+  instagramInactive: 'Instagram inactive 90+ days',
+  poorPosters: 'AI poster score 4 or below',
+  weakPosters: 'AI poster score 5–6',
+  lowReputation: 'Rating under 4.0 or under 20 reviews'
+}
+
+export const PITCH_LANGUAGES = [
+  'English',
+  'Hindi',
+  'Malayalam',
+  'Tamil',
+  'Telugu',
+  'Kannada',
+  'Marathi',
+  'Bengali',
+  'Gujarati',
+  'Punjabi',
+  'Urdu',
+  'Arabic'
+]
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: 'system',
+  ai: {
+    provider: 'gemini',
+    // Alias that always points at Google's current Flash-Lite model, which has the
+    // most generous free-tier quota. Editable in Settings; verified again in Phase 6.
+    model: 'gemini-flash-lite-latest',
+    requestsPerMinute: 8,
+    requestsPerDay: 200,
+    usePageSpeed: false
+  },
+  instagram: {
+    dailyCap: 120,
+    minDelaySec: 10,
+    maxDelaySec: 25,
+    lowFollowerThreshold: 500
+  },
+  agency: {
+    agencyName: '',
+    ownerName: '',
+    services: [
+      { name: 'Website design', startingPrice: '' },
+      { name: 'SEO', startingPrice: '' },
+      { name: 'Social media management / poster design', startingPrice: '' },
+      { name: 'Meta / Google Ads', startingPrice: '' },
+      { name: 'WhatsApp / automation', startingPrice: '' }
+    ],
+    pitchLanguage: 'English'
+  },
+  scraping: {
+    minDelaySec: 2,
+    maxDelaySec: 5,
+    defaultRegion: 'IN',
+    proxy: '',
+    userAgent: '',
+    concurrency: 1
+  },
+  scoring: { ...DEFAULT_SCORING }
+}
+
+/** Secrets are stored encrypted and never sent back to the UI in full. */
+export const SECRET_KEYS = ['geminiApiKey', 'pageSpeedApiKey'] as const
+export type SecretKey = (typeof SECRET_KEYS)[number]
+
+export interface SecretStatus {
+  set: boolean
+  /** Last 4 characters, so the owner can recognise which key is saved. */
+  hint: string
+}
+
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? DeepPartial<T[K]> : T[K]
+}
+
+/** Merge saved values over defaults (arrays are replaced, objects merged). */
+export function mergeSettings<T>(base: T, patch: unknown): T {
+  if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return base
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) }
+  for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
+    if (!(key in out) || value === undefined) continue
+    const current = out[key]
+    if (current && typeof current === 'object' && !Array.isArray(current)) {
+      out[key] = mergeSettings(current, value)
+    } else if (typeof value === typeof current || current === null) {
+      out[key] = value
+    }
+  }
+  return out as T
+}

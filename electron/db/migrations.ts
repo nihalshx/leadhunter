@@ -1,0 +1,152 @@
+// Database schema, applied step by step. Each entry upgrades the database by one
+// version (tracked in SQLite's `PRAGMA user_version`). Never edit an old entry
+// once released: add a new one instead, so existing databases upgrade safely.
+
+export const MIGRATIONS: string[] = [
+  /* v1: initial schema */ `
+  CREATE TABLE searches (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    niche         TEXT NOT NULL,
+    location_text TEXT NOT NULL,
+    resolved_name TEXT,
+    lat           REAL,
+    lng           REAL,
+    bbox_json     TEXT,
+    max_results   INTEGER NOT NULL DEFAULT 20,
+    options_json  TEXT NOT NULL DEFAULT '{}',
+    status        TEXT NOT NULL DEFAULT 'queued',  -- queued | running | paused | cancelled | done | error
+    stage         TEXT,
+    counts_json   TEXT NOT NULL DEFAULT '{}',
+    error         TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE businesses (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    place_id        TEXT UNIQUE,
+    name            TEXT NOT NULL,
+    category        TEXT,
+    address         TEXT,
+    area            TEXT,
+    city            TEXT,
+    lat             REAL,
+    lng             REAL,
+    maps_url        TEXT,
+    rating          REAL,
+    review_count    INTEGER,
+    hours_json      TEXT,
+    website_url     TEXT,
+    first_search_id INTEGER REFERENCES searches(id) ON DELETE SET NULL,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- A business can appear in many searches. Stage flags let a job resume
+  -- exactly where it stopped after a pause, crash or app restart.
+  CREATE TABLE search_results (
+    search_id       INTEGER NOT NULL REFERENCES searches(id) ON DELETE CASCADE,
+    business_id     INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    already_in_list INTEGER NOT NULL DEFAULT 0,
+    details_done    INTEGER NOT NULL DEFAULT 0,
+    website_done    INTEGER NOT NULL DEFAULT 0,
+    instagram_done  INTEGER NOT NULL DEFAULT 0,
+    ai_done         INTEGER NOT NULL DEFAULT 0,
+    scoring_done    INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (search_id, business_id)
+  );
+
+  CREATE TABLE phones (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    raw         TEXT NOT NULL,
+    e164        TEXT UNIQUE,
+    type        TEXT NOT NULL DEFAULT 'unknown',   -- mobile | landline | unknown
+    source      TEXT NOT NULL DEFAULT 'maps',      -- maps | website
+    is_primary  INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_phones_business ON phones(business_id);
+
+  CREATE TABLE emails (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    email       TEXT NOT NULL,
+    source_url  TEXT,
+    mx_valid    INTEGER,
+    UNIQUE (business_id, email)
+  );
+
+  CREATE TABLE socials (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    platform    TEXT NOT NULL,   -- instagram | facebook | linkedin | x | youtube | tiktok | whatsapp
+    url         TEXT NOT NULL,
+    handle      TEXT,
+    PRIMARY KEY (business_id, platform, url)
+  );
+
+  CREATE TABLE website_audits (
+    business_id      INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    data_json        TEXT NOT NULL DEFAULT '{}',
+    desktop_shot     TEXT,
+    mobile_shot      TEXT,
+    ai_score         INTEGER,
+    ai_issues_json   TEXT,
+    ai_summary       TEXT,
+    ai_pending       INTEGER NOT NULL DEFAULT 0,
+    audited_at       TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE instagram_audits (
+    business_id      INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    status           TEXT NOT NULL DEFAULT 'not_checked',
+    data_json        TEXT NOT NULL DEFAULT '{}',
+    post_images_json TEXT,
+    ai_score         INTEGER,
+    ai_issues_json   TEXT,
+    ai_summary       TEXT,
+    ai_pending       INTEGER NOT NULL DEFAULT 0,
+    audited_at       TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE lead_insights (
+    business_id       INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    opportunity_score INTEGER NOT NULL DEFAULT 0,
+    callable          INTEGER NOT NULL DEFAULT 0,
+    problems_json     TEXT NOT NULL DEFAULT '[]',
+    services_json     TEXT NOT NULL DEFAULT '[]',
+    pitch_call        TEXT,
+    pitch_whatsapp    TEXT,
+    generated_by      TEXT NOT NULL DEFAULT 'rules',  -- ai | rules
+    ai_pending        INTEGER NOT NULL DEFAULT 0,
+    updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE crm (
+    business_id    INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    status         TEXT NOT NULL DEFAULT 'New',
+    follow_up_date TEXT,
+    attempts       INTEGER NOT NULL DEFAULT 0,
+    assigned_to    TEXT,
+    tags           TEXT NOT NULL DEFAULT '',
+    notes          TEXT NOT NULL DEFAULT '',
+    updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX idx_crm_status ON crm(status);
+  CREATE INDEX idx_crm_follow_up ON crm(follow_up_date);
+
+  CREATE TABLE call_logs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    at          TEXT NOT NULL DEFAULT (datetime('now')),
+    outcome     TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX idx_call_logs_business ON call_logs(business_id);
+
+  CREATE TABLE settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `
+]

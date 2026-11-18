@@ -1,0 +1,548 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { FolderOpen, KeyRound, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import type { AppInfo } from '@shared/api'
+import {
+  PITCH_LANGUAGES,
+  SCORING_LABELS,
+  type AppSettings,
+  type ScoringWeights,
+  type SecretKey,
+  type SecretStatus,
+  type ThemeMode
+} from '@shared/settings'
+import { api } from '@/lib/api'
+import { useTheme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
+import { useToast } from '@/components/Toast'
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch } from '@/components/ui'
+
+const TABS = ['API keys', 'Instagram', 'Agency profile', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+type Tab = (typeof TABS)[number]
+
+type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
+
+function num(value: string, fallback: number): number {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : fallback
+}
+
+export function SettingsPage() {
+  const toast = useToast()
+  const [tab, setTab] = useState<Tab>('API keys')
+  const [saved, setSaved] = useState<AppSettings | null>(null)
+  const [draft, setDraft] = useState<AppSettings | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    api.settings.get().then((s) => {
+      setSaved(s)
+      setDraft(s)
+    })
+  }, [])
+
+  // Theme is saved instantly by the theme toggle, so it is left out of this form.
+  const withoutTheme = (x: AppSettings | null) => (x ? { ...x, theme: undefined } : x)
+  const dirty = useMemo(
+    () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
+    [saved, draft]
+  )
+
+  const update: Updater = (section, value) =>
+    setDraft((d) => {
+      if (!d) return d
+      const current = d[section]
+      const next = typeof current === 'object' && !Array.isArray(current) ? { ...current, ...(value as object) } : value
+      return { ...d, [section]: next }
+    })
+
+  async function save() {
+    if (!draft) return
+    setSaving(true)
+    try {
+      const { theme: _theme, ...rest } = draft
+      const result = await api.settings.save(rest)
+      setSaved(result)
+      setDraft(result)
+      toast('Settings saved')
+    } catch {
+      toast('Could not save settings. Check the logs folder for details.', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function resetScoring() {
+    const result = await api.settings.resetScoring()
+    setSaved(result)
+    setDraft(result)
+    toast('Scoring weights reset to defaults')
+  }
+
+  if (!draft) return null
+
+  return (
+    <>
+      <PageHeader
+        title="Settings"
+        description="Everything is saved on this computer only."
+        actions={
+          <Button onClick={save} disabled={!dirty || saving}>
+            <Save className="h-4 w-4" /> {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
+          </Button>
+        }
+      />
+      <div className="flex gap-6">
+        <nav className="flex w-44 shrink-0 flex-col gap-1">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={cn(
+                'cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium',
+                tab === t ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted'
+              )}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1 space-y-6">
+          {tab === 'API keys' && <ApiKeysTab s={draft} update={update} />}
+          {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
+          {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
+          {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
+          {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
+          {tab === 'Data' && <DataTab />}
+          {tab === 'Appearance' && <AppearanceTab />}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Grid({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
+}
+
+// ---------------- API keys ----------------
+
+function SecretField({
+  secretKey,
+  label,
+  placeholder,
+  status,
+  onChange
+}: {
+  secretKey: SecretKey
+  label: string
+  placeholder: string
+  status?: SecretStatus
+  onChange: (s: Record<SecretKey, SecretStatus>) => void
+}) {
+  const toast = useToast()
+  const [value, setValue] = useState('')
+
+  async function store(v: string | null) {
+    try {
+      onChange(await api.secrets.set(secretKey, v))
+      setValue('')
+      toast(v ? `${label} saved securely` : `${label} removed`)
+    } catch {
+      toast(`Could not save ${label}`, 'error')
+    }
+  }
+
+  return (
+    <Field
+      label={
+        <span className="flex items-center gap-2">
+          {label}
+          {status?.set ? (
+            <Badge tone="success">
+              <Lock className="h-3 w-3" /> Saved (ends with …{status.hint})
+            </Badge>
+          ) : (
+            <Badge>Not set</Badge>
+          )}
+        </span>
+      }
+    >
+      <div className="flex gap-2">
+        <Input
+          type="password"
+          autoComplete="off"
+          placeholder={status?.set ? 'Paste a new key to replace the saved one' : placeholder}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <Button variant="outline" disabled={!value.trim()} onClick={() => store(value)}>
+          Save key
+        </Button>
+        {status?.set && (
+          <Button variant="ghost" size="icon" title="Remove key" onClick={() => store(null)}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+    </Field>
+  )
+}
+
+function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const [status, setStatus] = useState<Record<SecretKey, SecretStatus>>()
+  useEffect(() => {
+    api.secrets.status().then(setStatus)
+  }, [])
+
+  return (
+    <>
+      <Card>
+        <CardHeader
+          title="Google Gemini (free AI)"
+          description="Used for website design reviews, Instagram poster reviews and pitch writing. Get a free key at aistudio.google.com. Without a key, the app still works using built-in rules."
+        />
+        <CardBody className="space-y-4">
+          <SecretField
+            secretKey="geminiApiKey"
+            label="Gemini API key"
+            placeholder="Paste your key from Google AI Studio"
+            status={status?.geminiApiKey}
+            onChange={setStatus}
+          />
+          <Grid>
+            <Field label="Model name" hint="Free-tier Gemini model. Leave as is unless told otherwise.">
+              <Input value={s.ai.model} onChange={(e) => update('ai', { model: e.target.value })} />
+            </Field>
+            <div />
+            <Field label="Max AI requests per minute" hint="Keep below Google's free limit.">
+              <Input
+                type="number"
+                min={1}
+                value={s.ai.requestsPerMinute}
+                onChange={(e) => update('ai', { requestsPerMinute: num(e.target.value, s.ai.requestsPerMinute) })}
+              />
+            </Field>
+            <Field label="Max AI requests per day">
+              <Input
+                type="number"
+                min={1}
+                value={s.ai.requestsPerDay}
+                onChange={(e) => update('ai', { requestsPerDay: num(e.target.value, s.ai.requestsPerDay) })}
+              />
+            </Field>
+          </Grid>
+          <p className="text-xs text-muted-foreground">The “Test key” button arrives with the AI features in phase 6.</p>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader
+          title="Google PageSpeed (optional)"
+          description="Adds a website performance score. Off by default. A key is optional but avoids rate limits."
+        />
+        <CardBody className="space-y-4">
+          <Switch
+            checked={s.ai.usePageSpeed}
+            onChange={(v) => update('ai', { usePageSpeed: v })}
+            label="Use PageSpeed Insights in website audits"
+          />
+          <SecretField
+            secretKey="pageSpeedApiKey"
+            label="PageSpeed API key"
+            placeholder="Optional"
+            status={status?.pageSpeedApiKey}
+            onChange={setStatus}
+          />
+        </CardBody>
+      </Card>
+    </>
+  )
+}
+
+// ---------------- Instagram ----------------
+
+function InstagramTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const ig = s.instagram
+  return (
+    <>
+      <Card>
+        <CardHeader
+          title="Instagram login"
+          description="Use a spare Instagram account, not your main one. The app only looks at public business profiles."
+        />
+        <CardBody className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm">
+            Status: <Badge>Not logged in</Badge>
+          </div>
+          <Button variant="outline" disabled title="Available in phase 7">
+            Log in to Instagram
+          </Button>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title="Safety limits" description="Slow and steady keeps the spare account safe." />
+        <CardBody>
+          <Grid>
+            <Field label="Profiles per day (daily cap)">
+              <Input
+                type="number"
+                min={1}
+                value={ig.dailyCap}
+                onChange={(e) => update('instagram', { dailyCap: num(e.target.value, ig.dailyCap) })}
+              />
+            </Field>
+            <Field label="“Low followers” below">
+              <Input
+                type="number"
+                min={0}
+                value={ig.lowFollowerThreshold}
+                onChange={(e) =>
+                  update('instagram', { lowFollowerThreshold: num(e.target.value, ig.lowFollowerThreshold) })
+                }
+              />
+            </Field>
+            <Field label="Minimum wait between profiles (seconds)">
+              <Input
+                type="number"
+                min={1}
+                value={ig.minDelaySec}
+                onChange={(e) => update('instagram', { minDelaySec: num(e.target.value, ig.minDelaySec) })}
+              />
+            </Field>
+            <Field label="Maximum wait between profiles (seconds)">
+              <Input
+                type="number"
+                min={1}
+                value={ig.maxDelaySec}
+                onChange={(e) => update('instagram', { maxDelaySec: num(e.target.value, ig.maxDelaySec) })}
+              />
+            </Field>
+          </Grid>
+        </CardBody>
+      </Card>
+    </>
+  )
+}
+
+// ---------------- Agency ----------------
+
+function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const a = s.agency
+  const setService = (i: number, patch: Partial<(typeof a.services)[number]>) =>
+    update('agency', { services: a.services.map((sv, idx) => (idx === i ? { ...sv, ...patch } : sv)) })
+
+  return (
+    <Card>
+      <CardHeader title="Agency profile" description="Used to write call openers and WhatsApp messages that sound like you." />
+      <CardBody className="space-y-5">
+        <Grid>
+          <Field label="Agency name">
+            <Input value={a.agencyName} onChange={(e) => update('agency', { agencyName: e.target.value })} />
+          </Field>
+          <Field label="Your name">
+            <Input value={a.ownerName} onChange={(e) => update('agency', { ownerName: e.target.value })} />
+          </Field>
+          <Field label="Pitch language">
+            <Select value={a.pitchLanguage} onChange={(e) => update('agency', { pitchLanguage: e.target.value })}>
+              {PITCH_LANGUAGES.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </Select>
+          </Field>
+        </Grid>
+        <div>
+          <div className="mb-2 text-xs font-medium">Services you offer (starting price is optional)</div>
+          <div className="space-y-2">
+            {a.services.map((sv, i) => (
+              <div key={i} className="flex gap-2">
+                <Input value={sv.name} placeholder="Service" onChange={(e) => setService(i, { name: e.target.value })} />
+                <Input
+                  className="w-48"
+                  value={sv.startingPrice}
+                  placeholder="e.g. ₹15,000"
+                  onChange={(e) => setService(i, { startingPrice: e.target.value })}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  title="Remove"
+                  onClick={() => update('agency', { services: a.services.filter((_, idx) => idx !== i) })}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => update('agency', { services: [...a.services, { name: '', startingPrice: '' }] })}
+          >
+            <Plus className="h-3.5 w-3.5" /> Add service
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+// ---------------- Scraping ----------------
+
+function ScrapingTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const sc = s.scraping
+  return (
+    <Card>
+      <CardHeader title="Scraping" description="How fast and how the app visits Google Maps and websites." />
+      <CardBody>
+        <Grid>
+          <Field label="Minimum wait between places (seconds)">
+            <Input
+              type="number"
+              min={0}
+              value={sc.minDelaySec}
+              onChange={(e) => update('scraping', { minDelaySec: num(e.target.value, sc.minDelaySec) })}
+            />
+          </Field>
+          <Field label="Maximum wait between places (seconds)">
+            <Input
+              type="number"
+              min={0}
+              value={sc.maxDelaySec}
+              onChange={(e) => update('scraping', { maxDelaySec: num(e.target.value, sc.maxDelaySec) })}
+            />
+          </Field>
+          <Field label="Default country for phone numbers" hint="Two-letter code, e.g. IN for India.">
+            <Input
+              maxLength={2}
+              value={sc.defaultRegion}
+              onChange={(e) => update('scraping', { defaultRegion: e.target.value.toUpperCase() })}
+            />
+          </Field>
+          <Field label="Browsers at the same time" hint="1 is safest.">
+            <Input
+              type="number"
+              min={1}
+              max={3}
+              value={sc.concurrency}
+              onChange={(e) => update('scraping', { concurrency: num(e.target.value, sc.concurrency) })}
+            />
+          </Field>
+          <Field label="Proxy (optional)" hint="e.g. http://host:port or socks5://host:port">
+            <Input value={sc.proxy} placeholder="None" onChange={(e) => update('scraping', { proxy: e.target.value })} />
+          </Field>
+          <Field label="Custom user-agent (optional)" hint="Leave empty to use the built-in browser's own.">
+            <Input value={sc.userAgent} placeholder="Default" onChange={(e) => update('scraping', { userAgent: e.target.value })} />
+          </Field>
+        </Grid>
+      </CardBody>
+    </Card>
+  )
+}
+
+// ---------------- Scoring ----------------
+
+function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; onReset: () => void }) {
+  return (
+    <Card>
+      <CardHeader
+        title="Opportunity score weights"
+        description="Points added when a business has each problem. The total is capped at 100."
+        action={
+          <Button variant="outline" size="sm" onClick={onReset}>
+            <RotateCcw className="h-3.5 w-3.5" /> Reset to defaults
+          </Button>
+        }
+      />
+      <CardBody>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-2">
+          {(Object.keys(SCORING_LABELS) as (keyof ScoringWeights)[]).map((key) => (
+            <div key={key} className="flex items-center justify-between gap-3 border-b py-2 last:border-0">
+              <span className="text-sm">{SCORING_LABELS[key]}</span>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                className="w-20 text-right"
+                value={s.scoring[key]}
+                onChange={(e) => update('scoring', { [key]: num(e.target.value, s.scoring[key]) })}
+              />
+            </div>
+          ))}
+        </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+// ---------------- Data ----------------
+
+function DataTab() {
+  const toast = useToast()
+  const [info, setInfo] = useState<AppInfo>()
+  useEffect(() => {
+    api.app.info().then(setInfo)
+  }, [])
+
+  const open = (kind: 'data' | 'logs') =>
+    api.app.openFolder(kind).catch(() => toast('Could not open the folder', 'error'))
+
+  return (
+    <Card>
+      <CardHeader title="Your data" description="All leads, notes and settings are stored in one file on this computer." />
+      <CardBody className="space-y-4">
+        {info && (
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">App version</dt>
+            <dd>{info.version}</dd>
+            <dt className="text-muted-foreground">Database file</dt>
+            <dd className="break-all font-mono text-xs">{info.dbPath}</dd>
+            <dt className="text-muted-foreground">Key encryption</dt>
+            <dd>
+              {info.encryptionAvailable ? (
+                <Badge tone="success">
+                  <KeyRound className="h-3 w-3" /> Protected by your operating system
+                </Badge>
+              ) : (
+                <Badge tone="warning">Not available on this system</Badge>
+              )}
+            </dd>
+          </dl>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => open('data')}>
+            <FolderOpen className="h-4 w-4" /> Open data folder
+          </Button>
+          <Button variant="outline" onClick={() => open('logs')}>
+            <FolderOpen className="h-4 w-4" /> Open logs folder
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Backup, restore and “clear media cache” arrive in phase 8.</p>
+      </CardBody>
+    </Card>
+  )
+}
+
+// ---------------- Appearance ----------------
+
+function AppearanceTab() {
+  const { mode, setMode } = useTheme()
+  const options: { value: ThemeMode; label: string }[] = [
+    { value: 'system', label: 'Match my computer' },
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' }
+  ]
+  return (
+    <Card>
+      <CardHeader title="Appearance" description="Saved instantly." />
+      <CardBody className="flex gap-2">
+        {options.map((o) => (
+          <Button key={o.value} variant={mode === o.value ? 'primary' : 'outline'} onClick={() => setMode(o.value)}>
+            {o.label}
+          </Button>
+        ))}
+      </CardBody>
+    </Card>
+  )
+}
