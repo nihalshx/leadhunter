@@ -134,6 +134,12 @@ Without a key everything works with built-in templates. With a free key, the AI 
 - writes the call opener and WhatsApp message for each lead, **in your pitch language**
   (Settings → Agency profile → Pitch language: English, Malayalam, Hindi, Tamil…).
 
+**AI mode switch:** the **AI mode** switch at the bottom of the sidebar (also in Settings → API
+keys) turns AI on or off at any time. **Off** = rules and templates only: no AI requests, so none of
+your free quota is used; the AI buttons are hidden and your key stays saved. **On** = AI is used
+(when a key is saved). Searches started while it's off use templates; switch it on later and use
+**Write with AI** on a lead's page if you want an AI pitch for it.
+
 **Get a free key (2 minutes):**
 1. Go to **aistudio.google.com** and sign in with any Google account.
 2. Click **Get API key** → **Create API key**. Copy it.

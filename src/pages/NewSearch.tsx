@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Crosshair, Loader2, MapPin, Play, Search } from 'lucide-react'
 import { DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
 import { api } from '@/lib/api'
+import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { MapPreview } from '@/components/MapPreview'
@@ -52,11 +53,11 @@ export function NewSearchPage() {
   const [starting, setStarting] = useState(false)
   const [checkWebsites, setCheckWebsites] = useState(true)
   const [useAi, setUseAi] = useState(true)
-  const [aiKey, setAiKey] = useState<boolean | null>(null)
+  const aiMode = useAiMode()
+  const aiKey = aiMode.active
   const [checkInstagram, setCheckInstagram] = useState(true)
   const [igLoggedIn, setIgLoggedIn] = useState<boolean | null>(null)
   useEffect(() => {
-    api.ai.usage().then((u) => setAiKey(u.hasKey))
     api.instagram.status().then((s) => setIgLoggedIn(s.loggedIn))
   }, [])
 
@@ -303,7 +304,11 @@ export function NewSearchPage() {
                   <b>AI review</b> — Gemini rates each website's design and writes the call opener and WhatsApp message
                   in your pitch language.
                   <span className="block text-xs text-muted-foreground">
-                    {aiKey === false ? 'Add a free Gemini key in Settings → API keys to turn this on. Without it, template pitches are used.' : 'Uses your free daily AI quota; if it runs out, templates are used and the rest can be done later.'}
+                    {!aiMode.enabled
+                      ? 'AI mode is off (switch in the sidebar) — template pitches are used.'
+                      : !aiMode.hasKey
+                        ? 'Add a free Gemini key in Settings → API keys to turn this on. Without it, template pitches are used.'
+                        : 'Uses your free daily AI quota; if it runs out, templates are used and the rest can be done later.'}
                   </span>
                 </span>
               </label>

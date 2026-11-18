@@ -8,11 +8,13 @@ import {
   PhoneCall,
   Search,
   Settings,
+  Sparkles,
   Sun,
   Users
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
+import { useAiMode } from '@/lib/aiMode'
 import { Logo } from './Logo'
 
 const NAV = [
@@ -60,6 +62,7 @@ export function Layout() {
           ))}
         </nav>
         <div className="flex flex-col gap-1 border-t px-3 py-3">
+          <AiModeSwitch />
           <NavItem to="/settings" label="Settings" icon={Settings} />
           <button
             type="button"
@@ -79,5 +82,34 @@ export function Layout() {
         </div>
       </main>
     </div>
+  )
+}
+
+/** AI mode on/off, always visible in the sidebar. */
+function AiModeSwitch() {
+  const { enabled, hasKey, setEnabled } = useAiMode()
+  const title = !hasKey
+    ? 'No Gemini key saved yet — add one in Settings → API keys. Until then the app uses templates.'
+    : enabled
+      ? 'AI mode is on: AI reviews websites and Instagram posters and writes pitches. Click to switch off (templates only, no AI requests).'
+      : 'AI mode is off: rules and templates only, no AI requests. Click to switch on.'
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={enabled}
+      title={title}
+      onClick={() => setEnabled(!enabled)}
+      className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      <Sparkles className={cn('h-4 w-4', enabled && hasKey && 'text-primary')} />
+      <span className="flex-1 text-left">
+        AI mode
+        {!hasKey && <span className="block text-[11px] font-normal">no key yet</span>}
+      </span>
+      <span className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors', enabled ? 'bg-primary' : 'bg-input')}>
+        <span className={cn('absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform', enabled && 'translate-x-4')} />
+      </span>
+    </button>
   )
 }

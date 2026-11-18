@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import './index.css'
 import { ThemeProvider } from '@/lib/theme'
+import { AiModeProvider } from '@/lib/aiMode'
 import { ToastProvider } from '@/components/Toast'
 import { Layout } from '@/components/Layout'
 import { HomePage } from '@/pages/Home'
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <ToastProvider>
+        <AiModeProvider>
         <HashRouter>
           <Routes>
             <Route element={<Layout />}>
@@ -32,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
             </Route>
           </Routes>
         </HashRouter>
+        </AiModeProvider>
       </ToastProvider>
     </ThemeProvider>
   </StrictMode>

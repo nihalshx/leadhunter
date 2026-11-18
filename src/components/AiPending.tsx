@@ -3,17 +3,18 @@ import { Loader2, Sparkles, Square } from 'lucide-react'
 import type { AiRunState } from '@shared/api'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui'
+import { useAiMode } from '@/lib/aiMode'
 
 /** "Run pending AI reviews (N)" with live progress. Hidden when nothing is waiting. */
 export function AiPendingButton({ always = false }: { always?: boolean }) {
   const [pending, setPending] = useState(0)
-  const [hasKey, setHasKey] = useState(false)
+  const aiMode = useAiMode()
+  const hasKey = aiMode.active
   const [run, setRun] = useState<AiRunState | null>(null)
 
   const refresh = () =>
     api.ai.usage().then((u) => {
       setPending(u.pending)
-      setHasKey(u.hasKey)
     })
 
   useEffect(() => {

@@ -23,6 +23,7 @@ import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
+import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader } from '@/components/ui'
@@ -404,10 +405,8 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
   const toast = useToast()
   const ins = lead.insights
   const [aiBusy, setAiBusy] = useState(false)
-  const [hasKey, setHasKey] = useState(false)
-  useEffect(() => {
-    api.ai.usage().then((u) => setHasKey(u.hasKey))
-  }, [])
+  const aiMode = useAiMode()
+  const hasKey = aiMode.active
   if (!ins) return null
   const writeWithAi = async () => {
     setAiBusy(true)
@@ -419,7 +418,8 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         partial: 'Partly done — see the activity log',
         pending: 'AI could not finish; marked as pending',
         quota: "Today's free AI limit is used up — try again tomorrow",
-        badkey: 'Gemini rejected the API key — check Settings'
+        badkey: 'Gemini rejected the API key — check Settings',
+        off: 'AI mode is off'
       }
       toast(msg[res.outcome] ?? 'Done', res.outcome === 'done' ? 'success' : 'error')
     } catch {
@@ -443,7 +443,9 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
               ? 'Template pitch — AI pending (run it when the quota allows)'
               : hasKey
                 ? 'Template pitch'
-                : 'Template pitch (add a free Gemini key in Settings for AI pitches)'
+                : !aiMode.enabled
+                  ? 'Template pitch (AI mode is off)'
+                  : 'Template pitch (add a free Gemini key in Settings for AI pitches)'
         }
         action={
           hasKey ? (

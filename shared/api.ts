@@ -44,6 +44,8 @@ export interface LeadHunterApi {
     get(): Promise<AppSettings>
     save(patch: DeepPartial<AppSettings>): Promise<AppSettings>
     resetScoring(): Promise<AppSettings>
+    /** Called whenever settings are saved anywhere in the app. */
+    onChange(cb: (s: AppSettings) => void): () => void
   }
   secrets: {
     status(): Promise<Record<SecretKey, SecretStatus>>
@@ -103,7 +105,7 @@ export interface LeadHunterApi {
   ai: {
     /** Test the saved Gemini key; also lists Flash models the key can use. */
     testKey(): Promise<{ ok: boolean; message: string; models: string[] }>
-    usage(): Promise<{ used: number; limit: number; exhausted: boolean; waiting: number; hasKey: boolean; pending: number }>
+    usage(): Promise<{ used: number; limit: number; exhausted: boolean; waiting: number; hasKey: boolean; enabled: boolean; pending: number }>
     runPending(): Promise<AiRunState>
     stopPending(): Promise<void>
     state(): Promise<AiRunState>

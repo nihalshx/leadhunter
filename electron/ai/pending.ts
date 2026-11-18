@@ -3,6 +3,7 @@
 
 import { BrowserWindow } from 'electron'
 import { aiReviewLead, pendingAiLeads } from './review'
+import { aiEnabled } from './gemini'
 import { log } from '../logger'
 
 export interface AiRunState {
@@ -31,6 +32,11 @@ export function stopPendingRun(): void {
 
 export function startPendingRun(): AiRunState {
   if (state.running) return state
+  if (!aiEnabled()) {
+    state = { running: false, done: 0, total: 0, message: 'AI mode is off. Turn it on to run pending AI reviews.' }
+    emit()
+    return state
+  }
   const ids = pendingAiLeads()
   stopRequested = false
   state = { running: true, done: 0, total: ids.length, message: ids.length ? 'Starting…' : 'Nothing is waiting for AI.' }
@@ -51,6 +57,10 @@ export function startPendingRun(): AiRunState {
       }
       if (outcome === 'quota') {
         state.message = "Today's free AI limit is reached again. Try the rest tomorrow."
+        break
+      }
+      if (outcome === 'off') {
+        state.message = 'AI mode was switched off — stopped.'
         break
       }
       if (outcome === 'badkey') {

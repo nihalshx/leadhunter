@@ -11,6 +11,7 @@ import { acquire, DailyLimitError, markDailyQuotaExhausted } from './limiter'
 
 export class AiKeyError extends Error {}
 export class AiError extends Error {}
+export class AiOffError extends Error {}
 export { DailyLimitError }
 
 /** Only for automated tests: point the client at a local fake server. */
@@ -31,6 +32,16 @@ function client(apiKey: string): GoogleGenAI {
 
 export async function hasKey(): Promise<boolean> {
   return !!(await getSecret('geminiApiKey'))
+}
+
+/** AI mode switched on in the app (Settings / sidebar). */
+export function aiEnabled(): boolean {
+  return getSettings().ai.enabled !== false
+}
+
+/** AI will actually be used: mode on and a key saved. */
+export async function aiActive(): Promise<boolean> {
+  return aiEnabled() && (await hasKey())
 }
 
 export type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
@@ -80,6 +91,7 @@ export interface JsonCall<T> {
  * Daily quota → DailyLimitError. Bad key → AiKeyError.
  */
 export async function callJson<T>(call: JsonCall<T>): Promise<T> {
+  if (!aiEnabled()) throw new AiOffError('AI mode is off')
   const key = await getSecret('geminiApiKey')
   if (!key) throw new AiKeyError('No Gemini key set')
   const { model } = getSettings().ai

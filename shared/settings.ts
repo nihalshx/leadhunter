@@ -32,6 +32,8 @@ export interface AppSettings {
   /** Named filter sets on the Leads screen. */
   savedViews: { name: string; filters: Record<string, unknown> }[]
   ai: {
+    /** AI mode switch: off = rules and templates only (no AI requests), even with a key saved. */
+    enabled: boolean
     provider: 'gemini'
     model: string
     requestsPerMinute: number
@@ -116,6 +118,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   savedViews: [],
   ai: {
+    enabled: true,
     provider: 'gemini',
     // Alias that always points at Google's current Flash-Lite model, which has the
     // most generous free-tier quota. Editable in Settings; "Test key" lists the models a key can use.

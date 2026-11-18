@@ -33,7 +33,7 @@ import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts 
 import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
 import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
 import { aiReviewLead, markAiPending } from '../ai/review'
-import { hasKey } from '../ai/gemini'
+import { aiEnabled, hasKey } from '../ai/gemini'
 import { isExhausted } from '../ai/limiter'
 import {
   auditInstagramProfile,
@@ -491,6 +491,11 @@ function stageScoring(job: Running): void {
 async function stageAiReview(job: Running): Promise<void> {
   const rec = getSearchRecord(job.id)!
   if (rec.input.stages?.ai === false) return
+  if (!aiEnabled()) {
+    jobLog(job.id, 'AI mode is off — using rules and template pitches only.')
+    getDb().prepare('UPDATE search_results SET ai_done = 1 WHERE search_id = ?').run(job.id)
+    return
+  }
   const db = getDb()
   const pending = db.prepare('SELECT business_id FROM search_results WHERE search_id = ? AND ai_done = 0 ORDER BY business_id').pluck().all(job.id) as number[]
   const markDone = (id: number) => db.prepare('UPDATE search_results SET ai_done = 1 WHERE search_id = ? AND business_id = ?').run(job.id, id)
@@ -535,7 +540,10 @@ async function stageAiReview(job: Running): Promise<void> {
         checkpoint(job)
         throw err
       }
-      if (outcome === 'quota' || outcome === 'badkey') {
+      if (outcome === 'off') {
+        stopAi = 'badkey'
+        jobLog(job.id, 'AI mode was switched off — the remaining leads use template pitches.')
+      } else if (outcome === 'quota' || outcome === 'badkey') {
         stopAi = outcome
         c.aiPending++
         jobLog(

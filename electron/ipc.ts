@@ -5,7 +5,7 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultFileName, loadLeads, writeExport } from './export/excel'
 import type { ExportOptions } from '@shared/export'
-import { hasKey, testKey } from './ai/gemini'
+import { aiEnabled, hasKey, testKey } from './ai/gemini'
 import { usageToday } from './ai/limiter'
 import { aiRunState, startPendingRun, stopPendingRun } from './ai/pending'
 import { aiReviewLead, pendingAiLeads } from './ai/review'
@@ -81,6 +81,10 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('settings:get', () => getSettings())
   handle('settings:save', (patch) => {
     const result = saveSettings(patch ?? {})
+    // Let every screen know (e.g. the AI mode switch in the sidebar).
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed() && /^(file|http):/.test(w.webContents.getURL())) w.webContents.send('settings:changed', result)
+    }
     if (patch && (patch.scoring || patch.agency)) rescoreAll()
     onSettingsChanged()
     void refreshSessions()
@@ -192,7 +196,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
 
   handle('ai:testKey', () => testKey())
-  handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), pending: pendingAiLeads().length }))
+  handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), enabled: aiEnabled(), pending: pendingAiLeads().length }))
   handle('ai:runPending', () => startPendingRun())
   handle('ai:stopPending', () => stopPendingRun())
   handle('ai:state', () => aiRunState())

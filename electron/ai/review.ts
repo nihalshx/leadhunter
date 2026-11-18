@@ -9,11 +9,11 @@ import { getSettings } from '../settings'
 import { log } from '../logger'
 import { SERVICES, type Service } from '@shared/insights'
 import type { WebsiteAudit } from '@shared/website'
-import { AiError, AiKeyError, callJson, DailyLimitError, imagePart, type Part } from './gemini'
+import { aiEnabled, AiError, AiKeyError, AiOffError, callJson, DailyLimitError, imagePart, type Part } from './gemini'
 import { DesignReview, designReviewJsonSchema, designReviewPrompt, Pitch, pitchJsonSchema, pitchPrompt, PosterReview, posterReviewJsonSchema, posterReviewPrompt } from './prompts'
 import type { InstagramProfile } from '@shared/instagram'
 
-export type AiOutcome = 'done' | 'partial' | 'pending' | 'quota' | 'badkey'
+export type AiOutcome = 'done' | 'partial' | 'pending' | 'quota' | 'badkey' | 'off'
 
 function parse<T>(json: string | null | undefined, fallback: T): T {
   if (!json) return fallback
@@ -75,6 +75,11 @@ export interface ReviewOptions {
  */
 export async function aiReviewLead(businessId: number, opts: ReviewOptions = {}): Promise<AiOutcome> {
   const say = opts.log ?? (() => {})
+  // AI mode switched off: keep the rules-based score and template pitch, ask nothing.
+  if (!aiEnabled()) {
+    scoreBusiness(businessId)
+    return 'off'
+  }
   const name = (getDb().prepare('SELECT name FROM businesses WHERE id = ?').pluck().get(businessId) as string) ?? `#${businessId}`
   let failed = false
 
@@ -84,6 +89,7 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
     setPitchPending(businessId, true)
     if (err instanceof DailyLimitError) return 'quota'
     if (err instanceof AiKeyError) return 'badkey'
+    if (err instanceof AiOffError) return 'off'
     if (err instanceof Error && err.message === 'stopped') throw err
     failed = true
     say(`${name}: ${err instanceof AiError ? err.message : 'AI step failed'}`)

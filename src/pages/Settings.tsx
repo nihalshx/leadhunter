@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { AiPendingButton } from '@/components/AiPending'
+import { useAiMode } from '@/lib/aiMode'
 import type { InstagramLoginStatus } from '@shared/instagram'
 import type { AppInfo } from '@shared/api'
 import {
@@ -43,7 +44,8 @@ export function SettingsPage() {
   }, [])
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
-  const withoutTheme = (x: AppSettings | null) => (x ? { ...x, theme: undefined, savedViews: undefined } : x)
+  const withoutTheme = (x: AppSettings | null) =>
+    x ? { ...x, theme: undefined, savedViews: undefined, ai: { ...x.ai, enabled: undefined } } : x
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -63,6 +65,8 @@ export function SettingsPage() {
     try {
       // Theme and saved views are saved by their own screens.
       const { theme: _theme, savedViews: _views, ...rest } = draft
+      // The AI mode switch saves itself (sidebar / this page), so don't overwrite it from the form.
+      rest.ai = { ...rest.ai, enabled: undefined as unknown as boolean }
       const result = await api.settings.save(rest)
       setSaved(result)
       setDraft(result)
@@ -145,10 +149,12 @@ function SecretField({
 }) {
   const toast = useToast()
   const [value, setValue] = useState('')
+  const aiMode = useAiMode()
 
   async function store(v: string | null) {
     try {
       onChange(await api.secrets.set(secretKey, v))
+      void aiMode.refresh()
       setValue('')
       toast(v ? `${label} saved securely` : `${label} removed`)
     } catch {
@@ -235,6 +241,7 @@ function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
               />
             </Field>
           </Grid>
+          <AiModeToggle />
           <AiKeyTools hasKey={!!status?.geminiApiKey.set} onPickModel={(m) => update('ai', { model: m })} />
         </CardBody>
       </Card>
@@ -260,6 +267,25 @@ function ApiKeysTab({ s, update }: { s: AppSettings; update: Updater }) {
         </CardBody>
       </Card>
     </>
+  )
+}
+
+function AiModeToggle() {
+  const { enabled, hasKey, setEnabled } = useAiMode()
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+      <div className="text-sm">
+        <div className="font-medium">AI mode {enabled ? 'on' : 'off'}</div>
+        <div className="text-xs text-muted-foreground">
+          {enabled
+            ? hasKey
+              ? 'AI reviews websites and Instagram posters and writes pitches in your language.'
+              : 'On, but no key saved yet — templates are used until you add one.'
+            : 'Off: rules and templates only. No AI requests, so none of your free quota is used. Your key stays saved.'}
+        </div>
+      </div>
+      <Switch checked={enabled} onChange={(v) => void setEnabled(v)} label={enabled ? 'On' : 'Off'} />
+    </div>
   )
 }
 

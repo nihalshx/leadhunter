@@ -25,7 +25,8 @@ const api: LeadHunterApi = {
   settings: {
     get: () => invoke('settings:get'),
     save: (patch) => invoke('settings:save', patch),
-    resetScoring: () => invoke('settings:resetScoring')
+    resetScoring: () => invoke('settings:resetScoring'),
+    onChange: (cb) => subscribe('settings:changed', cb)
   },
   secrets: {
     status: () => invoke('secrets:status'),
