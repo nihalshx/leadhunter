@@ -145,6 +145,9 @@ const api: NextLeadApi = {
     disconnect: () => invoke('calendar:disconnect'),
     meetings: (days) => invoke('calendar:meetings', days)
   },
+  activity: {
+    get: (weeks) => invoke('activity:get', weeks)
+  },
   meetings: {
     list: (businessId) => invoke('meetings:list', businessId ?? null),
     get: (id) => invoke('meetings:get', id),

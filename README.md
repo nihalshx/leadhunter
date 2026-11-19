@@ -242,6 +242,15 @@ Instagram for a few days. A single lead can be checked with **Check Instagram no
 The **Home** screen shows totals, leads by status, today's calls, top 10 opportunities and
 recent searches.
 
+### Your activity and streaks
+
+Home shows a chart like GitHub's contribution graph: one square per day for the last year, darker
+green for more calls logged and meetings recorded (hover a square for that day). Next to it:
+your **current streak** (days in a row with at least one call), your **longest streak** and your
+**best day**. The streak also sits at the bottom of the sidebar and at the top of the Call Tracker,
+and it stays alive until the end of today, so one call today keeps it going. The red number on
+**Call Tracker** in the sidebar is how many follow-ups are due (red when some are overdue).
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

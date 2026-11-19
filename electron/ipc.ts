@@ -33,6 +33,7 @@ import {
   transcribeWithGeminiNow
 } from './meetings'
 import type { StartMeetingInput } from '@shared/meetings'
+import { getActivity } from './activity'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
@@ -286,6 +287,8 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('calendar:meetings', (days?: number) => todaysMeetings(Math.min(14, Math.max(1, Number(days) || 1))))
 
   handle('mcp:status', () => mcpStatus())
+
+  handle('activity:get', (weeks?: number) => getActivity(Math.min(60, Math.max(4, Number(weeks) || 53))))
 
   handle('meetings:list', (businessId?: number | null) => listMeetings(businessId == null ? null : Number(businessId)))
   handle('meetings:get', (id: number) => getMeeting(Number(id)))

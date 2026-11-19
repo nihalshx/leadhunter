@@ -490,7 +490,7 @@ export function LeadsPage() {
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+          <thead className="border-b bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (

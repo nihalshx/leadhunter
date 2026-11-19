@@ -14,6 +14,7 @@ import type { CalendarMeeting, CalendarStatus } from './calendar'
 import type { McpStatus } from './mcp'
 import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
 import type { MeetingView, StartMeetingInput } from './meetings'
+import type { ActivityData } from './activity'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
 import type { AskReply, AskTurn } from './ask'
@@ -207,6 +208,10 @@ export interface NextLeadApi {
     disconnect(): Promise<CalendarStatus>
     /** Meetings from the start of today for `days` days (default 1). */
     meetings(days?: number): Promise<CalendarMeeting[]>
+  }
+  activity: {
+    /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
+    get(weeks?: number): Promise<ActivityData>
   }
   meetings: {
     /** All meetings (newest first), or one lead's. */

@@ -23,6 +23,7 @@ import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
+import { activityChanged } from '@/lib/activity'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
@@ -622,6 +623,7 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
     setBusy(true)
     try {
       onChange(await api.crm.logCall(lead.id, { outcome, note }))
+      activityChanged()
       setNote('')
       toast(`Call logged: ${outcome}`)
     } catch {

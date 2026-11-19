@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarClock, Keyboard, MessageCircle, Phone, PhoneCall, Sparkles } from 'lucide-react'
+import { CalendarClock, Keyboard, MessageCircle, Phone, PhoneCall, Sparkles, Flame } from 'lucide-react'
 import type { CallOutcome, CallQueueRow } from '@shared/insights'
+import { activityChanged, useActivity } from '@/lib/activity'
+import { ActivityGrid } from '@/components/ActivityChart'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import { cn } from '@/lib/utils'
@@ -38,6 +40,7 @@ export function CallTrackerPage() {
   const log = useCallback(
     async (row: CallQueueRow, outcome: CallOutcome) => {
       await api.crm.logCall(row.id, { outcome, note })
+      activityChanged()
       setNote('')
       toast(`${row.name}: ${outcome}`)
       await refresh()
@@ -174,7 +177,7 @@ export function CallTrackerPage() {
 
   return (
     <>
-      <PageHeader title="Call Tracker" description="Work down the list: call, pick what happened, move on." />
+      <PageHeader title="Call Tracker" description="Work down the list: call, pick what happened, move on." actions={<StreakChip />} />
       <div className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
         <Keyboard className="h-4 w-4" />
         <span>
@@ -216,4 +219,22 @@ export function CallTrackerPage() {
 function waLink(row: CallQueueRow): string {
   const base = `https://wa.me/${row.phoneE164!.replace('+', '')}`
   return row.pitchWhatsapp ? `${base}?text=${encodeURIComponent(row.pitchWhatsapp)}` : base
+}
+
+/** Streak and the last 16 weeks of calls, next to the page title. */
+function StreakChip() {
+  const a = useActivity(16)
+  if (!a) return null
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border bg-card px-4 py-3 shadow-[var(--shadow-card)]">
+      <div className="flex items-center gap-2">
+        <Flame className={a.currentStreak > 0 ? 'h-5 w-5 text-orange-500' : 'h-5 w-5 text-muted-foreground'} />
+        <div>
+          <div className="text-sm font-semibold tabular-nums">{a.currentStreak}-day streak</div>
+          <div className="text-[11px] text-muted-foreground">{a.todayCount} call{a.todayCount === 1 ? '' : 's'} today · best {a.longestStreak} days</div>
+        </div>
+      </div>
+      <ActivityGrid data={a} cell={9} gap={2} showLabels={false} />
+    </div>
+  )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { CalendarClock, Flame, Handshake, Phone, PhoneCall, RefreshCcw, Search, Sun, Trophy, Users } from 'lucide-react'
+import { Activity, CalendarClock, Flame, Handshake, Phone, PhoneCall, RefreshCcw, Search, Sun, Trophy, Users } from 'lucide-react'
 import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
@@ -10,6 +10,8 @@ import { ScoreBadge } from '@/components/Crm'
 import { StatusBadge } from '@/pages/Jobs'
 import { AiPendingButton } from '@/components/AiPending'
 import { MeetingsCard } from '@/components/Meetings'
+import { ActivityGrid, HeatLegend, StreakStats } from '@/components/ActivityChart'
+import { useActivity } from '@/lib/activity'
 
 const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
   { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
@@ -19,10 +21,17 @@ const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof U
   { key: 'won', label: 'Won', icon: Trophy, to: '/leads' }
 ]
 
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
 export function HomePage() {
   const [data, setData] = useState<DashboardData | null>(null)
+  const [owner, setOwner] = useState('')
 
   useEffect(() => {
+    void api.settings.get().then((s) => setOwner(s.agency.ownerName.trim().split(/\s+/)[0] ?? ''))
     api.dashboard.get().then(setData)
     const off = api.jobs.onUpdate((j) => {
       if (j.status !== 'running') api.dashboard.get().then(setData)
@@ -33,8 +42,9 @@ export function HomePage() {
   return (
     <>
       <PageHeader
-        title="Home"
-        description="Your sales pipeline at a glance."
+        eyebrow={new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+        title={owner ? `${greeting()}, ${owner}` : greeting()}
+        description="Here's your sales day at a glance."
         actions={
           <>
             <Link to="/calls">
@@ -51,17 +61,18 @@ export function HomePage() {
         }
       />
       {data && data.totals.leads > 0 && <TodayCard plan={data.today} />}
-      <MeetingsCard />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {CARDS.map(({ key, label, icon: Icon, to }) => (
-          <Link key={key} to={to}>
-            <Card className="transition-colors hover:border-primary/40">
-              <CardBody className="p-4">
-                <div className="flex items-center justify-between text-muted-foreground">
-                  <span className="text-xs font-medium">{label}</span>
-                  <Icon className="h-4 w-4" />
+          <Link key={key} to={to} className="lift rounded-2xl">
+            <Card className="h-full">
+              <CardBody className="p-5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground/75">
+                    <Icon className="h-4 w-4" />
+                  </span>
                 </div>
-                <div className="mt-2 text-2xl font-semibold tabular-nums">{data ? data.totals[key] : '–'}</div>
+                <div className="mt-3 text-[30px] leading-none font-bold tracking-tight tabular-nums">{data ? data.totals[key] : '–'}</div>
               </CardBody>
             </Card>
           </Link>
@@ -70,9 +81,8 @@ export function HomePage() {
       <div className="mt-3">
         <AiPendingButton />
       </div>
-      {data && data.callsToday > 0 && (
-        <p className="mt-3 text-sm text-muted-foreground">You've logged {data.callsToday} call{data.callsToday > 1 ? 's' : ''} today. Keep going! 💪</p>
-      )}
+      <ActivityCard />
+      <MeetingsCard />
 
       {data && data.totals.leads === 0 ? (
         <Card className="mt-6">
@@ -95,7 +105,7 @@ export function HomePage() {
         </Card>
       ) : (
         data && (
-          <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div className="min-w-0 space-y-6">
               <StatusChart data={data.byStatus} />
               <Card>
@@ -134,6 +144,33 @@ export function HomePage() {
         )
       )}
     </>
+  )
+}
+
+/** The GitHub-style activity chart: calls and meetings per day for the last year, with streaks. */
+function ActivityCard() {
+  const a = useActivity(53)
+  if (!a) return null
+  const empty = a.totals.calls + a.totals.meetings === 0
+  return (
+    <Card className="my-6">
+      <CardHeader
+        icon={<Activity />}
+        title="Your activity"
+        description={
+          empty
+            ? 'Every call you log and every meeting you record fills in a square.'
+            : `${a.totals.calls} call${a.totals.calls === 1 ? '' : 's'}${a.totals.meetings ? ` and ${a.totals.meetings} meeting${a.totals.meetings === 1 ? '' : 's'}` : ''} in the last year · ${a.totals.activeDays} active day${a.totals.activeDays === 1 ? '' : 's'}${a.todayCount ? ` · ${a.todayCount} today` : ''}`
+        }
+        action={<HeatLegend />}
+      />
+      <CardBody className="flex flex-col gap-6 xl:flex-row xl:items-center">
+        <div className="min-w-0 flex-1">
+          <ActivityGrid data={a} cell={17} fit />
+        </div>
+        <StreakStats data={a} className="xl:w-[260px] xl:shrink-0 xl:grid-cols-1" />
+      </CardBody>
+    </Card>
   )
 }
 
@@ -177,13 +214,12 @@ function StatusChart({ data }: { data: DashboardData['byStatus'] }) {
 function TodayCard({ plan }: { plan: TodayPlan }) {
   const due = plan.overdue + plan.dueToday
   const anything = due || plan.hotNew || plan.changes
-  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'
   return (
     <Card className="mb-6 overflow-hidden">
       <CardBody className="flex flex-wrap items-start gap-6">
         <div className="min-w-56 flex-1">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Sun className="h-4 w-4" /> {greeting} — today's plan
+            <Sun className="h-4 w-4" /> Today's plan
           </div>
           <div className="mt-2 text-lg font-semibold">
             {anything ? (
