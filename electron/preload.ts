@@ -124,6 +124,13 @@ const api: NextLeadApi = {
     sendAll: (id) => invoke('webhooks:sendAll', id),
     deliveries: () => invoke('webhooks:deliveries')
   },
+  updates: {
+    status: () => invoke('updates:status'),
+    check: () => invoke('updates:check'),
+    install: () => invoke('updates:install'),
+    openDownload: () => invoke('updates:openDownload'),
+    onStatus: (cb) => subscribe('updates:status', cb)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),

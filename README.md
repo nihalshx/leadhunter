@@ -301,10 +301,20 @@ API keys are encrypted using Windows/Mac built-in protection, never saved as pla
 
 ## Updating to a new version
 
-1. **Back up first:** Settings → Data → **Back up now…**
-2. Download the new installer (see [Install the app](#1-install-the-app)) and install it over the old
-   one — no need to uninstall. Your leads, notes and settings stay; the app upgrades its data
-   automatically the first time it starts.
+**From the version with automatic updates onward (after 1.0.0):**
+
+- **Windows:** NextLead checks for new versions every few hours and downloads them in the
+  background. A black bar at the top says **"NextLead x.y is ready — Restart to update"**. Click it
+  when you're not in the middle of a search (it refuses while one runs), or just quit NextLead
+  later — it installs then. Your leads, notes and settings stay.
+- **Mac:** the bar says **"NextLead x.y is available — Download"**. Download the new .dmg and drag
+  NextLead into Applications again (replace). Apple only lets apps from a paid developer account
+  update themselves.
+- **Settings → About & updates** shows your version, **Check now**, and the automatic switch.
+
+**Updating from 1.0.0** (which can't update itself yet): back up first (Settings → Data → **Back
+up now…**), download the new installer from the website, and install it over the old one — no need
+to uninstall. Your data stays and upgrades automatically the first time it starts.
 
 ---
 

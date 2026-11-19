@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
+import { UpdateBanner } from './Updates'
 import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
@@ -82,6 +83,7 @@ export function Layout() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
+        <UpdateBanner />
         <div className="mx-auto max-w-7xl px-6 py-8">
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />

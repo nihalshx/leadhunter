@@ -25,6 +25,11 @@ export function startedHidden(): boolean {
   return process.platform === 'darwin' && app.getLoginItemSettings().wasOpenedAtLogin === true
 }
 
+/** Before quitting to install an update: don't hide to the tray. */
+export function markQuitting(): void {
+  quitting = true
+}
+
 export function isQuitting(): boolean {
   return quitting
 }

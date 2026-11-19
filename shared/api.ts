@@ -10,6 +10,7 @@ import type { SheetsStatus, SheetsSyncResult } from './sheets'
 import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
 import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
 import type { AiUsageSummary } from './aiUsage'
+import type { UpdateStatus } from './updates'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -169,5 +170,14 @@ export interface NextLeadApi {
     test(hook: WebhookConfig): Promise<{ ok: boolean; message: string }>
     sendAll(id: string): Promise<{ sent: number; failed: number }>
     deliveries(): Promise<WebhookDelivery[]>
+  }
+  updates: {
+    status(): Promise<UpdateStatus>
+    check(): Promise<UpdateStatus>
+    /** Windows: restart now to install the downloaded version. */
+    install(): Promise<{ ok: boolean; message: string }>
+    /** macOS/Linux: open the download page. */
+    openDownload(): Promise<void>
+    onStatus(cb: (s: UpdateStatus) => void): () => void
   }
 }

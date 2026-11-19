@@ -19,12 +19,13 @@ import { useSearchParams } from 'react-router-dom'
 import { SheetsConnectCard } from '@/components/Sheets'
 import { TelegramCard, WebhooksCard } from '@/components/Integrations'
 import { AiUsageTab, VisionCard } from '@/components/AiUsage'
+import { AboutUpdatesTab } from '@/components/Updates'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -155,6 +156,7 @@ export function SettingsPage() {
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
           {tab === 'Data' && <DataTab />}
           {tab === 'Appearance' && <AppearanceTab />}
+          {tab === 'About & updates' && <AboutUpdatesTab s={draft} update={update} />}
         </div>
       </div>
     </>

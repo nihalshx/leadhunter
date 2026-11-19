@@ -11,6 +11,7 @@ import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
 import { initTelegram } from './telegram'
+import { initUpdates } from './updates'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
@@ -56,6 +57,7 @@ async function start(): Promise<void> {
   initSchedules()
   initWebhooks()
   initTelegram()
+  initUpdates()
   // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
   setTimeout(() => {
     try {

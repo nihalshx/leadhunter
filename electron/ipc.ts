@@ -10,6 +10,7 @@ import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setSchedul
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
 import { usageCsv, usageSummary } from './ai/usage'
+import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
 import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
 import { listDeliveries, newWebhook, saveWebhooks, sendAllLeads, testWebhook } from './webhooks'
 import type { WebhookConfig } from '@shared/integrations'
@@ -244,6 +245,11 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('webhooks:test', (hook: WebhookConfig) => testWebhook(hook))
   handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
   handle('webhooks:deliveries', () => listDeliveries())
+
+  handle('updates:status', () => updateStatus())
+  handle('updates:check', () => checkForUpdates())
+  handle('updates:install', () => installUpdate())
+  handle('updates:openDownload', () => shell.openExternal(DOWNLOAD_PAGE))
 
   handle('sheets:status', () => getSheetsStatus())
   handle('sheets:script', () => getAppsScript())

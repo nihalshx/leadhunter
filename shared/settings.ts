@@ -114,6 +114,10 @@ export interface AppSettings {
     searchAlerts: boolean
   }
   webhooks: WebhookConfig[]
+  updates: {
+    /** Check for new versions every few hours (Windows also downloads them). */
+    auto: boolean
+  }
   sheets: {
     /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
     autoSync: boolean
@@ -235,6 +239,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     searchAlerts: true
   },
   webhooks: [],
+  updates: {
+    auto: true
+  },
   sheets: {
     autoSync: true,
     skipClosed: false
