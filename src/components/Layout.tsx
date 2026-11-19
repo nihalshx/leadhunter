@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
 import { UpdateBanner } from './Updates'
 import { RecordingBar, RecordMeetingDialog } from './MeetingRecording'
+import { ReviewRunPill } from './Reviews'
 import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
@@ -170,6 +171,7 @@ export function Layout() {
         </div>
       </main>
       <RecordMeetingDialog />
+      <ReviewRunPill />
     </div>
   )
 }

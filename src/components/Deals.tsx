@@ -133,6 +133,7 @@ function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: 
   const [d, setD] = useState<ProposalDraft | null>(null)
   const [busy, setBusy] = useState(false)
   const [hasProfile, setHasProfile] = useState(true)
+  const [compare, setCompare] = useState(true)
   useEffect(() => {
     void api.proposals.draft(leadId).then(setD)
     void api.settings.get().then((s) => setHasProfile(!!s.agency.agencyName.trim() && !!(s.agency.phone.trim() || s.agency.email.trim())))
@@ -158,7 +159,8 @@ function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: 
           intro: d.intro,
           findings: d.findings,
           items: chosen,
-          validDays: d.validDays
+          validDays: d.validDays,
+          compare
         })
       )
       toast('Proposal saved')
@@ -261,6 +263,14 @@ function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: 
                 </Button>
               </div>
             </div>
+            {d.canCompare && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
+                <span>
+                  Add <b>How you compare</b>: this business next to the strongest similar one nearby and the area average (no names shown).
+                </span>
+              </label>
+            )}
             <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-4">
               <Field label="Valid for (days)">
                 <Input

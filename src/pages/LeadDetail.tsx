@@ -31,6 +31,8 @@ import { googleCalendarLink } from '@shared/calendar'
 import { LeadMeetingsPanel } from '@/components/MeetingRecording'
 import { DealPanel, ProposalsPanel } from '@/components/Deals'
 import { LeadSequencePanel } from '@/components/Sequences'
+import { CompetitorsPanel } from '@/components/Competitors'
+import { ReviewsPanel } from '@/components/Reviews'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -252,6 +254,8 @@ export function LeadDetailPage() {
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
           <ProposalsPanel lead={lead} />
+          <CompetitorsPanel leadId={lead.id} />
+          <ReviewsPanel leadId={lead.id} hasMaps={!!lead.mapsUrl} onRescored={() => void api.leads.get(lead.id).then(setLead)} />
           <LeadMeetingsPanel leadId={lead.id} leadName={lead.name} askToRecord={() => askToRecord({ businessId: lead.id, businessName: lead.name })} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
           <InstagramPanel lead={lead} onChange={setLead} />

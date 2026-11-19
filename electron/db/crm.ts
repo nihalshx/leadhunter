@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { FIXABLE_THEMES } from '@shared/reviews'
 import { getDb } from './index'
 import { emitEvent } from '../events'
 import { todayPlan } from '../today'
@@ -48,6 +49,8 @@ function gatherFacts(businessId: number): LeadFacts | null {
   const wa = db.prepare('SELECT data_json, ai_score FROM website_audits WHERE business_id = ?').get(businessId) as any
   const ig = db.prepare('SELECT status, data_json, ai_score FROM instagram_audits WHERE business_id = ?').get(businessId) as any
   const igData = parse<{ lastPostAt?: string; inactive?: boolean }>(ig?.data_json, {})
+  const rv = db.prepare("SELECT insights_json FROM review_checks WHERE business_id = ? AND status = 'ok'").pluck().get(businessId) as string | undefined
+  const reviewThemes = parse<{ complaints?: { theme: string }[] }>(rv, {}).complaints ?? []
   const website = parse<WebsiteAudit | null>(wa?.data_json, null)
   return {
     name: b.name,
@@ -64,7 +67,8 @@ function gatherFacts(businessId: number): LeadFacts | null {
     socialsChecked: !b.website_url || !!website,
     instagramLastPost: igData.lastPostAt ?? null,
     instagramInactive: ig && ig.status === 'checked' ? !!igData.inactive : null,
-    posterAiScore: ig?.ai_score ?? null
+    posterAiScore: ig?.ai_score ?? null,
+    reviewComplaints: reviewThemes.map((t) => t.theme).filter((t) => t in FIXABLE_THEMES)
   }
 }
 

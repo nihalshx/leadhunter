@@ -16,6 +16,8 @@ import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liv
 import type { MeetingView, StartMeetingInput } from './meetings'
 import type { ActivityData } from './activity'
 import type { PipelineColumn, PipelineQuery } from './pipeline'
+import type { CompetitorComparison } from './competitors'
+import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
 import type { UpdateStatus } from './updates'
@@ -215,6 +217,23 @@ export interface NextLeadApi {
   activity: {
     /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
     get(weeks?: number): Promise<ActivityData>
+  }
+  competitors: {
+    /** Similar businesses nearby (from your own data) and who is doing better. */
+    get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  reviews: {
+    get(businessId: number): Promise<LeadReviews>
+    /** Read Google reviews for these leads in the background (one run at a time). */
+    start(businessIds: number[]): Promise<ReviewRunState>
+    stop(): Promise<void>
+    state(): Promise<ReviewRunState>
+    onState(cb: (s: ReviewRunState) => void): () => void
+    /** Signed in to Google in the reviews browser? */
+    status(): Promise<ReviewsLoginStatus>
+    /** Opens the Google sign-in window; resolves when it closes. */
+    login(): Promise<ReviewsLoginStatus>
+    logout(): Promise<ReviewsLoginStatus>
   }
   pipeline: {
     get(q?: PipelineQuery): Promise<PipelineColumn[]>

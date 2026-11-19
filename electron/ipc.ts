@@ -36,6 +36,9 @@ import type { StartMeetingInput } from '@shared/meetings'
 import { getActivity } from './activity'
 import { deleteDeal, getDeal, revenueSummary, saveDeal } from './deals'
 import { pipeline } from './pipeline'
+import { compareCompetitors } from './competitors'
+import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
+import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
 import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
 import { createProposal, deleteProposal, importLogo, listProposals, logoPreview, openProposal, proposalDraft, showProposal } from './proposal'
 import { transcribeWithGemini } from './ai/client'
@@ -297,6 +300,20 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('mcp:status', () => mcpStatus())
 
   listenForSequenceEvents()
+  handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
+  handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))
+  handle('reviews:stop', () => stopReviewRun())
+  handle('reviews:state', () => reviewRunState())
+  handle('reviews:status', () => reviewsLoginStatus())
+  handle('reviews:login', async () => {
+    await openGoogleLogin()
+    return reviewsLoginStatus()
+  })
+  handle('reviews:logout', async () => {
+    await logoutGoogle()
+    return reviewsLoginStatus()
+  })
   handle('pipeline:get', (q) => pipeline(q ?? {}))
   handle('sequences:list', () => listSequences())
   handle('sequences:save', (input) => saveSequence(input))

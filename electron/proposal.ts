@@ -10,6 +10,7 @@ import font600 from '@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin
 import { getDb } from './db'
 import { getInsights } from './db/crm'
 import { getSettings } from './settings'
+import { compareCompetitors } from './competitors'
 import { log } from './logger'
 import { formatINR, parsePrice, type ProposalDraft, type ProposalInput, type ProposalItem, type ProposalRecord } from '@shared/deals'
 
@@ -81,7 +82,8 @@ export function proposalDraft(businessId: number): ProposalDraft {
     intro,
     findings,
     items,
-    validDays: 15
+    validDays: 15,
+    canCompare: !!compareCompetitors(businessId)?.best
   }
 }
 
@@ -135,6 +137,8 @@ function proposalHtml(b: Biz, input: ProposalInput, items: ProposalItem[], date:
   ul.find li { padding-left: 5mm; position: relative; }
   ul.find li::before { content: ''; position: absolute; left: 0; top: 2.2mm; width: 2mm; height: 2mm; border-radius: 50%; background: #111; }
   table { width: 100%; border-collapse: collapse; }
+  table.cmp td, table.cmp th { padding: 1.6mm 2mm 1.6mm 0; font-size: 9.5pt; text-align: left; }
+  table.cmp th { font-size: 8pt; color: #777; font-weight: 600; border-bottom: 1px solid #ddd; }
   td { padding: 2.6mm 0; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
   td.name { font-weight: 600; font-size: 11pt; }
   td.name p { font-weight: 400; font-size: 8.5pt; color: #555; margin-top: .6mm; max-width: 125mm; line-height: 1.4; }
@@ -159,6 +163,7 @@ function proposalHtml(b: Biz, input: ProposalInput, items: ProposalItem[], date:
   <div class="meta">Prepared ${fmtDate(date)}${a.ownerName.trim() ? ` by ${esc(a.ownerName.trim())}` : ''} · Valid until ${fmtDate(valid)}</div>
   <p class="intro">${esc(input.intro)}</p>
   ${input.findings.length ? `<h2>What we found</h2><ul class="find">${input.findings.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+  ${compareHtml(b.id, input.compare)}
   <h2>What we suggest</h2>
   <table>${items.map((i) => `<tr><td class="name">${esc(i.name)}${i.description ? `<p>${esc(i.description)}</p>` : ''}</td><td class="price">${price(i)}</td></tr>`).join('')}</table>
   <div class="totals">
@@ -173,6 +178,25 @@ function proposalHtml(b: Biz, input: ProposalInput, items: ProposalItem[], date:
   </ol></div>
   <footer><span>${esc(agency)}${contact.length ? ' · ' + contact.map(esc).join(' · ') : ''}</span><span>Prices exclude GST unless stated.</span></footer>
   </div></body></html>`
+}
+
+/** "How you compare": the lead vs the strongest similar business nearby (not named) vs the area average. */
+function compareHtml(businessId: number, wanted?: boolean): string {
+  if (!wanted) return ''
+  const c = compareCompetitors(businessId)
+  if (!c?.best) return ''
+  const yes = (v: boolean | null) => (v == null ? '—' : v ? 'Yes' : 'No')
+  const pct = (n: number) => `${n}%`
+  const rows: [string, string, string, string][] = [
+    ['Google rating', c.lead.rating?.toFixed(1) ?? '—', c.best.rating?.toFixed(1) ?? '—', c.area.avgRating?.toFixed(1) ?? '—'],
+    ['Google reviews', c.lead.reviewCount?.toString() ?? '—', c.best.reviewCount?.toString() ?? '—', c.area.avgReviews?.toString() ?? '—'],
+    ['Website', yes(c.lead.hasWebsite), yes(c.best.hasWebsite), pct(c.area.withWebsite)],
+    ['Running online ads', yes(c.lead.runningAds), yes(c.best.runningAds), pct(c.area.runningAds)],
+    ['Active on Instagram', yes(c.lead.instagramActive), yes(c.best.instagramActive), pct(c.area.instagramActive)]
+  ]
+  return `<h2>How you compare</h2>
+  <table class="cmp"><tr><th></th><th>You</th><th>Strongest nearby</th><th>Average (${c.area.count} ${esc(c.area.label)})</th></tr>
+  ${rows.map((r) => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table>`
 }
 
 const proposalsDir = () => path.join(app.getPath('documents'), 'NextLead proposals')
@@ -205,7 +229,8 @@ export async function createProposal(input: ProposalInput): Promise<ProposalReco
       .filter(Boolean)
       .slice(0, 10),
     items,
-    validDays: Math.max(1, Math.min(90, Math.round(Number(input.validDays) || 15)))
+    validDays: Math.max(1, Math.min(90, Math.round(Number(input.validDays) || 15))),
+    compare: !!input.compare
   }
   const now = new Date()
   const html = proposalHtml(b, clean, items, now)

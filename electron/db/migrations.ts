@@ -303,5 +303,16 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_sequence_runs_business ON sequence_runs(business_id, status);
   INSERT INTO sequences (name, steps_json) VALUES ('Standard follow-up', '[{"day":1,"kind":"whatsapp","text":"{pitch}"},{"day":3,"kind":"call","text":"Call and ask if they saw your WhatsApp message."},{"day":7,"kind":"whatsapp","text":"Hi, just following up on my message about {name}. Would a quick 10-minute chat this week work? — {owner}, {agency}"}]');
+  `,
+
+  /* v10: Google reviews read for a lead (latest reviews + what they say) */ `
+  CREATE TABLE review_checks (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    status        TEXT NOT NULL,                -- ok | no_reviews | error
+    error         TEXT,
+    reviews_json  TEXT NOT NULL DEFAULT '[]',   -- [{ rating, text, when, ownerReplied }] (no reviewer names)
+    insights_json TEXT,
+    checked_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
   `
 ]

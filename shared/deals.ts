@@ -58,6 +58,8 @@ export interface ProposalDraft {
   /** Suggested services (pre-selected) and the rest of your services. */
   items: (ProposalItem & { selected: boolean })[]
   validDays: number
+  /** A similar nearby business is doing better: the proposal can show an anonymous comparison. */
+  canCompare: boolean
 }
 
 export interface ProposalInput {
@@ -66,6 +68,8 @@ export interface ProposalInput {
   findings: string[]
   items: ProposalItem[]
   validDays: number
+  /** Add "How you compare" (anonymous: best nearby and area average). */
+  compare?: boolean
 }
 
 export interface ProposalRecord {

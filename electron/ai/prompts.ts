@@ -171,3 +171,55 @@ Rules: friendly, specific to this business, honest, never insulting or exaggerat
 - services: which of these to pitch: ${SERVICES.join('; ')}.
 Return JSON: { "pitch_call": "...", "pitch_whatsapp": "...", "services": [..] }.`
 }
+
+// ---------------- Google review insights ----------------
+
+export const ReviewThemes = z.object({
+  complaints: z
+    .array(z.object({ theme: z.string().min(2).max(60), count: z.coerce.number().int().min(1).max(50), quote: z.string().max(160) }))
+    .max(6),
+  praise: z
+    .array(z.object({ theme: z.string().min(2).max(60), count: z.coerce.number().int().min(1).max(50), quote: z.string().max(160) }))
+    .max(5),
+  summary: z.string().min(3).max(300)
+})
+export type ReviewThemes = z.infer<typeof ReviewThemes>
+
+const themeArray = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      theme: { type: 'string', description: 'A short plain-English theme, e.g. "Long waiting time"' },
+      count: { type: 'integer', description: 'How many of the reviews mention it' },
+      quote: { type: 'string', description: 'A few words quoted from one review (no names)' }
+    },
+    required: ['theme', 'count', 'quote']
+  }
+}
+export const reviewThemesJsonSchema = {
+  type: 'object',
+  properties: {
+    complaints: { ...themeArray, maxItems: 5 },
+    praise: { ...themeArray, maxItems: 4 },
+    summary: { type: 'string', description: 'One plain-English line on what customers say' }
+  },
+  required: ['complaints', 'praise', 'summary']
+}
+
+export function reviewThemesPrompt(name: string, category: string | null, reviews: { rating: number | null; text: string; when: string }[]): string {
+  return [
+    `You help a digital-marketing agency understand what customers say about a local business (${clean(category) || 'business'}).`,
+    'Read the recent Google reviews and group them into themes.',
+    '- complaints: problems customers mention (e.g. long waiting time, hard to reach by phone, hard to book an appointment, slow to reply, rude staff, high prices, cleanliness). Use these exact names when they fit: "Long waiting time", "Hard to reach by phone", "Hard to book an appointment", "Slow to reply".',
+    '- praise: what customers like.',
+    '- count: how many of these reviews mention the theme. Only include themes that really appear.',
+    '- quote: a few words from a review, in English (translate if needed). Never include names.',
+    '- summary: one fair, friendly line. Reviews may be in English, Malayalam, Hindi, Tamil or a mix.',
+    DATA_RULE,
+    dataBlock([
+      `Business: ${clean(name)}`,
+      ...reviews.map((r, i) => `Review ${i + 1} (${r.rating ?? '?'} stars, ${clean(r.when, 30)}): ${clean(r.text, 500)}`)
+    ])
+  ].join('\n')
+}

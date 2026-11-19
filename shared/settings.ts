@@ -28,6 +28,7 @@ export interface ScoringWeights {
   poorPosters: number
   weakPosters: number
   lowReputation: number
+  reviewComplaints: number
 }
 
 export interface AiPrice {
@@ -73,6 +74,12 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** Reading Google reviews (needs a Google login in Settings). */
+  reviews: {
+    dailyCap: number
+    minDelaySec: number
+    maxDelaySec: number
   }
   agency: {
     agencyName: string
@@ -161,7 +168,8 @@ export const DEFAULT_SCORING: ScoringWeights = {
   instagramInactive: 10,
   poorPosters: 12,
   weakPosters: 6,
-  lowReputation: 5
+  lowReputation: 5,
+  reviewComplaints: 6
 }
 
 export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
@@ -179,7 +187,8 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   instagramInactive: 'Instagram inactive 90+ days',
   poorPosters: 'AI poster score 4 or below',
   weakPosters: 'AI poster score 5–6',
-  lowReputation: 'Rating under 4.0 or under 20 reviews'
+  lowReputation: 'Rating under 4.0 or under 20 reviews',
+  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)'
 }
 
 export const PITCH_LANGUAGES = [
@@ -222,6 +231,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     minDelaySec: 10,
     maxDelaySec: 25,
     lowFollowerThreshold: 500
+  },
+  reviews: {
+    dailyCap: 60,
+    minDelaySec: 8,
+    maxDelaySec: 20
   },
   agency: {
     agencyName: '',

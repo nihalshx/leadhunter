@@ -288,6 +288,29 @@ anything by itself. A sequence stops on its own when the lead becomes Interested
 Not interested or Lost. Edit or add sequences in **Settings → Follow-up sequences**; messages can
 use {name}, {area}, {owner}, {agency} and {pitch} (the lead's own opening message).
 
+### Competitors nearby
+
+Each lead's page has a **Competitors nearby** card. It compares the lead with similar businesses
+near it from your own searches (same type, within 3–20 km): Google rating and reviews, website,
+mobile-friendly, running ads, active on Instagram, and an **online strength** score (0–100). It
+names the strongest one nearby, shows the area average, and writes a line for your pitch (one
+without names, one that names the competitor; copy either). Search the same niche in nearby areas
+to make the comparison richer. Proposals can include an anonymous **How you compare** table (tick
+it in the proposal box).
+
+### What reviews say (Google reviews)
+
+Google now shows reviews only to people who are signed in. Once, go to **Settings → Google
+reviews → Log in to Google** and sign in with a **spare** Google account (not your main one).
+This uses its own separate browser, so your Maps searches stay signed out. Then on a lead press
+**What reviews say → Read reviews**, or select many leads in **Leads → Read Google reviews**
+(runs in the background, with pauses and a daily limit). NextLead reads the latest ~20 reviews
+and shows the common **complaints** (long waiting time, hard to reach by phone, hard to book…),
+what customers like, the average stars and how often the owner replies. Complaints you can fix
+(phone, booking, waiting, slow replies) raise the opportunity score and appear in the pitch.
+With AI on, the AI groups the reviews (any language); without AI, keyword rules do it. Reviewer
+names are never saved. If Google asks you to verify, the window opens for you.
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

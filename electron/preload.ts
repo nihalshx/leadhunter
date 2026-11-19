@@ -148,6 +148,19 @@ const api: NextLeadApi = {
   activity: {
     get: (weeks) => invoke('activity:get', weeks)
   },
+  competitors: {
+    get: (id) => invoke('competitors:get', id)
+  },
+  reviews: {
+    get: (id) => invoke('reviews:get', id),
+    start: (ids) => invoke('reviews:start', ids),
+    stop: () => invoke('reviews:stop'),
+    state: () => invoke('reviews:state'),
+    onState: (cb) => subscribe('reviews:state', cb),
+    status: () => invoke('reviews:status'),
+    login: () => invoke('reviews:login'),
+    logout: () => invoke('reviews:logout')
+  },
   pipeline: {
     get: (q) => invoke('pipeline:get', q ?? {})
   },

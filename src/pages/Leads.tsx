@@ -10,7 +10,7 @@ import {
   type RowSelectionState,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
 import { CRM_STATUSES, EMPTY_FILTERS, type LeadFilters, type LeadRow, type SavedView } from '@shared/leads'
 import type { AppSettings } from '@shared/settings'
 import { useToast } from '@/components/Toast'
@@ -322,6 +322,11 @@ export function LeadsPage() {
     void reload()
   }
 
+  async function bulkReviews() {
+    const s = await api.reviews.start(selectedIds)
+    toast(s.running ? `Reading Google reviews for ${s.total} lead${s.total === 1 ? '' : 's'} in the background` : (s.message ?? 'Could not start'), s.running ? undefined : 'error')
+  }
+
   async function bulkDelete() {
     if (!window.confirm(`Delete ${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} for good? Their notes, call logs and screenshots are deleted too. This can't be undone.`)) return
     const n = await api.leads.remove(selectedIds)
@@ -497,6 +502,9 @@ export function LeadsPage() {
               ))}
             </Select>
           )}
+          <Button size="sm" variant="outline" onClick={bulkReviews} title="Needs a Google login (Settings → Google reviews)">
+            <MessageSquareQuote className="h-3.5 w-3.5" /> Read Google reviews
+          </Button>
           <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
             <Download className="h-3.5 w-3.5" /> Export selected
           </Button>
