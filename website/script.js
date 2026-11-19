@@ -67,9 +67,9 @@ const DOWNLOADS = {
   const tour = document.querySelector('[data-tour]')
   if (tour) {
     const LANGS = {
-      en: { label: 'English', dur: '2:09', src: 'assets/video/nextlead-tour-en.mp4', vtt: 'assets/video/nextlead-tour-en.vtt' },
-      ml: { label: 'മലയാളം', dur: '2:13', src: 'assets/video/nextlead-tour-ml.mp4', vtt: 'assets/video/nextlead-tour-ml.vtt' },
-      hi: { label: 'हिन्दी', dur: '2:22', src: 'assets/video/nextlead-tour-hi.mp4', vtt: 'assets/video/nextlead-tour-hi.vtt' }
+      en: { label: 'English', dur: '2:17', src: 'assets/video/nextlead-tour-en.mp4', vtt: 'assets/video/nextlead-tour-en.vtt' },
+      ml: { label: 'മലയാളം', dur: '2:17', src: 'assets/video/nextlead-tour-ml.mp4', vtt: 'assets/video/nextlead-tour-ml.vtt' },
+      hi: { label: 'हिन्दी', dur: '2:27', src: 'assets/video/nextlead-tour-hi.mp4', vtt: 'assets/video/nextlead-tour-hi.vtt' }
     }
     const video = tour.querySelector('video')
     let lang = 'en'
