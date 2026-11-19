@@ -1,24 +1,25 @@
 import json, os, shutil, subprocess
 V = os.path.dirname(os.path.abspath(__file__))
-SEG = json.load(open(f'{V}/voice/segments.json'))['durations']
-CUTS = {1: [(0.5, 26.9)], 2: [(0.3, 22.9)], 3: [(0.4, 16.0)], 4: [(0.3, 24.8)], 5: [(0.4, 21.1)], 6: [(0.2, 8.6), (19.8, 22.4)],
-        7: [(0.2, 11.0)], 8: [(0.2, 11.4)], 9: [(0.2, 14.0)], 10: [(0.2, 7.0)], 11: [(0.2, 13.3)]}
-LABEL = {1: "Home · today's plan", 2: 'Find businesses on Google Maps', 3: 'Leads · sorted by opportunity', 4: 'Lead audit · website & Instagram', 5: 'Call tracker',
-         6: 'Voice call notes', 7: 'Ask NextLead', 8: 'Meeting notes', 9: 'Schedules & re-checks', 10: 'Excel & Google Sheets', 11: 'Free AI · offline or any model'}
+SEG = json.load(open(f'{V}/voice12/segments.json'))['durations']
+CUTS = {1: [(0.4, 23.6)], 2: [(0.3, 21.8)], 3: [(0.3, 15.0)], 4: [(0.3, 19.4)], 5: [(0.3, 9.5), (14.0, 22.5)], 6: [(0.3, 20.0)],
+        7: [(0.2, 8.6), (23.6, 26.0)], 8: [(0.3, 9.0)], 9: [(0.3, 16.7)], 10: [(0.3, 4.5), (11.5, 15.5), (19.5, 25.5)], 11: [(0.5, 2.5), (5.0, 10.0), (10.5, 16.0)], 12: [(0.5, 6.5), (8.5, 10.5), (12.5, 18.0)]}
+LABEL = {1: "Home · today's plan & streak", 2: 'Find businesses on Google Maps', 3: 'Leads · sorted by opportunity', 4: 'Lead audit · what they need', 5: 'Competitors & review insights',
+         6: 'Call tracker · sequences · scan to call', 7: 'Voice call notes', 8: 'Pipeline board', 9: 'Proposal PDF', 10: 'Deal won · revenue & weekly report',
+         11: 'Ask NextLead · meeting notes', 12: 'Free AI · automatic backups'}
 # punch-in zooms: scene → list of (base-clip time from, to, scale, origin x%, origin y%)
-ZOOM = {4: [(4.0, 9.5, 1.32, 62, 42)], 5: [(9.5, 15.0, 1.28, 48, 34)], 6: [(8.4, 11.0, 1.45, 40, 30)], 8: [(1.0, 7.0, 1.2, 40, 28)]}
+ZOOM = {7: [(8.6, 10.8, 1.4, 35, 47)], 9: [(14.6, 16.4, 1.25, 78, 78)]}
 OUTRO = 7.0
 def build(lang):
-    out = f'{V}/comp-{lang}'; shutil.rmtree(out, ignore_errors=True)
+    out = f'{V}/comp12-{lang}'; shutil.rmtree(out, ignore_errors=True)
     shutil.copytree('/home/user/leadhunter/brag-output/composition', out, ignore=shutil.ignore_patterns('.hyperframes', 'compositions', 'voiceover.mp3', 'transcript.json', 'index.html'))
     os.makedirs(f'{out}/assets/clips'); os.makedirs(f'{out}/assets/vo'); os.makedirs(f'{out}/compositions')
     shutil.copy('/home/user/leadhunter/brag-output/composition/compositions/s9.html', f'{out}/compositions/outro.html')
     t = 0.0; clips = []; labels = []; vos = []; zooms = []
-    for n in range(1, 12):
+    for n in range(1, 13):
         base = sum(b - a for a, b in CUTS[n]); seg = SEG[lang][n - 1]
         slot = round(max(seg + 0.6, base / 1.5), 2); rate = base / slot
-        shutil.copy(f'{V}/clips/s{n:02d}.mp4', f'{out}/assets/clips/s{n:02d}.mp4')
-        shutil.copy(f'{V}/voice/{lang}-{n:02d}.wav', f'{out}/assets/vo/{n:02d}.wav')
+        shutil.copy(f'{V}/clips12/s{n:02d}.mp4', f'{out}/assets/clips/s{n:02d}.mp4')
+        shutil.copy(f'{V}/voice12/{lang}-{n:02d}.wav', f'{out}/assets/vo/{n:02d}.wav')
         start = t
         for k, (a, b) in enumerate(CUTS[n]):
             d = round((b - a) / rate, 3)
@@ -80,7 +81,7 @@ def build(lang):
 {labs}
       <div id="s9" data-composition-id="s9" data-composition-src="compositions/outro.html" data-start="{round(t, 3)}" data-duration="{OUTRO}" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
 {aud}
-      <audio id="vo12" class="clip" data-start="{round(t + 0.15, 3)}" data-duration="{SEG[lang][11]}" data-track-index="3" data-volume="1" src="assets/vo/12.wav"></audio>
+      <audio id="vo13" class="clip" data-start="{round(t + 0.15, 3)}" data-duration="{SEG[lang][12]}" data-track-index="3" data-volume="1" src="assets/vo/13.wav"></audio>
       <audio id="music" class="clip" data-start="0" data-duration="{total}" data-track-index="4" data-volume="0.09" data-fade-in="1.5" data-fade-out="3" src="assets/music/bed.mp3"></audio>
     </div>
     <script>
@@ -92,11 +93,11 @@ def build(lang):
   </body>
 </html>
 '''
-    shutil.copy(f'{V}/voice/{lang}-12.wav', f'{out}/assets/vo/12.wav')
+    shutil.copy(f'{V}/voice12/{lang}-13.wav', f'{out}/assets/vo/13.wav')
     open(f'{out}/index.html', 'w').write(html)
     # the outro scene's timings were for 7.7 s; keep its own slot
     s = open(f'{out}/compositions/outro.html').read().replace('data-duration="7.7"', f'data-duration="{OUTRO}"')
     open(f'{out}/compositions/outro.html', 'w').write(s)
-    json.dump({'vo': [[v['start'], v['dur']] for v in vos] + [[round(t + 0.15, 3), SEG[lang][11]]], 'total': total}, open(f'{V}/timings-{lang}.json', 'w'))
+    json.dump({'vo': [[v['start'], v['dur']] for v in vos] + [[round(t + 0.15, 3), SEG[lang][12]]], 'total': total}, open(f'{V}/timings12-{lang}.json', 'w'))
     print(lang, 'total', total, 'slots', [l['dur'] for l in labels])
 for lang in ['en', 'ml', 'hi']: build(lang)

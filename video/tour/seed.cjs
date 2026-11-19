@@ -71,6 +71,25 @@ const env = { ...process.env, NODE_OPTIONS: '', XDG_CONFIG_HOME: PROFILE }
     d.prepare('INSERT INTO crm (business_id,status,follow_up_date,attempts,notes) VALUES (?,?,?,?,?)').run(id, status, follow || null, attempts || 0, notes || '')
     for (let k = 0; k < (attempts || 0); k++) d.prepare("INSERT INTO call_logs (business_id,at,outcome,note) VALUES (?, datetime('now', ?), ?, ?)").run(id, `-${(attempts - k) * 2} days`, k === attempts - 1 ? (status === 'Won' ? 'Won' : status) : 'No answer', k === attempts - 1 ? notes || '' : '')
   })
+  // a year of calling history for the activity chart (deterministic pattern; weekends quieter; a 12-day streak up to today)
+  {
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
+    const ins = d.prepare("INSERT INTO call_logs (business_id,at,outcome,note) VALUES (?, ?, ?, '')")
+    const outcomes = ['No answer', 'No answer', 'Call back', 'Interested', 'Not interested', 'No answer', 'Meeting set']
+    const idList = Object.values(ids)
+    for (let back = 364; back >= 0; back--) {
+      const day = new Date(today); day.setDate(day.getDate() - back)
+      const wd = day.getDay(); const ramp = 0.35 + 0.65 * (1 - back / 365)
+      let n = wd === 0 ? (rnd() < 0.15 ? 1 : 0) : wd === 6 ? Math.floor(rnd() * 3 * ramp) : Math.floor(rnd() * 11 * ramp)
+      if (back > 12 && rnd() < 0.18) n = 0
+      if (back <= 12) n = Math.max(n, back === 0 ? 3 : 2)
+      if (back === 13) n = 0
+      for (let k = 0; k < n; k++) {
+        const t = new Date(day); t.setHours(10 + Math.floor(rnd() * 8), Math.floor(rnd() * 60), 0, 0)
+        ins.run(idList[Math.floor(rnd() * idList.length)], t.toISOString().replace('T', ' ').slice(0, 19), outcomes[Math.floor(rnd() * outcomes.length)])
+      }
+    }
+  }
   // changes found by the monthly re-check
   const ch = d.prepare("INSERT INTO lead_changes (business_id,at,kind,text,good_for_us,seen) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 days'), ?, ?, 1, 0)")
   ch.run(ids['Aster Smile Clinic'], 'website_down', 'Website stopped working'); ch.run(ids['Metro Dental Clinic'], 'stopped_ads', 'Stopped running ads'); ch.run(ids['Seaport Family Dentistry'], 'instagram_quiet', 'Instagram went quiet')

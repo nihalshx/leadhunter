@@ -8,13 +8,13 @@ for lang, d in cfg.items():
     pairs=[(s,e) for s,e in zip(st,en) if s>0.5]
     bounds=[0.0]+[x for p in pairs for x in p]+[dur]
     segs=[(bounds[i],bounds[i+1]) for i in range(0,len(bounds),2)]
-    assert len(segs)==12, (lang,len(segs))
+    assert len(segs)==13, (lang,len(segs))
     out[lang]=[]
     for i,(a,b) in enumerate(segs):
         a=max(0,a-0.05); b=min(dur,b+0.12)
         f=f'{lang}-{i+1:02d}.wav'
         subprocess.run(['ffmpeg','-y','-v','error','-ss',str(a),'-to',str(b),'-i',f'{lang}.mp3','-ac','1','-ar','44100',f],check=True)
         out[lang].append(round(b-a,2))
-slots=[round(max(out[l][i] for l in out)+0.9,1) for i in range(12)]
+slots=[round(max(out[l][i] for l in out)+0.9,1) for i in range(13)]
 json.dump({'durations':out,'slots':slots,'total':round(sum(slots),1)},open('segments.json','w'),indent=1)
 print(json.dumps(out)); print('slots',slots,'total',sum(slots))
