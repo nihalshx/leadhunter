@@ -167,6 +167,26 @@ a different provider), click **Test connection** and pick a model from the list.
 per use; the "Max AI requests per day" setting also caps your spend. Providers marked *Text only*
 still write pitches, but skip the website-design and Instagram-poster picture reviews.
 
+### NextLead offline AI (free, private, no key)
+
+**Settings → AI models → NextLead offline AI.** NextLead shows your computer's memory, free disk
+and graphics card, and suggests a model:
+
+| Model | Download | For computers with |
+|---|---|---|
+| Qwen3 1.7B | 1.8 GB | less than 8 GB memory |
+| Gemma 4 E2B | 3.4 GB | 8 GB memory |
+| Gemma 4 E4B | 5.2 GB | 16 GB memory (best balance, better Malayalam/Hindi/Tamil) |
+| Gemma 4 26B | 14.4 GB | 32 GB memory or a strong graphics card |
+
+Click **Download** (you can pause and resume; the file is checked so a damaged download is never
+used), then **Use this model**. After that, pitches are written on your laptop: free, no daily
+limit, nothing leaves the computer, works without internet. Without a graphics card a pitch takes
+about 10–40 seconds, fine during a search. The offline models read text only: for website and
+Instagram picture reviews choose a picture-capable provider (e.g. free Gemini) under *Picture
+reviews*. The model frees its memory after 10 idle minutes. Some Intel Xeon server/workstation
+processors aren't supported; NextLead says so and you can use Gemini or Ollama instead.
+
 ### Pitch rules, picture-review model, AI usage and budget
 
 - **Settings → Agency profile:** *Rules for every AI pitch* (one per line, e.g. "Never mention price

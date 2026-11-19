@@ -25,7 +25,8 @@ async function getL(): Promise<any> {
   if (llama) return llama
   const { getLlama } = await nl()
   try {
-    llama = await getLlama()
+    // NEXTLEAD_LLM_GPU=off: the graphics card crashed the engine before; use the processor only.
+    llama = await getLlama(process.env.NEXTLEAD_LLM_GPU === 'off' ? { gpu: false } : undefined)
   } catch {
     llama = await getLlama({ gpu: false })
   }

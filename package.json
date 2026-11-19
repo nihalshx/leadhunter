@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "electron-vite build && electron-builder --publish never",
     "dist:win": "electron-vite build && electron-builder --win --x64 --publish never",
-    "dist:mac": "electron-vite build && electron-builder --mac --x64 --arm64 --publish never"
+    "dist:mac": "electron-vite build && electron-builder --mac --x64 --arm64 --publish never",
+    "postinstall": "node scripts/patch-node-llama-cpp.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

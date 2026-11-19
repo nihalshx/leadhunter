@@ -40,9 +40,16 @@ const pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) 
 let idleTimer: NodeJS.Timeout | null = null
 let chain: Promise<unknown> = Promise.resolve()
 
+/** Set after the engine crashed while loading with the graphics card: use the processor from then on. */
+let cpuOnly = false
+
 function startWorker(): UtilityProcess {
   if (worker) return worker
-  const w = utilityProcess.fork(path.join(__dirname, 'llm-worker.js'), [], { serviceName: 'NextLead offline AI', stdio: 'pipe' })
+  const w = utilityProcess.fork(path.join(__dirname, 'llm-worker.js'), [], {
+    serviceName: 'NextLead offline AI',
+    stdio: 'pipe',
+    ...(cpuOnly ? { env: { ...process.env, NEXTLEAD_LLM_GPU: 'off' } } : {})
+  })
   // The engine's own messages go to NextLead's log (useful when a model won't load).
   const toLog = (buf: Buffer) => {
     for (const line of buf.toString().split('\n')) if (line.trim() && !/prebuilt binary .* not compatible/i.test(line)) log.info(`[offline AI] ${line.trim().slice(0, 300)}`)
@@ -108,7 +115,17 @@ export function localGenerate(modelId: string, prompt: string, system: string, s
     if (!m || !isDownloaded(modelId)) throw new Error('The offline AI model is not downloaded yet. Download it in Settings → AI models.')
     if (idleTimer) clearTimeout(idleTimer)
     try {
-      const loaded = await ask<{ gpu: string | false; gpuLayers: number; contextSize: number }>({ type: 'load', path: filePath(m), contextSize: CONTEXT }, 5 * 60_000)
+      const loadMsg = { type: 'load', path: filePath(m), contextSize: CONTEXT }
+      let loaded: { gpu: string | false; gpuLayers: number; contextSize: number }
+      try {
+        loaded = await ask(loadMsg, 5 * 60_000)
+      } catch (err) {
+        // A graphics driver can crash the engine (as Yogurt found): try once more on the processor only.
+        if (cpuOnly || worker) throw err
+        cpuOnly = true
+        log.warn('Offline AI crashed while loading; trying again on the processor only')
+        loaded = await ask(loadMsg, 5 * 60_000)
+      }
       return await ask<{ text: string; inputTokens: number; outputTokens: number; ms: number }>({ type: 'generate', prompt, system, schema, maxTokens }).then((r) => {
         log.info(`Offline AI (${m.name}, ${loaded.gpu || 'processor'}): ${r.outputTokens} tokens in ${(r.ms / 1000).toFixed(1)} s`)
         return r

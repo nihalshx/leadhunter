@@ -56,3 +56,26 @@ SOFTWARE.
   added Ollama and a generic OpenAI-compatible option, rewritten error messages.
 
 A copy of the Apache License 2.0 is available at https://www.apache.org/licenses/LICENSE-2.0.
+
+---
+
+## Yogurt (Frigade)
+
+- Source: https://github.com/FrigadeHQ/yogurt
+- License: MIT — Copyright (c) 2026 Frigade
+- Used for: the offline-AI model list with download addresses and SHA-256 checksums
+  (`catalog/catalog.json`, adapted in `shared/localAi.ts`), the approach of running node-llama-cpp
+  in an Electron utility process, and the node-llama-cpp binary-test patch
+  (`patches/node-llama-cpp@3.22.1.patch`, re-implemented in `scripts/patch-node-llama-cpp.cjs`).
+  Ideas (not code) for the tray, notifications, Electron fuses and auto-update flow.
+
+MIT License: Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions: The above copyright notice and
+this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+
+The offline-AI models are downloaded by the user from Hugging Face and are not part of NextLead:
+Gemma 4 (Google) and Qwen3 (Alibaba Cloud), Apache-2.0.
