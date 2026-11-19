@@ -148,6 +148,18 @@ const api: NextLeadApi = {
   activity: {
     get: (weeks) => invoke('activity:get', weeks)
   },
+  report: {
+    weekly: (offset) => invoke('report:weekly', offset ?? 0)
+  },
+  autoBackup: {
+    status: () => invoke('backup:status'),
+    now: () => invoke('backup:now'),
+    open: () => invoke('backup:open'),
+    pickFolder: () => invoke('backup:pickFolder')
+  },
+  onboarding: {
+    status: () => invoke('onboarding:status')
+  },
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },

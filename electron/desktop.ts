@@ -2,6 +2,7 @@
 // tray when the window is closed, start at login, the morning "today" notification, and
 // alerts when a search finishes or needs the owner.
 
+import { weeklyReport } from './report'
 import path from 'node:path'
 import { app, BrowserWindow, Menu, Notification, Tray, nativeImage } from 'electron'
 import { getDb } from './db'
@@ -161,6 +162,34 @@ export function checkDigest(force = false): void {
   }
 }
 
+// ---------- Weekly report (Monday morning) ----------
+
+const WEEKLY_KEY = 'weekly_report_sent'
+
+/** Once a week, after the reminder time on the first day NextLead runs that week: last week's report. */
+export function checkWeekly(force = false): void {
+  try {
+    const s = getSettings()
+    if (!force && !s.desktop.weeklyReport && !s.telegram.weekly) return
+    const now = new Date()
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+    const key = `${monday.getFullYear()}-${monday.getMonth() + 1}-${monday.getDate()}`
+    const [h, m] = (s.desktop.digestTime || '09:00').split(':').map(Number)
+    if (!force && now.getHours() * 60 + now.getMinutes() < (h || 0) * 60 + (m || 0)) return
+    const db = getDb()
+    if (!force && db.prepare('SELECT value FROM settings WHERE key = ?').pluck().get(WEEKLY_KEY) === key) return
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(WEEKLY_KEY, key)
+    const r = weeklyReport(1)
+    // Nothing happened and nothing is planned: no need to bother anyone.
+    if (!force && !r.now.calls && !r.now.meetings && !r.now.newLeads && !r.followUpsNextWeek) return
+    if (s.desktop.weeklyReport) notify(`Your week in NextLead (${r.label})`, r.highlights.slice(0, 3).join(' '), '/')
+    telegramAlert('weekly', `Your week (${r.label})`, r.highlights.map((x) => `• ${x}`).join('\n'))
+    log.info(`Weekly report sent for ${r.label}`)
+  } catch (err) {
+    log.warn('Weekly report failed', err)
+  }
+}
+
 // ---------- Job alerts ----------
 
 /** A search finished or needs the owner. Shown only while the window isn't in front. */
@@ -204,6 +233,7 @@ export function initDesktop(opts: { getWindow: () => BrowserWindow | null; creat
   setTimeout(() => checkDigest(), 20_000)
   setInterval(() => {
     checkDigest()
+    checkWeekly()
     refreshTray()
   }, 60_000).unref?.()
 }

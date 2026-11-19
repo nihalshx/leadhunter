@@ -285,7 +285,9 @@ export function setStatusForLeads(ids: number[], status: string): void {
   db.transaction(() => {
     for (const id of ids) {
       db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(id)
+      const before = db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(id) as string | null
       db.prepare("UPDATE crm SET status = ?, updated_at = datetime('now') WHERE business_id = ?").run(status, id)
+      if (before !== status) db.prepare('INSERT INTO status_changes (business_id, from_status, to_status) VALUES (?, ?, ?)').run(id, before, status)
     }
   })()
 }

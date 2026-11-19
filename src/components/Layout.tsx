@@ -4,6 +4,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { UpdateBanner } from './Updates'
 import { RecordingBar, RecordMeetingDialog } from './MeetingRecording'
 import { ReviewRunPill } from './Reviews'
+import { FirstRunGuide } from './Onboarding'
 import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
@@ -172,6 +173,7 @@ export function Layout() {
       </main>
       <RecordMeetingDialog />
       <ReviewRunPill />
+      <FirstRunGuide />
     </div>
   )
 }

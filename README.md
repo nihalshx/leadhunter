@@ -311,6 +311,33 @@ what customers like, the average stars and how often the owner replies. Complain
 With AI on, the AI groups the reviews (any language); without AI, keyword rules do it. Reviewer
 names are never saved. If Google asks you to verify, the window opens for you.
 
+### Weekly report
+
+Home has a **This week** card: calls, meetings recorded, leads that became Interested, meetings
+set, won and new leads, each next to the week before (green up, red down), plus highlights such as
+your best day and money won. Switch to **Last week**, or press **Copy** to paste the report into
+WhatsApp. Every Monday morning (at your reminder time) NextLead shows last week's report as a
+desktop note and, if Telegram is connected, sends it there (Settings → Reminders / Telegram).
+
+### Scan to call
+
+Prefer calling from your own phone? On a lead press **Scan to call** (in the Call Tracker press
+**q** or the QR button): point your phone's camera at the code and tap the number to dial. The
+**WhatsApp** tab opens the chat on your phone with the message already written.
+
+### Automatic backups
+
+Once a day NextLead saves a copy of all your data to **Documents → NextLead backups** and keeps
+the newest 14 (Settings → Data → Automatic backups: on/off, folder, how many to keep, Back up
+now). Choose a folder that syncs to Google Drive or OneDrive to keep a copy off the laptop. To go
+back to a backup, use **Restore** and pick a file from that folder.
+
+### First-run guide
+
+A fresh install opens a short setup: your name and agency, service prices, AI (optional),
+Instagram and Google logins (optional) and your first search. Home then shows a **Getting
+started** checklist until everything is set up (hide it any time).
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

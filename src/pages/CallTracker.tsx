@@ -11,6 +11,7 @@ import { useToast } from '@/components/Toast'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
 import { SequenceTasksCard } from '@/components/Sequences'
+import { ScanToCall } from '@/components/QrCode'
 import type { SequenceTask } from '@shared/sequences'
 
 /** Quick outcome buttons, with their keyboard keys. */
@@ -32,6 +33,7 @@ export function CallTrackerPage() {
   const noteRef = useRef<HTMLInputElement>(null)
 
   const [tasks, setTasks] = useState<SequenceTask[]>([])
+  const [qrFor, setQrFor] = useState<number | null>(null)
   const refresh = useCallback(
     () =>
       Promise.all([api.crm.queue(), api.sequences.tasks()]).then(([q, t]) => {
@@ -78,6 +80,7 @@ export function CallTrackerPage() {
       else if (e.key === 'ArrowUp' || e.key === 'k') setSelected((i) => Math.max(0, i - 1))
       else if ((e.key === 'Enter' || e.key === 'c') && row.phoneE164) window.open(`tel:${row.phoneE164}`)
       else if (e.key === 'w' && row.phoneE164 && row.phoneType === 'mobile') window.open(waLink(row))
+      else if (e.key === 'q' && row.phoneE164) setQrFor((v) => (v === row.id ? null : row.id))
       else if (e.key === 'n') {
         e.preventDefault()
         noteRef.current?.focus()
@@ -176,6 +179,16 @@ export function CallTrackerPage() {
                   <MessageCircle className="h-4 w-4" />
                 </a>
               )}
+              <ScanToCall
+                e164={row.phoneE164}
+                display={row.phoneDisplay ?? row.phoneE164}
+                mobile={row.phoneType === 'mobile'}
+                whatsappText={row.pitchWhatsapp}
+                size="sm"
+                label={false}
+                open={qrFor === row.id}
+                onOpenChange={(v) => setQrFor(v ? row.id : null)}
+              />
             </>
           ) : (
             <Badge tone="danger">No phone</Badge>
@@ -191,7 +204,7 @@ export function CallTrackerPage() {
       <div className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
         <Keyboard className="h-4 w-4" />
         <span>
-          <kbd>↑</kbd>/<kbd>↓</kbd> move · <kbd>Enter</kbd> call · <kbd>w</kbd> WhatsApp · <kbd>1</kbd>–<kbd>5</kbd> what happened · <kbd>n</kbd> note · <kbd>v</kbd> voice note
+          <kbd>↑</kbd>/<kbd>↓</kbd> move · <kbd>Enter</kbd> call · <kbd>w</kbd> WhatsApp · <kbd>q</kbd> QR to call from your phone · <kbd>1</kbd>–<kbd>5</kbd> what happened · <kbd>n</kbd> note · <kbd>v</kbd> voice note
         </span>
       </div>
       <div className="space-y-6">

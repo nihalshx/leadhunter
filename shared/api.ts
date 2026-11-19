@@ -17,6 +17,9 @@ import type { MeetingView, StartMeetingInput } from './meetings'
 import type { ActivityData } from './activity'
 import type { PipelineColumn, PipelineQuery } from './pipeline'
 import type { CompetitorComparison } from './competitors'
+import type { WeeklyReport } from './report'
+import type { AutoBackupStatus } from './backup'
+import type { OnboardingStatus } from './onboarding'
 import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
@@ -217,6 +220,20 @@ export interface NextLeadApi {
   activity: {
     /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
     get(weeks?: number): Promise<ActivityData>
+  }
+  report: {
+    /** 0 = this week so far, 1 = last week. */
+    weekly(offset?: number): Promise<WeeklyReport>
+  }
+  autoBackup: {
+    status(): Promise<AutoBackupStatus>
+    /** Back up now (today's file). */
+    now(): Promise<AutoBackupStatus>
+    open(): Promise<void>
+    pickFolder(): Promise<AutoBackupStatus>
+  }
+  onboarding: {
+    status(): Promise<OnboardingStatus>
   }
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */

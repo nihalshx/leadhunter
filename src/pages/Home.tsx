@@ -13,6 +13,8 @@ import { MeetingsCard } from '@/components/Meetings'
 import { ActivityGrid, HeatLegend, StreakStats } from '@/components/ActivityChart'
 import { useActivity } from '@/lib/activity'
 import { formatINR, type RevenueSummary } from '@shared/deals'
+import { WeeklyReportCard } from '@/components/WeeklyReport'
+import { GettingStartedCard } from '@/components/Onboarding'
 
 const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
   { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
@@ -61,6 +63,7 @@ export function HomePage() {
           </>
         }
       />
+      <GettingStartedCard />
       {data && data.totals.leads > 0 && <TodayCard plan={data.today} />}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {CARDS.map(({ key, label, icon: Icon, to }) => (
@@ -83,6 +86,7 @@ export function HomePage() {
         <AiPendingButton />
       </div>
       <ActivityCard />
+      {data && data.totals.leads > 0 && <WeeklyReportCard />}
       {data && data.totals.leads > 0 && <RevenueCard />}
       <MeetingsCard />
 

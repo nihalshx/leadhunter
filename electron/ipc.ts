@@ -36,6 +36,9 @@ import type { StartMeetingInput } from '@shared/meetings'
 import { getActivity } from './activity'
 import { deleteDeal, getDeal, revenueSummary, saveDeal } from './deals'
 import { pipeline } from './pipeline'
+import { weeklyReport } from './report'
+import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
+import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
 import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
 import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
@@ -300,6 +303,17 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('mcp:status', () => mcpStatus())
 
   listenForSequenceEvents()
+  handle('report:weekly', (offset?: number) => weeklyReport(Number(offset) || 0))
+  handle('backup:status', () => backupStatus())
+  handle('backup:now', () => runBackup())
+  handle('backup:open', () => openBackupFolder())
+  handle('backup:pickFolder', async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const choice = await dialog.showOpenDialog(win, { title: 'Folder for automatic backups', defaultPath: backupFolder(), properties: ['openDirectory', 'createDirectory'] })
+    if (!choice.canceled && choice.filePaths[0]) saveSettings({ backup: { folder: choice.filePaths[0] } })
+    return backupStatus()
+  })
+  handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
   handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
   handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))

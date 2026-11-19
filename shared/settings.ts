@@ -117,8 +117,25 @@ export interface AppSettings {
     closeToTray: boolean
     /** Open NextLead (in the tray) when the computer starts. */
     startAtLogin: boolean
+    /** Monday-morning note with last week's report. */
+    weeklyReport: boolean
+  }
+  /** Automatic daily copy of the database. */
+  backup: {
+    auto: boolean
+    /** Folder for automatic backups; '' = Documents/NextLead backups. */
+    folder: string
+    /** How many daily backups to keep. */
+    keep: number
+  }
+  /** First-run guide and the Getting started checklist on Home. */
+  onboarding: {
+    done: boolean
+    checklistHidden: boolean
   }
   telegram: {
+    /** Monday-morning weekly report. */
+    weekly: boolean
     /** Morning plan (same time as the desktop reminder). */
     digest: boolean
     /** Results of schedules (new businesses, changes on leads). */
@@ -269,9 +286,20 @@ export const DEFAULT_SETTINGS: AppSettings = {
     digestTime: '09:00',
     jobAlerts: true,
     closeToTray: true,
-    startAtLogin: false
+    startAtLogin: false,
+    weeklyReport: true
+  },
+  backup: {
+    auto: true,
+    folder: '',
+    keep: 14
+  },
+  onboarding: {
+    done: false,
+    checklistHidden: false
   },
   telegram: {
+    weekly: true,
     digest: true,
     scheduleResults: true,
     searchAlerts: true

@@ -145,6 +145,11 @@ export function markScoringDone(searchId: number, businessId: number): void {
 
 // ---------------- CRM ----------------
 
+/** Keep a history of status changes (the weekly report counts them). */
+export function recordStatusChange(businessId: number, from: string | null, to: string): void {
+  getDb().prepare('INSERT INTO status_changes (business_id, from_status, to_status) VALUES (?, ?, ?)').run(businessId, from, to)
+}
+
 export function updateCrm(businessId: number, patch: CrmUpdate): void {
   const sets: string[] = []
   const values: unknown[] = []
@@ -164,7 +169,10 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
   db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
   const before = patch.status !== undefined ? (db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) : null
   db.prepare(`UPDATE crm SET ${sets.join(', ')} WHERE business_id = ?`).run(...values, businessId)
-  if (patch.status !== undefined && before !== patch.status) emitEvent('lead.status_changed', { businessId, from: before, to: patch.status })
+  if (patch.status !== undefined && before !== patch.status) {
+    recordStatusChange(businessId, before, patch.status)
+    emitEvent('lead.status_changed', { businessId, from: before, to: patch.status })
+  }
 }
 
 /** Status a call outcome leads to. */
@@ -213,7 +221,10 @@ export function logCall(businessId: number, input: LogCallInput): void {
     note: input.note.trim(),
     followUpDate: (db.prepare('SELECT follow_up_date FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) ?? null
   })
-  if (statusBefore !== status) emitEvent('lead.status_changed', { businessId, from: statusBefore, to: status })
+  if (statusBefore !== status) {
+    recordStatusChange(businessId, statusBefore, status)
+    emitEvent('lead.status_changed', { businessId, from: statusBefore, to: status })
+  }
 }
 
 export function listCallLogs(businessId: number): CallLog[] {

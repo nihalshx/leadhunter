@@ -4,6 +4,7 @@ import { AiPendingButton } from '@/components/AiPending'
 import { useAiMode } from '@/lib/aiMode'
 import type { InstagramLoginStatus } from '@shared/instagram'
 import type { AppInfo } from '@shared/api'
+import type { AutoBackupStatus } from '@shared/backup'
 import {
   PITCH_LANGUAGES,
   SCORING_LABELS,
@@ -57,7 +58,7 @@ export function SettingsPage() {
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
   const withoutTheme = (x: AppSettings | null) =>
-    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, mcp: undefined, ai: { ...x.ai, enabled: undefined }, agency: { ...x.agency, logoFile: undefined } } : x
+    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, mcp: undefined, ai: { ...x.ai, enabled: undefined }, agency: { ...x.agency, logoFile: undefined }, backup: { ...x.backup, folder: undefined }, onboarding: undefined } : x
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -82,6 +83,9 @@ export function SettingsPage() {
       rest.ai = { ...rest.ai, enabled: undefined as unknown as boolean }
       // The logo is saved by its own picker.
       rest.agency = { ...rest.agency, logoFile: undefined as unknown as string }
+      // The backup folder picker and the Getting started checklist save themselves.
+      rest.backup = { ...rest.backup, folder: undefined as unknown as string }
+      ;(rest as Partial<AppSettings>).onboarding = undefined
       const result = await api.settings.save(rest)
       setSaved(result)
       setDraft(result)
@@ -156,6 +160,7 @@ export function SettingsPage() {
                   <Switch checked={draft.telegram.digest} onChange={(v) => update('telegram', { digest: v })} label="Morning plan (at the time set in Reminders & startup)" />
                   <Switch checked={draft.telegram.scheduleResults} onChange={(v) => update('telegram', { scheduleResults: v })} label="Schedule results (new businesses, changes on leads)" />
                   <Switch checked={draft.telegram.searchAlerts} onChange={(v) => update('telegram', { searchAlerts: v })} label="A search finished or needs me" />
+                  <Switch checked={draft.telegram.weekly} onChange={(v) => update('telegram', { weekly: v })} label="Weekly report on Monday morning" />
                 </div>
               </TelegramCard>
               <WebhooksCard />
@@ -170,7 +175,7 @@ export function SettingsPage() {
           {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
-          {tab === 'Data' && <DataTab />}
+          {tab === 'Data' && <DataTab s={draft} update={update} />}
           {tab === 'Appearance' && <AppearanceTab />}
           {tab === 'About & updates' && <AboutUpdatesTab s={draft} update={update} />}
         </div>
@@ -765,6 +770,7 @@ function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
             </Field>
           )}
         </div>
+        <Switch checked={d.weeklyReport} onChange={(v) => update('desktop', { weeklyReport: v })} label="Monday morning: a short report of last week (calls, meetings, wins)" />
         <Switch checked={d.jobAlerts} onChange={(v) => update('desktop', { jobAlerts: v })} label="Tell me when a search finishes or needs me (e.g. Google asks for a check)" />
         <Switch
           checked={d.closeToTray}
@@ -873,7 +879,69 @@ function formatBytes(n: number): string {
   return `${(n / 1024 ** 3).toFixed(2)} GB`
 }
 
-function DataTab() {
+function AutoBackupCard({ s, update }: { s: AppSettings; update: Updater }) {
+  const toast = useToast()
+  const [st, setSt] = useState<AutoBackupStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => void api.autoBackup.status().then(setSt), [])
+  const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return (
+    <Card className="mb-6">
+      <CardHeader
+        title="Automatic backups"
+        description="Once a day NextLead saves a copy of all your data to a folder and keeps the newest ones. Pick a folder that syncs (Google Drive, OneDrive) to keep a copy off this laptop too."
+      />
+      <CardBody className="space-y-4">
+        <Switch checked={s.backup.auto} onChange={(v) => update('backup', { auto: v })} label="Back up automatically every day" />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Folder:</span>
+          <code className="max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs">{st?.folder ?? '…'}</code>
+          <Button size="sm" variant="outline" onClick={async () => setSt(await api.autoBackup.pickFolder())}>
+            Change…
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void api.autoBackup.open()}>
+            <FolderOpen className="h-3.5 w-3.5" /> Open
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-end gap-4">
+          <Field label="Keep the newest">
+            <div className="flex items-center gap-2">
+              <Input type="number" min={1} max={365} className="w-24" value={s.backup.keep} onChange={(e) => update('backup', { keep: Math.max(1, Number(e.target.value) || 14) })} />
+              <span className="text-sm text-muted-foreground">daily backups</span>
+            </div>
+          </Field>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              const r = await api.autoBackup.now()
+              setSt(r)
+              setBusy(false)
+              toast(r.error ? `Backup failed: ${r.error}` : 'Backup saved', r.error ? 'error' : undefined)
+            }}
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Back up now
+          </Button>
+        </div>
+        <div className="text-sm">
+          {st?.error ? (
+            <span className="text-danger">Last automatic backup failed: {st.error}</span>
+          ) : st?.last ? (
+            <span className="text-muted-foreground">
+              Last backup: <b className="text-foreground">{when(st.last.at)}</b> · {(st.last.bytes / 1048576).toFixed(1)} MB · {st.files.length} kept
+            </span>
+          ) : (
+            <span className="text-muted-foreground">No backup yet — the first one is made a minute after NextLead starts.</span>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">To go back to a backup: Restore (below) and pick a file from this folder.</p>
+      </CardBody>
+    </Card>
+  )
+}
+
+function DataTab({ s, update }: { s: AppSettings; update: Updater }) {
   const toast = useToast()
   const [info, setInfo] = useState<AppInfo>()
   const [sizes, setSizes] = useState<{ databaseBytes: number; mediaBytes: number }>()
@@ -900,6 +968,7 @@ function DataTab() {
 
   return (
     <>
+      <AutoBackupCard s={s} update={update} />
       <Card>
         <CardHeader title="Your data" description="All leads, notes and settings are stored in one file on this computer." />
         <CardBody className="space-y-4">

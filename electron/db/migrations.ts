@@ -314,5 +314,16 @@ export const MIGRATIONS: string[] = [
     insights_json TEXT,
     checked_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
+  `,
+
+  /* v11: every status change (for the weekly report: how many became Interested / Meeting set / Won) */ `
+  CREATE TABLE status_changes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    from_status TEXT,
+    to_status   TEXT NOT NULL,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_status_changes_at ON status_changes(at);
   `
 ]

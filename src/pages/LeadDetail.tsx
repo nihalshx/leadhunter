@@ -33,6 +33,7 @@ import { DealPanel, ProposalsPanel } from '@/components/Deals'
 import { LeadSequencePanel } from '@/components/Sequences'
 import { CompetitorsPanel } from '@/components/Competitors'
 import { ReviewsPanel } from '@/components/Reviews'
+import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -161,6 +162,7 @@ export function LeadDetailPage() {
                 <Button variant="outline" onClick={() => copy(primary.display)}>
                   <Copy className="h-4 w-4" /> Copy number
                 </Button>
+                <ScanToCall e164={primary.e164} display={primary.display} mobile={primary.type === 'mobile'} whatsappText={lead.insights?.pitchWhatsapp} />
               </>
             )}
             {lead.mapsUrl && (

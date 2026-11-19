@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Crosshair, Loader2, MapPin, Play, Search } from 'lucide-react'
 import { DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
 import { api } from '@/lib/api'
@@ -38,8 +38,10 @@ function spanKm(b: BBox): number {
 export function NewSearchPage() {
   const toast = useToast()
   const navigate = useNavigate()
-  const [niche, setNiche] = useState('')
-  const [location, setLocation] = useState('')
+  // The first-run guide can open this screen with ?niche=…&location=… filled in.
+  const [params] = useSearchParams()
+  const [niche, setNiche] = useState(() => params.get('niche') ?? '')
+  const [location, setLocation] = useState(() => params.get('location') ?? '')
   const [results, setResults] = useState<GeocodeResult[] | null>(null)
   const [place, setPlace] = useState<Place | null>(null)
   const [finding, setFinding] = useState(false)
