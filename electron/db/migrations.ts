@@ -256,5 +256,29 @@ export const MIGRATIONS: string[] = [
     updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   CREATE INDEX idx_meetings_business ON meetings(business_id);
+  `,
+
+  /* v8: deals won (value and monthly retainer) and proposals sent */ `
+  CREATE TABLE deals (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    services_json TEXT NOT NULL DEFAULT '[]',
+    one_time      INTEGER NOT NULL DEFAULT 0,   -- rupees
+    monthly       INTEGER NOT NULL DEFAULT 0,   -- rupees per month (retainer)
+    months        INTEGER,                      -- how long the retainer runs; NULL = ongoing
+    start_date    TEXT NOT NULL,                -- YYYY-MM-DD
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE proposals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    file_path   TEXT NOT NULL,
+    items_json  TEXT NOT NULL,
+    one_time    INTEGER NOT NULL DEFAULT 0,
+    monthly     INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_proposals_business ON proposals(business_id);
   `
 ]

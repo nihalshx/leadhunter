@@ -55,7 +55,7 @@ export function SettingsPage() {
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
   const withoutTheme = (x: AppSettings | null) =>
-    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, mcp: undefined, ai: { ...x.ai, enabled: undefined } } : x
+    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, mcp: undefined, ai: { ...x.ai, enabled: undefined }, agency: { ...x.agency, logoFile: undefined } } : x
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -78,6 +78,8 @@ export function SettingsPage() {
       const { theme: _theme, savedViews: _views, webhooks: _hooks, mcp: _mcp, ...rest } = draft
       // The AI mode switch saves itself (sidebar / this page), so don't overwrite it from the form.
       rest.ai = { ...rest.ai, enabled: undefined as unknown as boolean }
+      // The logo is saved by its own picker.
+      rest.agency = { ...rest.agency, logoFile: undefined as unknown as string }
       const result = await api.settings.save(rest)
       setSaved(result)
       setDraft(result)
@@ -615,6 +617,27 @@ function InstagramTab({ s, update }: { s: AppSettings; update: Updater }) {
 
 // ---------------- Agency ----------------
 
+function LogoPicker() {
+  const toast = useToast()
+  const [logo, setLogo] = useState<string | null>(null)
+  useEffect(() => void api.agency.logo().then(setLogo), [])
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-10 w-28 items-center justify-center overflow-hidden rounded-lg border bg-white">
+        {logo ? <img src={logo} alt="Your logo" className="max-h-8 max-w-24 object-contain" /> : <span className="text-xs text-neutral-400">No logo</span>}
+      </div>
+      <Button size="sm" variant="outline" onClick={() => api.agency.pickLogo().then(setLogo, (e: Error) => toast(e.message, 'error'))}>
+        {logo ? 'Change' : 'Choose image'}
+      </Button>
+      {logo && (
+        <Button size="sm" variant="ghost" onClick={() => api.agency.clearLogo().then(setLogo)}>
+          Remove
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
   const a = s.agency
   const setService = (i: number, patch: Partial<(typeof a.services)[number]>) =>
@@ -622,7 +645,7 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
 
   return (
     <Card>
-      <CardHeader title="Agency profile" description="Used to write call openers and WhatsApp messages that sound like you." />
+      <CardHeader title="Agency profile" description="Used to write call openers and WhatsApp messages that sound like you, and on your proposals." />
       <CardBody className="space-y-5">
         <Grid>
           <Field label="Agency name">
@@ -630,6 +653,18 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
           </Field>
           <Field label="Your name">
             <Input value={a.ownerName} onChange={(e) => update('agency', { ownerName: e.target.value })} />
+          </Field>
+          <Field label="Phone (on proposals)">
+            <Input value={a.phone} placeholder="+91 98xxx xxxxx" onChange={(e) => update('agency', { phone: e.target.value })} />
+          </Field>
+          <Field label="Email (on proposals)">
+            <Input type="email" value={a.email} onChange={(e) => update('agency', { email: e.target.value })} />
+          </Field>
+          <Field label="Website (on proposals)">
+            <Input value={a.website} placeholder="youragency.in" onChange={(e) => update('agency', { website: e.target.value })} />
+          </Field>
+          <Field label="Logo (on proposals)">
+            <LogoPicker />
           </Field>
           <Field label="Pitch language">
             <Select value={a.pitchLanguage} onChange={(e) => update('agency', { pitchLanguage: e.target.value })}>
@@ -640,7 +675,8 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
           </Field>
         </Grid>
         <div>
-          <div className="mb-2 text-xs font-medium">Services you offer (starting price is optional)</div>
+          <div className="mb-1 text-xs font-medium">Services you offer (starting price is optional)</div>
+          <p className="mb-2 text-xs text-muted-foreground">Prices fill in your proposals. Write monthly ones like “₹8,000/month”.</p>
           <div className="space-y-2">
             {a.services.map((sv, i) => (
               <div key={i} className="flex gap-2">

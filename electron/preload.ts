@@ -148,6 +148,25 @@ const api: NextLeadApi = {
   activity: {
     get: (weeks) => invoke('activity:get', weeks)
   },
+  deals: {
+    get: (id) => invoke('deals:get', id),
+    save: (d) => invoke('deals:save', d),
+    remove: (id) => invoke('deals:delete', id),
+    revenue: () => invoke('revenue:summary')
+  },
+  proposals: {
+    draft: (id) => invoke('proposals:draft', id),
+    create: (input) => invoke('proposals:create', input),
+    list: (id) => invoke('proposals:list', id),
+    open: (id) => invoke('proposals:open', id),
+    show: (id) => invoke('proposals:show', id),
+    remove: (id) => invoke('proposals:delete', id)
+  },
+  agency: {
+    logo: () => invoke('agency:logo'),
+    pickLogo: () => invoke('agency:pickLogo'),
+    clearLogo: () => invoke('agency:clearLogo')
+  },
   meetings: {
     list: (businessId) => invoke('meetings:list', businessId ?? null),
     get: (id) => invoke('meetings:get', id),

@@ -34,6 +34,8 @@ import {
 } from './meetings'
 import type { StartMeetingInput } from '@shared/meetings'
 import { getActivity } from './activity'
+import { deleteDeal, getDeal, revenueSummary, saveDeal } from './deals'
+import { createProposal, deleteProposal, importLogo, listProposals, logoPreview, openProposal, proposalDraft, showProposal } from './proposal'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
@@ -288,6 +290,28 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('mcp:status', () => mcpStatus())
 
+  handle('deals:get', (id: number) => getDeal(Number(id)))
+  handle('deals:save', (d) => saveDeal(d))
+  handle('deals:delete', (id: number) => deleteDeal(Number(id)))
+  handle('revenue:summary', () => revenueSummary())
+  handle('proposals:draft', (id: number) => proposalDraft(Number(id)))
+  handle('proposals:create', (input) => createProposal(input))
+  handle('proposals:list', (id: number) => listProposals(Number(id)))
+  handle('proposals:open', (id: number) => openProposal(Number(id)))
+  handle('proposals:show', (id: number) => showProposal(Number(id)))
+  handle('proposals:delete', (id: number) => deleteProposal(Number(id)))
+  handle('agency:logo', () => logoPreview())
+  handle('agency:pickLogo', async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const choice = await dialog.showOpenDialog(win, { title: 'Pick your logo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] }] })
+    if (choice.canceled || !choice.filePaths[0]) return logoPreview()
+    saveSettings({ agency: { logoFile: importLogo(choice.filePaths[0]) } })
+    return logoPreview()
+  })
+  handle('agency:clearLogo', () => {
+    saveSettings({ agency: { logoFile: '' } })
+    return null
+  })
   handle('activity:get', (weeks?: number) => getActivity(Math.min(60, Math.max(4, Number(weeks) || 53))))
 
   handle('meetings:list', (businessId?: number | null) => listMeetings(businessId == null ? null : Number(businessId)))

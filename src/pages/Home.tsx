@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, CalendarClock, Flame, Handshake, Phone, PhoneCall, RefreshCcw, Search, Sun, Trophy, Users } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Activity, BadgeIndianRupee, CalendarClock, Flame, Handshake, Phone, PhoneCall, RefreshCcw, Search, Sun, Trophy, Users } from 'lucide-react'
 import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
@@ -12,6 +12,7 @@ import { AiPendingButton } from '@/components/AiPending'
 import { MeetingsCard } from '@/components/Meetings'
 import { ActivityGrid, HeatLegend, StreakStats } from '@/components/ActivityChart'
 import { useActivity } from '@/lib/activity'
+import { formatINR, type RevenueSummary } from '@shared/deals'
 
 const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
   { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
@@ -82,6 +83,7 @@ export function HomePage() {
         <AiPendingButton />
       </div>
       <ActivityCard />
+      {data && data.totals.leads > 0 && <RevenueCard />}
       <MeetingsCard />
 
       {data && data.totals.leads === 0 ? (
@@ -169,6 +171,104 @@ function ActivityCard() {
           <ActivityGrid data={a} cell={17} fit />
         </div>
         <StreakStats data={a} className="xl:w-[260px] xl:shrink-0 xl:grid-cols-1" />
+      </CardBody>
+    </Card>
+  )
+}
+
+const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : `₹${n}`)
+
+/** Money from deals you won: this month, monthly recurring, all-time, and what converts best. */
+function RevenueCard() {
+  const [r, setR] = useState<RevenueSummary | null>(null)
+  useEffect(() => {
+    const load = () => void api.deals.revenue().then(setR)
+    load()
+    window.addEventListener('nextlead:revenue', load)
+    window.addEventListener('focus', load)
+    return () => {
+      window.removeEventListener('nextlead:revenue', load)
+      window.removeEventListener('focus', load)
+    }
+  }, [])
+  if (!r) return null
+  if (!r.allTime && !r.mrr && !r.thisMonth)
+    return (
+      <Card className="mb-6">
+        <CardHeader
+          icon={<BadgeIndianRupee />}
+          title="Revenue"
+          description="When a lead says yes, open it and record the deal (one-time amount and monthly retainer). Your revenue shows up here."
+        />
+      </Card>
+    )
+  const stats = [
+    { label: 'This month', value: r.thisMonth },
+    { label: 'Monthly recurring', value: r.mrr },
+    { label: 'Total earned', value: r.allTime }
+  ]
+  return (
+    <Card className="mb-6">
+      <CardHeader
+        icon={<BadgeIndianRupee />}
+        title="Revenue"
+        description={`${r.wonCount} client${r.wonCount === 1 ? '' : 's'} won`}
+        action={
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[var(--primary)]" /> Monthly
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[var(--heat-2)]" /> One-time
+            </span>
+          </div>
+        }
+      />
+      <CardBody className="grid grid-cols-1 gap-6 xl:grid-cols-[220px_minmax(0,1fr)_280px]">
+        <div className="grid grid-cols-3 gap-3 xl:grid-cols-1">
+          {stats.map((x) => (
+            <div key={x.label} className="rounded-xl bg-muted p-3.5">
+              <div className="label-caps">{x.label}</div>
+              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{formatINR(x.value)}</div>
+            </div>
+          ))}
+        </div>
+        <div className="h-56 min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={r.months} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barCategoryGap="28%">
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
+              <YAxis width={52} tickLine={false} axisLine={false} tickFormatter={short} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
+              <Tooltip
+                cursor={{ fill: 'var(--muted)' }}
+                contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--foreground)' }}
+                formatter={(v, name) => [formatINR(Number(v)), name === 'recurring' ? 'Monthly' : 'One-time']}
+              />
+              <Bar dataKey="recurring" stackId="a" fill="var(--primary)" maxBarSize={36} isAnimationActive={false} />
+              <Bar dataKey="oneTime" stackId="a" fill="var(--heat-2)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="min-w-0">
+          <div className="label-caps mb-2">What converts best</div>
+          {r.best.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Win a few more clients to see which business types and areas convert best.</p>
+          ) : (
+            <div className="space-y-2">
+              {r.best.map((b) => (
+                <div key={b.kind + b.name} className="flex items-center gap-3 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{b.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {b.kind === 'type' ? 'Type' : 'Area'} · {b.won} of {b.leads} won ({Math.round(b.rate * 100)}%)
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums">{short(b.revenue)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </CardBody>
     </Card>
   )

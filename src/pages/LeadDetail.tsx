@@ -29,6 +29,7 @@ import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
 import { googleCalendarLink } from '@shared/calendar'
 import { LeadMeetingsPanel } from '@/components/MeetingRecording'
+import { DealPanel, ProposalsPanel } from '@/components/Deals'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -213,6 +214,7 @@ export function LeadDetailPage() {
 
           <LeadChangesPanel leadId={lead.id} />
           <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
+          <DealPanel lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>
@@ -247,6 +249,7 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <ProposalsPanel lead={lead} />
           <LeadMeetingsPanel leadId={lead.id} leadName={lead.name} askToRecord={() => askToRecord({ businessId: lead.id, businessName: lead.name })} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
           <InstagramPanel lead={lead} onChange={setLead} />

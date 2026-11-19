@@ -77,6 +77,12 @@ export interface AppSettings {
   agency: {
     agencyName: string
     ownerName: string
+    /** Shown on proposals. */
+    phone: string
+    email: string
+    website: string
+    /** Logo for proposals (a file inside the app's data folder), or ''. */
+    logoFile: string
     services: AgencyService[]
     pitchLanguage: string
     /** Rules every AI pitch follows, one per line ("never mention price first"). */
@@ -220,6 +226,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   agency: {
     agencyName: '',
     ownerName: '',
+    phone: '',
+    email: '',
+    website: '',
+    logoFile: '',
     services: [
       { name: 'Website design', startingPrice: '' },
       { name: 'SEO', startingPrice: '' },

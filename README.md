@@ -251,6 +251,24 @@ your **current streak** (days in a row with at least one call), your **longest s
 and it stays alive until the end of today, so one call today keeps it going. The red number on
 **Call Tracker** in the sidebar is how many follow-ups are due (red when some are overdue).
 
+### Proposals (PDF)
+
+First fill in **Settings → Agency profile**: agency name, phone, email, website, your logo, and a
+starting price for each service (write monthly ones like `₹8,000/month`). Then on any lead press
+**Make proposal**. NextLead fills in a short intro, **what we found** (the lead's problems, in
+plain words) and the services this lead needs with your prices; untick, edit or add lines, then
+press **Make PDF**. The PDF opens at once and is saved in **Documents → NextLead proposals**. To
+send it on WhatsApp, open the chat, attach the PDF and paste the message from **Copy WhatsApp
+message**. Old proposals stay listed on the lead.
+
+### Deals and revenue
+
+When a client says yes, set the lead to **Won**: a **Record the deal** box opens on the lead. Tick
+what you sold, enter the one-time amount and/or the monthly retainer (and for how many months;
+empty = ongoing), and save. Home then shows a **Revenue** card: money this month, **monthly
+recurring** (retainers running now), total earned so far, a 6-month chart, and which business
+types and areas convert best for you.
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

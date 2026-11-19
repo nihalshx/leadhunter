@@ -15,6 +15,7 @@ import type { McpStatus } from './mcp'
 import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
 import type { MeetingView, StartMeetingInput } from './meetings'
 import type { ActivityData } from './activity'
+import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
 import type { AskReply, AskTurn } from './ask'
@@ -212,6 +213,28 @@ export interface NextLeadApi {
   activity: {
     /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
     get(weeks?: number): Promise<ActivityData>
+  }
+  deals: {
+    get(businessId: number): Promise<Deal | null>
+    /** Saves the deal and marks the lead Won. */
+    save(deal: Deal): Promise<Deal>
+    remove(businessId: number): Promise<void>
+    revenue(): Promise<RevenueSummary>
+  }
+  proposals: {
+    draft(businessId: number): Promise<ProposalDraft>
+    /** Makes the PDF in Documents/NextLead proposals. */
+    create(input: ProposalInput): Promise<ProposalRecord>
+    list(businessId: number): Promise<ProposalRecord[]>
+    open(id: number): Promise<void>
+    show(id: number): Promise<void>
+    remove(id: number): Promise<void>
+  }
+  agency: {
+    /** The logo as a data URL, or null. */
+    logo(): Promise<string | null>
+    pickLogo(): Promise<string | null>
+    clearLogo(): Promise<null>
   }
   meetings: {
     /** All meetings (newest first), or one lead's. */
