@@ -82,6 +82,7 @@ const api: NextLeadApi = {
   ai: {
     testKey: (purpose) => invoke('ai:testKey', purpose),
     usageSummary: () => invoke('ai:usageSummary'),
+    transcribe: (base64, mimeType) => invoke('ai:transcribe', base64, mimeType),
     exportUsage: () => invoke('ai:exportUsage'),
     usage: () => invoke('ai:usage'),
     runPending: () => invoke('ai:runPending'),

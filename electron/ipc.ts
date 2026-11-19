@@ -10,6 +10,7 @@ import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setSchedul
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
 import { usageCsv, usageSummary } from './ai/usage'
+import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
 import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
@@ -208,6 +209,10 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('ai:testKey', (purpose?: 'text' | 'vision') => testKey(purpose === 'vision' ? 'vision' : 'text'))
   handle('ai:usageSummary', () => usageSummary())
+  handle('ai:transcribe', (base64: string, mimeType: string) => {
+    if (typeof base64 !== 'string' || base64.length > 40_000_000) throw new Error('The recording is too long (keep voice notes under about 5 minutes).')
+    return transcribeWithGemini(base64, String(mimeType || 'audio/webm'), getSettings().voice.language)
+  })
   handle('ai:exportUsage', async () => {
     const win = BrowserWindow.getFocusedWindow()
     const opts = { defaultPath: path.join(app.getPath('documents'), `NextLead_AI-usage_${new Date().toISOString().slice(0, 10)}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }] }

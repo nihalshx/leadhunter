@@ -21,12 +21,13 @@ import { TelegramCard, WebhooksCard } from '@/components/Integrations'
 import { AiUsageTab, VisionCard } from '@/components/AiUsage'
 import { AboutUpdatesTab } from '@/components/Updates'
 import { LocalAiCard } from '@/components/LocalAi'
+import { VoiceSettingsTab } from '@/components/VoiceSettings'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -136,6 +137,7 @@ export function SettingsPage() {
             />
           )}
           {tab === 'AI usage & budget' && <AiUsageTab s={draft} update={update} />}
+          {tab === 'Voice notes' && <VoiceSettingsTab s={draft} update={update} dirty={dirty} />}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}

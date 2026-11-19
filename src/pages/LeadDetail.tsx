@@ -23,6 +23,7 @@ import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
+import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -608,6 +609,7 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
             ))}
           </Select>
           <Textarea rows={2} placeholder="What happened? e.g. “call back next Thursday 4 pm”" value={note} onChange={(e) => setNote(e.target.value)} />
+          <VoiceNoteButton onText={(t) => setNote((n) => (n.trim() ? `${n.trim()} ${t}` : t))} />
           <NoteDateHint note={note} />
           <Button className="w-full" onClick={log} disabled={busy}>
             <Phone className="h-4 w-4" /> Save call

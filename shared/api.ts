@@ -113,6 +113,8 @@ export interface NextLeadApi {
   ai: {
     /** Test the saved Gemini key; also lists Flash models the key can use. */
     testKey(purpose?: 'text' | 'vision'): Promise<{ ok: boolean; message: string; models: string[] }>
+    /** Voice note → text with Gemini (audio as base64). */
+    transcribe(base64: string, mimeType: string): Promise<string>
     /** This month's AI requests, tokens and estimated cost. */
     usageSummary(): Promise<AiUsageSummary>
     /** Save all AI requests as a CSV file (asks where). Returns the path, or null if cancelled. */

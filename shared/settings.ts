@@ -114,6 +114,14 @@ export interface AppSettings {
     searchAlerts: boolean
   }
   webhooks: WebhookConfig[]
+  voice: {
+    /** offline = Whisper on this laptop (free, private); gemini = Google Gemini (free key, better for Malayalam). */
+    engine: 'offline' | 'gemini'
+    /** Offline speech model: base (fast, ~80 MB) or small (more accurate, ~250 MB). */
+    model: 'base' | 'small'
+    /** Language you speak in notes ('auto' = detect). */
+    language: 'auto' | 'english' | 'malayalam' | 'hindi' | 'tamil' | 'telugu' | 'kannada'
+  }
   updates: {
     /** Check for new versions every few hours (Windows also downloads them). */
     auto: boolean
@@ -239,6 +247,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     searchAlerts: true
   },
   webhooks: [],
+  voice: {
+    engine: 'offline',
+    model: 'base',
+    language: 'auto'
+  },
   updates: {
     auto: true
   },

@@ -1,7 +1,7 @@
 // App entry point: starts logging and the database, then opens the main window.
 
 import path from 'node:path'
-import { app, BrowserWindow, Menu, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, Menu, nativeTheme, session, shell, systemPreferences } from 'electron'
 import { initLogger, log } from './logger'
 import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
@@ -78,6 +78,7 @@ async function start(): Promise<void> {
     applyDesktopSettings()
   })
   identifyMapTileRequests()
+  allowMicrophoneForVoiceNotes()
   buildMenu()
   const hidden = startedHidden()
   createMainWindow(!hidden)
@@ -134,6 +135,20 @@ function createMainWindow(visible = true): void {
   } else {
     void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
+}
+
+// Voice notes: our own screens may use the microphone (audio only); nothing else may.
+function allowMicrophoneForVoiceNotes(): void {
+  const ours = (url: string) => url.startsWith('file://') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+    const audioOnly = permission === 'media' && (details as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === 'audio')
+    if (audioOnly && ours(wc.getURL())) {
+      if (process.platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback)
+      else callback(true)
+      return
+    }
+    callback(false)
+  })
 }
 
 // OpenStreetMap's tile servers ask apps to identify themselves with a User-Agent.

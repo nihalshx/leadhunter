@@ -285,6 +285,40 @@ function budgetReachedOnce(err: BudgetError): void {
   notifyAlways('AI budget reached', `This month's AI budget (₹${err.budgetInr}) is used up. New leads get template pitches until next month, or raise the budget in Settings.`, '/settings?tab=AI%20usage%20%26%20budget')
 }
 
+// ---------- Voice notes with Gemini ----------
+
+/** Turn a recorded voice note into text with Google Gemini (uses the Gemini key; free tier). */
+export async function transcribeWithGemini(base64: string, mimeType: string, language: string): Promise<string> {
+  const p = providerInfo('google')
+  const key = await getSecret('geminiApiKey')
+  if (!key) throw new AiKeyError('Save a free Gemini key in Settings → AI models to use Gemini for voice notes, or switch voice notes to Offline.')
+  const ai = getSettings().ai
+  const model = ai.provider === 'google' && ai.model.trim() ? ai.model.trim() : p.defaultModel
+  await acquire()
+  const lang = language === 'auto' ? 'the language it is spoken in' : language[0].toUpperCase() + language.slice(1)
+  try {
+    const g = await generate(p, key, {
+      model,
+      temperature: 0,
+      jsonSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
+      parts: [
+        { text: `This is a short voice note a salesperson recorded after a phone call. Transcribe it exactly, in ${lang}. Do not add anything. Reply with JSON: {"text": "..."}` },
+        { inlineData: { mimeType, data: base64 } }
+      ]
+    })
+    recordUsage({ provider: 'google', model, purpose: 'text', label: 'Voice note', inputTokens: g.inputTokens, outputTokens: g.outputTokens, ok: true })
+    const cleaned = g.text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+    return String(JSON.parse(cleaned).text ?? '').trim()
+  } catch (err) {
+    recordUsage({ provider: 'google', model, purpose: 'text', label: 'Voice note', ok: false, error: errorText(err) })
+    if (err instanceof AiError || err instanceof AiKeyError) throw err
+    const kind = classify(err)
+    if (kind === 'key') throw new AiKeyError('Gemini rejected the API key. Check it in Settings → AI models.')
+    if (kind === 'daily' || kind === 'minute') throw new AiError('Gemini is busy or today’s free quota is used up. Try again later, or switch voice notes to Offline.')
+    throw new AiError(`Gemini could not transcribe the note: ${errorText(err).slice(0, 160)}`)
+  }
+}
+
 // ---------- Public API ----------
 
 export interface JsonCall<T> {

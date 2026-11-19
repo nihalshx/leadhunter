@@ -22,6 +22,8 @@ export default defineConfig({
     root: resolve(__dirname, 'src'),
     resolve: { alias },
     build: { rolldownOptions: { input: resolve(__dirname, 'src/index.html') } },
+    // Voice notes run speech-to-text in a module worker.
+    worker: { format: 'es' },
     plugins: [react(), tailwindcss()]
   }
 })

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarClock, Keyboard, MessageCircle, Phone, PhoneCall, Sparkles } from 'lucide-react'
 import type { CallOutcome, CallQueueRow } from '@shared/insights'
 import { api } from '@/lib/api'
+import { VoiceNoteButton } from '@/components/VoiceNote'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
@@ -143,6 +144,7 @@ export function CallTrackerPage() {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Input ref={noteRef} className="h-8 max-w-sm" placeholder="Note, e.g. “call back Monday” (press n)" value={note} onChange={(e) => setNote(e.target.value)} />
+                <VoiceNoteButton hotkey="v" onText={(t) => setNote((n) => (n.trim() ? `${n.trim()} ${t}` : t))} />
                 <span className="text-xs text-muted-foreground">Follow up:</span>
                 <FollowUpQuick onPick={(v) => setFollowUp(row, v)} />
               </div>
@@ -176,7 +178,7 @@ export function CallTrackerPage() {
       <div className="mb-4 flex items-center gap-2 text-xs text-muted-foreground">
         <Keyboard className="h-4 w-4" />
         <span>
-          <kbd>↑</kbd>/<kbd>↓</kbd> move · <kbd>Enter</kbd> call · <kbd>w</kbd> WhatsApp · <kbd>1</kbd>–<kbd>5</kbd> what happened · <kbd>n</kbd> note
+          <kbd>↑</kbd>/<kbd>↓</kbd> move · <kbd>Enter</kbd> call · <kbd>w</kbd> WhatsApp · <kbd>1</kbd>–<kbd>5</kbd> what happened · <kbd>n</kbd> note · <kbd>v</kbd> voice note
         </span>
       </div>
       <div className="space-y-6">

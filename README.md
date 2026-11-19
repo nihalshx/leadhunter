@@ -237,6 +237,20 @@ Instagram for a few days. A single lead can be checked with **Check Instagram no
 The **Home** screen shows totals, leads by status, today's calls, top 10 opportunities and
 recent searches.
 
+### Voice call notes
+
+After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The
+words go into the call note; a date you say ("call back next Thursday at 4") sets the follow-up.
+**Settings → Voice notes:**
+
+- **Offline (free, private, default):** OpenAI's Whisper runs on your laptop — one-time download
+  (Base ≈ 80 MB, fast; Small ≈ 250 MB, more accurate), works without internet, nothing leaves the
+  computer. Best in English, fair in Hindi, weaker in Malayalam/Tamil.
+- **Google Gemini:** better for Malayalam, Tamil and mixed languages; uses your free Gemini key
+  and sends the recording to Google.
+
+The first time, Windows/Mac asks to allow the microphone. Notes can be up to 5 minutes.
+
 ## Exporting to Excel / Google Sheets
 
 - **Export** screen: choose **All leads** or **One search**, optional filters (only with phone,
