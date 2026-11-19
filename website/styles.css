@@ -679,6 +679,166 @@ h2 {
   font-weight: 600;
 }
 
+
+/* ───────── What's new: mini chat + mini meeting ───────── */
+.mini-chat {
+  margin-top: 22px;
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.mc-q {
+  justify-self: end;
+  max-width: 78%;
+  padding: 9px 13px;
+  border-radius: 14px 14px 4px 14px;
+  background: #fff;
+  color: #0b0b0c;
+  font-weight: 500;
+}
+.mc-a {
+  justify-self: start;
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 14px 14px 14px 4px;
+  background: #1b1b1e;
+  border: 1px solid #2a2a2e;
+  color: #e4e4e7;
+}
+.mc-lead {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #141416;
+  border: 1px solid #232327;
+}
+.mc-lead b {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+}
+.mc-lead small,
+.mm-top small,
+.mm-cols small {
+  color: #8b8b94;
+  font-size: 12px;
+}
+.mc-confirm,
+.mm-apply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #1b1b1e;
+  border: 1px dashed #3a3a40;
+  color: #d4d4d8;
+}
+.mc-confirm i,
+.mm-apply i {
+  flex-shrink: 0;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 4px 12px;
+  border-radius: 7px;
+  background: #fff;
+  color: #0b0b0c;
+}
+@media (prefers-color-scheme: dark) {
+  .mc-q {
+    background: #0b0b0c;
+    color: #fff;
+  }
+  .mc-a,
+  .tile-dark .mc-confirm {
+    background: #f4f4f5;
+    border-color: #e4e4e7;
+    color: #27272a;
+  }
+  .mc-lead {
+    background: #f6f6f7;
+    border-color: #e4e4e7;
+    color: #0b0b0c;
+  }
+  .mc-lead small {
+    color: #71717a;
+  }
+  .tile-dark .mc-confirm {
+    border-color: #d4d4d8;
+  }
+  .tile-dark .mc-confirm i {
+    background: #0b0b0c;
+    color: #fff;
+  }
+}
+.mini-meet {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.mini-meet > p {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.mm-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mm-top b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 20%, transparent);
+}
+.mm-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+}
+.mm-cols div {
+  display: grid;
+  gap: 2px;
+}
+.mm-cols span::before {
+  content: '• ';
+  color: var(--muted);
+}
+.mm-apply {
+  margin-top: 14px;
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+.mm-apply i {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
 /* ───────── Dark band ───────── */
 .section.dark {
   background: #0b0b0c;
@@ -1023,6 +1183,7 @@ details summary::-webkit-details-marker {
   }
   .bento {
     grid-template-columns: 1fr 1fr;
+    grid-auto-flow: dense;
   }
   .steps {
     grid-template-columns: 1fr;
@@ -1088,6 +1249,12 @@ details summary::-webkit-details-marker {
   }
   .ms-row {
     grid-template-columns: 40px 1.6fr 1fr;
+  }
+  .mm-cols {
+    grid-template-columns: 1fr;
+  }
+  .mc-lead small {
+    display: none;
   }
   .ms-row > :nth-child(4) {
     display: none;
