@@ -12,6 +12,8 @@ import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrati
 import type { AiUsageSummary } from './aiUsage'
 import type { CalendarMeeting, CalendarStatus } from './calendar'
 import type { McpStatus } from './mcp'
+import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
+import type { MeetingView, StartMeetingInput } from './meetings'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
 import type { AskReply, AskTurn } from './ask'
@@ -205,6 +207,38 @@ export interface NextLeadApi {
     disconnect(): Promise<CalendarStatus>
     /** Meetings from the start of today for `days` days (default 1). */
     meetings(days?: number): Promise<CalendarMeeting[]>
+  }
+  meetings: {
+    /** All meetings (newest first), or one lead's. */
+    list(businessId?: number | null): Promise<MeetingView[]>
+    get(id: number): Promise<MeetingView>
+    start(input: StartMeetingInput): Promise<MeetingView>
+    /** A piece of the recording (saved to disk straight away). */
+    append(id: number, data: Uint8Array): Promise<void>
+    finish(id: number, durationS: number): Promise<MeetingView>
+    setStatus(id: number, status: 'transcribing' | 'recorded' | 'failed', error?: string | null): Promise<MeetingView>
+    /** Offline transcript made in this window; the summary follows. */
+    saveTranscript(id: number, text: string): Promise<MeetingView>
+    transcribeGemini(id: number): Promise<MeetingView>
+    summarise(id: number): Promise<MeetingView>
+    /** Put the suggested status, follow-up and a notes line on the lead. */
+    apply(id: number): Promise<MeetingView>
+    link(id: number, businessId: number | null): Promise<MeetingView>
+    rename(id: number, title: string): Promise<MeetingView>
+    deleteAudio(id: number): Promise<MeetingView>
+    delete(id: number): Promise<void>
+  }
+  liveBrowser: {
+    /** Start showing one of NextLead's browsers in the panel. ok=false if it isn't open yet. */
+    start(which: LiveBrowserWhich): Promise<{ ok: boolean; url: string | null }>
+    stop(): Promise<void>
+    /** Browsers opened so far in this session. */
+    available(): Promise<LiveBrowserWhich[]>
+    /** Let mouse and keyboard reach the page (the owner took control). */
+    control(on: boolean): Promise<void>
+    input(ev: LiveBrowserInput): Promise<void>
+    openWindow(which: LiveBrowserWhich): Promise<void>
+    onFrame(cb: (frame: LiveBrowserFrame) => void): () => void
   }
   mcp: {
     status(): Promise<McpStatus>

@@ -2,9 +2,11 @@ import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
 import { UpdateBanner } from './Updates'
+import { RecordingBar, RecordMeetingDialog } from './MeetingRecording'
 import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
+  Mic,
   Home,
   ListChecks,
   MessageSquare,
@@ -30,6 +32,7 @@ const NAV = [
   { to: '/schedules', label: 'Schedules', icon: Repeat },
   { to: '/leads', label: 'Leads', icon: Users },
   { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
+  { to: '/meetings', label: 'Meetings', icon: Mic },
   { to: '/export', label: 'Export', icon: FileSpreadsheet }
 ]
 
@@ -85,6 +88,7 @@ export function Layout() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
+        <RecordingBar />
         <UpdateBanner />
         <div className="mx-auto max-w-7xl px-6 py-8">
           <ErrorBoundary resetKey={location.pathname}>
@@ -92,6 +96,7 @@ export function Layout() {
           </ErrorBoundary>
         </div>
       </main>
+      <RecordMeetingDialog />
     </div>
   )
 }

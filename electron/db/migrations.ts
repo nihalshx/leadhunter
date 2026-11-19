@@ -233,5 +233,28 @@ export const MIGRATIONS: string[] = [
     error         TEXT
   );
   CREATE INDEX idx_ai_usage_at ON ai_usage(at);
+  `,
+
+  /* v7: recorded client meetings (audio file on disk, transcript, summary) */ `
+  CREATE TABLE meetings (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id    INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    title          TEXT NOT NULL,
+    started_at     TEXT NOT NULL,
+    duration_s     INTEGER NOT NULL DEFAULT 0,
+    audio_file     TEXT,                          -- inside <userData>/meetings
+    audio_bytes    INTEGER NOT NULL DEFAULT 0,
+    sources        TEXT NOT NULL DEFAULT 'mic',   -- mic | mic+system
+    status         TEXT NOT NULL,                 -- recording | recorded | transcribing | summarising | done | failed
+    transcript     TEXT,
+    transcribed_by TEXT,                          -- offline | gemini
+    summary_json   TEXT,
+    summarised_by  TEXT,                          -- ai | none
+    applied        INTEGER NOT NULL DEFAULT 0,
+    error          TEXT,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_meetings_business ON meetings(business_id);
   `
 ]

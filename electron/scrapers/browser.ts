@@ -83,6 +83,12 @@ export async function getWindow(partition: Partition): Promise<BrowserWindow> {
   return win
 }
 
+/** The window if it has been opened in this session (never creates one). */
+export function existingWindow(partition: Partition): BrowserWindow | null {
+  const win = windows.get(partition)
+  return win && !win.isDestroyed() ? win : null
+}
+
 export function showWindow(partition: Partition, visible: boolean): void {
   const win = windows.get(partition)
   if (!win || win.isDestroyed()) return

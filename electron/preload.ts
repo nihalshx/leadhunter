@@ -145,6 +145,31 @@ const api: NextLeadApi = {
     disconnect: () => invoke('calendar:disconnect'),
     meetings: (days) => invoke('calendar:meetings', days)
   },
+  meetings: {
+    list: (businessId) => invoke('meetings:list', businessId ?? null),
+    get: (id) => invoke('meetings:get', id),
+    start: (input) => invoke('meetings:start', input),
+    append: (id, data) => invoke('meetings:append', id, data),
+    finish: (id, durationS) => invoke('meetings:finish', id, durationS),
+    setStatus: (id, status, error) => invoke('meetings:status', id, status, error ?? null),
+    saveTranscript: (id, text) => invoke('meetings:saveTranscript', id, text),
+    transcribeGemini: (id) => invoke('meetings:transcribeGemini', id),
+    summarise: (id) => invoke('meetings:summarise', id),
+    apply: (id) => invoke('meetings:apply', id),
+    link: (id, businessId) => invoke('meetings:link', id, businessId),
+    rename: (id, title) => invoke('meetings:rename', id, title),
+    deleteAudio: (id) => invoke('meetings:deleteAudio', id),
+    delete: (id) => invoke('meetings:delete', id)
+  },
+  liveBrowser: {
+    start: (which) => invoke('livebrowser:start', which),
+    stop: () => invoke('livebrowser:stop'),
+    available: () => invoke('livebrowser:available'),
+    control: (on) => invoke('livebrowser:control', on),
+    input: (ev) => invoke('livebrowser:input', ev),
+    openWindow: (which) => invoke('livebrowser:openWindow', which),
+    onFrame: (cb) => subscribe('livebrowser:frame', cb)
+  },
   mcp: {
     status: () => invoke('mcp:status'),
     newToken: () => invoke('mcp:newToken')

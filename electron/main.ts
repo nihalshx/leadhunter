@@ -1,7 +1,7 @@
 // App entry point: starts logging and the database, then opens the main window.
 
 import path from 'node:path'
-import { app, BrowserWindow, Menu, nativeTheme, session, shell, systemPreferences } from 'electron'
+import { app, BrowserWindow, desktopCapturer, Menu, nativeTheme, session, shell, systemPreferences } from 'electron'
 import { initLogger, log } from './logger'
 import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
@@ -12,6 +12,7 @@ import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
 import { initTelegram } from './telegram'
 import { initMcp, stopMcp } from './mcp'
+import { recoverMeetings } from './meetings'
 import { initUpdates } from './updates'
 import { stopLocalAi } from './ai/local'
 import { rescoreAll } from './db/crm'
@@ -53,6 +54,7 @@ async function start(): Promise<void> {
 
   openDatabase(userData)
   handleMediaProtocol()
+  recoverMeetings()
   applyTheme()
   initJobs()
   startSheetsTimer()
@@ -149,8 +151,23 @@ function allowMicrophoneForVoiceNotes(): void {
       else callback(true)
       return
     }
+    // Meeting recordings: the computer's sound (the other people on a Zoom/Meet call).
+    if (permission === 'display-capture' && ours(wc.getURL())) return callback(true)
     callback(false)
   })
+  // Meeting recordings ask for "screen + system sound"; only the sound is kept (the picture is
+  // stopped at once). Windows and macOS 14.2+ give the call's sound; elsewhere NextLead uses the
+  // microphone only.
+  session.defaultSession.setDisplayMediaRequestHandler(
+    (request, callback) => {
+      if (!ours(request.frame?.url ?? '')) return callback({})
+      void desktopCapturer
+        .getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
+        .then((sources) => (sources[0] ? callback({ video: sources[0], audio: 'loopback' }) : callback({})))
+        .catch(() => callback({}))
+    },
+    { useSystemPicker: false }
+  )
 }
 
 // OpenStreetMap's tile servers ask apps to identify themselves with a User-Agent.

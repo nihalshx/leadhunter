@@ -123,7 +123,8 @@
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "NextLead uses the microphone only when you record a voice note after a call."
+        "NSMicrophoneUsageDescription": "NextLead uses the microphone only when you record a voice note or a client meeting.",
+        "NSAudioCaptureUsageDescription": "NextLead records the call's sound only while you record a client meeting."
       }
     },
     "dmg": {

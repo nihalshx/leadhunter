@@ -14,6 +14,25 @@ import { askNextLead, cancelAskAction, confirmAskAction } from './ai/ask'
 import type { AskTurn } from '@shared/ask'
 import { calendarStatus, connectCalendar, disconnectCalendar, todaysMeetings } from './calendar'
 import { applyMcpSettings, mcpStatus, newMcpToken } from './mcp'
+import { availableBrowsers, liveBrowserInput, openLiveBrowserWindow, setLiveControl, startLiveBrowser, stopLiveBrowser } from './liveBrowser'
+import type { LiveBrowserInput, LiveBrowserWhich } from '@shared/liveBrowser'
+import {
+  appendMeetingAudio,
+  applyMeeting,
+  deleteMeeting,
+  deleteMeetingAudio,
+  finishMeeting,
+  getMeeting,
+  linkMeeting,
+  listMeetings,
+  renameMeeting,
+  saveTranscript,
+  setMeetingStatus,
+  startMeeting,
+  summariseMeeting,
+  transcribeWithGeminiNow
+} from './meetings'
+import type { StartMeetingInput } from '@shared/meetings'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
@@ -267,6 +286,41 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('calendar:meetings', (days?: number) => todaysMeetings(Math.min(14, Math.max(1, Number(days) || 1))))
 
   handle('mcp:status', () => mcpStatus())
+
+  handle('meetings:list', (businessId?: number | null) => listMeetings(businessId == null ? null : Number(businessId)))
+  handle('meetings:get', (id: number) => getMeeting(Number(id)))
+  handle('meetings:start', (input: StartMeetingInput) => startMeeting(input ?? { businessId: null, title: 'Meeting', sources: 'mic' }))
+  handle('meetings:append', (id: number, data: Uint8Array) => {
+    if (!(data instanceof Uint8Array)) throw new Error('Bad audio data')
+    appendMeetingAudio(Number(id), data)
+  })
+  handle('meetings:finish', (id: number, durationS: number) => finishMeeting(Number(id), Number(durationS) || 0))
+  handle('meetings:status', (id: number, status: string, error?: string | null) =>
+    setMeetingStatus(Number(id), status === 'transcribing' || status === 'failed' ? status : 'recorded', error ? String(error).slice(0, 300) : null)
+  )
+  handle('meetings:saveTranscript', (id: number, text: string) => saveTranscript(Number(id), String(text ?? ''), 'offline'))
+  handle('meetings:transcribeGemini', (id: number) => transcribeWithGeminiNow(Number(id)))
+  handle('meetings:summarise', (id: number) => summariseMeeting(Number(id)))
+  handle('meetings:apply', (id: number) => applyMeeting(Number(id)))
+  handle('meetings:link', (id: number, businessId: number | null) => linkMeeting(Number(id), businessId == null ? null : Number(businessId)))
+  handle('meetings:rename', (id: number, title: string) => renameMeeting(Number(id), String(title ?? '')))
+  handle('meetings:deleteAudio', (id: number) => deleteMeetingAudio(Number(id)))
+  handle('meetings:delete', (id: number) => deleteMeeting(Number(id)))
+  const which = (w: unknown): LiveBrowserWhich => (w === 'web' || w === 'instagram' ? w : 'maps')
+  // Needs the asking screen, to send it the live pictures.
+  ipcMain.handle('livebrowser:start', async (event, w: string) => {
+    try {
+      return await startLiveBrowser(which(w), event.sender)
+    } catch (err) {
+      log.error('Live browser panel failed', err)
+      return { ok: false, url: null }
+    }
+  })
+  handle('livebrowser:stop', () => stopLiveBrowser())
+  handle('livebrowser:available', () => availableBrowsers())
+  handle('livebrowser:control', (on: boolean) => setLiveControl(!!on))
+  handle('livebrowser:input', (ev: LiveBrowserInput) => (ev && typeof ev === 'object' ? liveBrowserInput(ev) : undefined))
+  handle('livebrowser:openWindow', (w: string) => openLiveBrowserWindow(which(w)))
   handle('mcp:newToken', () => newMcpToken())
 
   handle('localai:status', () => localStatus())

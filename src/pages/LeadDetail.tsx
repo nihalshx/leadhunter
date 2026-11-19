@@ -27,6 +27,8 @@ import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
 import { googleCalendarLink } from '@shared/calendar'
+import { LeadMeetingsPanel } from '@/components/MeetingRecording'
+import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -62,9 +64,21 @@ export function LeadDetailPage() {
   const [lead, setLead] = useState<LeadDetail | null | undefined>(undefined)
   const [auditing, setAuditing] = useState(false)
 
+  // Bumped when a meeting summary is applied, so the sales panel shows the new notes.
+  const [crmVersion, setCrmVersion] = useState(0)
+
   useEffect(() => {
     api.leads.get(Number(id)).then(setLead)
   }, [id])
+
+  useEffect(
+    () =>
+      onMeetingChanged((m) => {
+        if (m.businessId !== Number(id) || !m.applied) return
+        void api.leads.get(Number(id)).then((l) => (setLead(l), setCrmVersion((v) => v + 1)))
+      }),
+    [id]
+  )
 
   async function recheck() {
     if (!lead) return
@@ -197,7 +211,7 @@ export function LeadDetailPage() {
           </Card>
 
           <LeadChangesPanel leadId={lead.id} />
-          <CrmPanel lead={lead} onChange={setLead} />
+          <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>
@@ -232,6 +246,7 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <LeadMeetingsPanel leadId={lead.id} leadName={lead.name} askToRecord={() => askToRecord({ businessId: lead.id, businessName: lead.name })} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
           <InstagramPanel lead={lead} onChange={setLead} />
         </div>

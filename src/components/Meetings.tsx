@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Video } from 'lucide-react'
+import { CalendarDays, Circle, Video } from 'lucide-react'
 import type { CalendarMeeting, CalendarStatus } from '@shared/calendar'
 import { api } from '@/lib/api'
 import { Card, CardBody } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { askToRecord, useRecorder } from '@/lib/meetingRecorder'
 
 function time(m: CalendarMeeting) {
   if (m.allDay) return 'All day'
@@ -37,6 +38,7 @@ export function MeetingsCard() {
     }
   }, [])
 
+  const rec = useRecorder()
   if (!st?.connected || !list) return null
   const now = Date.now()
   return (
@@ -64,6 +66,16 @@ export function MeetingsCard() {
                     </Link>
                   ) : (
                     <span className="text-xs text-muted-foreground">Not linked to a lead</span>
+                  )}
+                  {!past && (
+                    <button
+                      type="button"
+                      disabled={rec.phase !== 'idle'}
+                      onClick={() => askToRecord({ businessId: m.lead?.id ?? null, businessName: m.lead?.name ?? null, title: m.title })}
+                      className="inline-flex items-center gap-1 text-xs text-link hover:underline disabled:opacity-50"
+                    >
+                      <Circle className="h-3 w-3 fill-current text-danger" /> Record
+                    </button>
                   )}
                   {m.joinUrl && (
                     <a href={m.joinUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-link hover:underline">

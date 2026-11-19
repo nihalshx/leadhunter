@@ -148,6 +148,14 @@ export function leadDetails(id: number): Record<string, unknown> | null {
   const calls = db.prepare('SELECT at, outcome, note FROM call_logs WHERE business_id = ? ORDER BY id DESC LIMIT 5').all(id)
   const emails = db.prepare('SELECT email FROM emails WHERE business_id = ?').pluck().all(id)
   const socials = db.prepare('SELECT platform, url FROM socials WHERE business_id = ?').all(id)
+  const meetings = (db.prepare("SELECT started_at, title, summary_json FROM meetings WHERE business_id = ? AND summary_json IS NOT NULL ORDER BY started_at DESC LIMIT 3").all(id) as { started_at: string; title: string; summary_json: string }[]).map((m) => {
+    try {
+      const x = JSON.parse(m.summary_json)
+      return { date: m.started_at.slice(0, 10), title: m.title, summary: x.summary, clientWants: x.clientWants, nextSteps: x.nextSteps }
+    } catch {
+      return { date: m.started_at.slice(0, 10), title: m.title }
+    }
+  })
   let services: string[] = []
   try {
     services = JSON.parse(ins?.services_json ?? '[]')
@@ -167,6 +175,7 @@ export function leadDetails(id: number): Record<string, unknown> | null {
     notes: crm?.notes ?? '',
     tags: crm?.tags ?? '',
     attempts: crm?.attempts ?? 0,
-    recentCalls: calls
+    recentCalls: calls,
+    meetings
   }
 }

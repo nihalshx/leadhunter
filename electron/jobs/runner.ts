@@ -31,6 +31,7 @@ import {
 import { BlockedError, LayoutError, planTiles, readPlacePage, searchArea, type MapsPlace, type Tile } from '../scrapers/maps'
 import { geocode } from '../scrapers/geocode'
 import { randomBetween, showWindow, sleep } from '../scrapers/browser'
+import { revealForAttention } from '../liveBrowser'
 import { getSettings } from '../settings'
 import { getDb } from '../db'
 import { CLOSED_STATUSES } from '@shared/insights'
@@ -297,14 +298,14 @@ function saveCounts(job: Running, c: JobCounts): void {
 /** Turn Google blocks and layout changes into a paused job that asks the owner for help. */
 function asAttention(err: unknown): never {
   if (err instanceof BlockedError) {
-    showWindow('persist:maps', true)
+    revealForAttention('persist:maps')
     throw new AttentionPause({
       kind: 'captcha',
       message: `${err.message} The Google Maps window is now open: please complete the check there, then press Resume.`
     })
   }
   if (err instanceof LayoutError) {
-    showWindow('persist:maps', true)
+    revealForAttention('persist:maps')
     throw new AttentionPause({ kind: 'layout', message: err.message })
   }
   throw err
@@ -697,7 +698,7 @@ async function stageInstagram(job: Running): Promise<void> {
         )
       } catch (err) {
         if (err instanceof InstagramChallengeError || err instanceof InstagramLoginNeededError) {
-          showWindow('persist:instagram', true)
+          revealForAttention('persist:instagram')
           throw new AttentionPause({
             kind: 'instagram',
             message:

@@ -160,13 +160,13 @@ async function httpJson(url: string, init: RequestInit, timeoutMs = 90_000): Pro
   }
 }
 
-function geminiClient(apiKey: string): GoogleGenAI {
+function geminiClient(apiKey: string, timeout = 90_000): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
       // Electron's network stack: follows the computer's proxy settings.
       fetch: ((input: any, init?: any) => net.fetch(input, init)) as any,
-      timeout: 90_000,
+      timeout,
       retryOptions: { attempts: 1 },
       ...(TEST_GEMINI_URL ? { baseUrl: TEST_GEMINI_URL } : {})
     }
@@ -316,6 +316,54 @@ export async function transcribeWithGemini(base64: string, mimeType: string, lan
     if (kind === 'key') throw new AiKeyError('Gemini rejected the API key. Check it in Settings → AI models.')
     if (kind === 'daily' || kind === 'minute') throw new AiError('Gemini is busy or today’s free quota is used up. Try again later, or switch voice notes to Offline.')
     throw new AiError(`Gemini could not transcribe the note: ${errorText(err).slice(0, 160)}`)
+  }
+}
+
+/**
+ * A whole meeting recording → transcript with "Me:" / "Client:" turns, using the free Gemini key.
+ * Small files go in the request; bigger ones (about an hour or more) are uploaded to Gemini's
+ * file store first and deleted again right after.
+ */
+export async function transcribeMeetingWithGemini(file: string, mimeType: string, language: string): Promise<string> {
+  const p = providerInfo('google')
+  const key = await getSecret('geminiApiKey')
+  if (!key) throw new AiKeyError('Save a free Gemini key in Settings → AI models to transcribe meetings with Gemini, or switch Voice notes to Offline.')
+  const ai = getSettings().ai
+  const model = ai.provider === 'google' && ai.model.trim() ? ai.model.trim() : p.defaultModel
+  const client = geminiClient(key, 15 * 60_000)
+  const lang = language === 'auto' ? 'the language it is spoken in' : language[0].toUpperCase() + language.slice(1)
+  const prompt = `This is a recording of a business meeting between the owner of a digital-marketing agency ("Me") and a client. Write the full transcript in ${lang}. Start every new speaker turn on a new line with "Me:" or "Client:" (use "Client 2:" and so on if more people speak). Write only what was said; do not summarise, explain or add anything.`
+  await acquire()
+  let uploaded: string | null = null
+  try {
+    const size = fs.statSync(file).size
+    let media: any
+    if (size <= 14 * 1024 * 1024) {
+      media = { inlineData: { mimeType, data: fs.readFileSync(file).toString('base64') } }
+    } else {
+      const f = await client.files.upload({ file, config: { mimeType } })
+      uploaded = f.name ?? null
+      let state = f.state
+      for (let i = 0; i < 90 && state === 'PROCESSING' && f.name; i++) {
+        await new Promise((r) => setTimeout(r, 2000))
+        state = (await client.files.get({ name: f.name })).state
+      }
+      if (state === 'FAILED') throw new AiError('Gemini could not read the recording file.')
+      media = { fileData: { fileUri: f.uri, mimeType } }
+    }
+    const res = await client.models.generateContent({ model, contents: [{ role: 'user', parts: [{ text: prompt }, media] }], config: { temperature: 0 } })
+    const u = res.usageMetadata
+    recordUsage({ provider: 'google', model, purpose: 'text', label: 'Meeting transcript', inputTokens: u?.promptTokenCount ?? 0, outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0), ok: true })
+    return (res.text ?? '').trim()
+  } catch (err) {
+    recordUsage({ provider: 'google', model, purpose: 'text', label: 'Meeting transcript', ok: false, error: errorText(err) })
+    if (err instanceof AiError || err instanceof AiKeyError) throw err
+    const kind = classify(err)
+    if (kind === 'key') throw new AiKeyError('Gemini rejected the API key. Check it in Settings → AI models.')
+    if (kind === 'daily' || kind === 'minute') throw new AiError('Gemini is busy or today’s free quota is used up. Try again later, or switch Voice notes to Offline.')
+    throw new AiError(`Gemini could not transcribe the meeting: ${errorText(err).slice(0, 160)}`)
+  } finally {
+    if (uploaded) await client.files.delete({ name: uploaded }).catch(() => undefined)
   }
 }
 

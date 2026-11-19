@@ -89,7 +89,11 @@ To uninstall: Settings → Apps → NextLead → Uninstall. Your data is kept (s
 If a business was already found in an earlier search, it is marked “already in your list” and
 its status and notes are never reset.
 
-**Show live browser** (on the Jobs screen) lets you watch the app's own browser at work.
+**Show live browser** (on the Jobs screen) shows the app's own browser at work, inside NextLead.
+If Google or Instagram asks for a check, the search pauses and this panel opens by itself: click
+**Take control**, do the check in the picture (click and type as normal), then **I'm done —
+continue**. NextLead never solves these checks itself. The arrow button opens the same browser
+as a separate window if you prefer.
 
 ### Website audit
 
@@ -325,6 +329,24 @@ the free offline AI.
 You can also ask for changes: *"Set these to call back tomorrow"*. NextLead only **prepares** the
 change and shows **Proposed change … Confirm / Cancel** — nothing changes until you click Confirm.
 
+## Recording client meetings
+
+For Zoom / Google Meet / WhatsApp Desktop calls on this laptop. Open the lead → **Record meeting**
+(or **Meetings** in the sidebar → **Record a meeting**, or **Record** next to a meeting on Home).
+Tick that you have told everyone you are recording, and press **Start recording**. A red bar
+stays at the top while you use the rest of NextLead; press **Stop** at the end.
+
+NextLead records your microphone and, on Windows and Macs with macOS 14.2 or newer, the call's
+sound too — no bot joins the call. (On a Mac, allow *Screen & System Audio Recording* the first
+time.) The recording is saved every few seconds, so even a crash keeps what was recorded.
+
+After Stop, NextLead writes the transcript — on this laptop (free, private), or with your free
+Gemini key if **Settings → Voice notes** is set to Gemini (better for Malayalam/Tamil and long
+meetings). The AI then writes a summary, what the client wants, next steps and a follow-up date.
+**Apply** puts the status, follow-up date and a line in the notes on the lead — nothing changes
+before you click it. Recordings stay in NextLead's data folder; **Delete audio** keeps only the
+text. Calls on your mobile phone can't be recorded from the laptop.
+
 ## Calendar (today's meetings)
 
 **Settings → Calendar & AI apps → Calendar.** Paste your calendar's private iCal address
@@ -385,14 +407,15 @@ to uninstall. Your data stays and upgrades automatically the first time it start
 
 - **Something went wrong?** Settings → Data → **Open logs folder**, and send the file
   `nextlead.log`.
-- **“Google is asking to confirm you are not a robot”:** the search pauses and the Google Maps
-  window opens. Complete the check in that window, then press **Resume**. If it keeps happening,
+- **“Google is asking to confirm you are not a robot”:** the search pauses and the live browser
+  panel opens on the Jobs screen. **Take control**, complete the check, then **I'm done —
+  continue**. If it keeps happening,
   wait an hour and use smaller searches.
 - **“Google sent its newer data format…”** in the activity log: normal. Google tests a new format
   on some browsers; the app starts a fresh Google Maps session or reads each place's page instead
   (a bit slower). Nothing to do.
-- **Instagram “confirm it's you” / logged out:** open the Instagram window from the Jobs screen
-  (**Open window**), sort it out there, then **Resume**. If it happens often, lower the daily
+- **Instagram “confirm it's you” / logged out:** on the Jobs screen, **Take control** in the live
+  browser panel (Instagram tab), sort it out there, then **I'm done — continue**. If it happens often, lower the daily
   limit and raise the waiting time in Settings → Instagram.
 - **AI says “Gemini rejected the API key”:** copy the key again from aistudio.google.com and
   press **Test key**. **“daily AI limit”:** wait until the next day, then *Run pending AI reviews*.

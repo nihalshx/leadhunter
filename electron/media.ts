@@ -11,7 +11,7 @@ export const MEDIA_SCHEME = 'lh-media'
 /** Must run before the app is ready. */
 export function registerMediaScheme(): void {
   protocol.registerSchemesAsPrivileged([
-    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }
+    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }
   ])
 }
 
@@ -29,13 +29,21 @@ export function mediaPath(relative: string): string {
 export function handleMediaProtocol(): void {
   protocol.handle(MEDIA_SCHEME, (request) => {
     const url = new URL(request.url)
-    const relative = decodeURIComponent(path.posix.join(url.hostname, url.pathname))
-    const full = path.resolve(mediaRoot(), relative)
+    // lh-media://meetings/<file> = meeting recordings (kept outside the media cache, which can be cleared).
+    const meetings = url.hostname === 'meetings'
+    const root = meetings ? path.join(app.getPath('userData'), 'meetings') : mediaRoot()
+    const relative = decodeURIComponent(meetings ? url.pathname : path.posix.join(url.hostname, url.pathname))
+    const full = path.resolve(root, '.' + path.posix.sep + relative.replace(/^\/+/, ''))
     // Never serve anything outside the media folder.
-    if (!full.startsWith(path.resolve(mediaRoot()) + path.sep) || !fs.existsSync(full)) {
+    if (!full.startsWith(path.resolve(root) + path.sep) || !fs.existsSync(full)) {
       return new Response('Not found', { status: 404 })
     }
-    return net.fetch(pathToFileURL(full).toString())
+    // NextLead's own screen reads meeting recordings with fetch() (offline transcription).
+    return net.fetch(pathToFileURL(full).toString()).then((res) => {
+      const headers = new Headers(res.headers)
+      headers.set('access-control-allow-origin', '*')
+      return new Response(res.body, { status: res.status, headers })
+    })
   })
 }
 

@@ -131,3 +131,30 @@ export async function clearOfflineModels(): Promise<void> {
   worker = null
   for (const name of await caches.keys()) if (/transformers/i.test(name)) await caches.delete(name)
 }
+
+/**
+ * A whole meeting, offline. Decoded once, then transcribed in 4-minute pieces so the screen can
+ * show progress (and very long meetings don't need one huge request to the speech engine).
+ */
+export async function transcribeLong(
+  blob: Blob,
+  voice: AppSettings['voice'],
+  onStep: (done: number, total: number) => void,
+  onModel?: (loaded: number, total: number) => void
+): Promise<string> {
+  onProgress = onModel ?? null
+  const pcm = await toPcm16k(blob)
+  if (pcm.length < 16000) throw new Error('The recording is too short to transcribe.')
+  if (pcm.length > 16000 * 60 * 150) throw new Error('This meeting is longer than 2½ hours. Use Gemini for it (Settings → Voice notes).')
+  const piece = 16000 * 60 * 4
+  const total = Math.ceil(pcm.length / piece)
+  const parts: string[] = []
+  onStep(0, total)
+  for (let i = 0; i < total; i++) {
+    const seg = pcm.slice(i * piece, Math.min(pcm.length, (i + 1) * piece))
+    const text = await askWorker<string>({ type: 'transcribe', model: voice.model, language: voice.language, audio: seg }, [seg.buffer])
+    if (text.trim()) parts.push(text.trim())
+    onStep(i + 1, total)
+  }
+  return parts.join('\n')
+}
