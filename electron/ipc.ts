@@ -5,6 +5,9 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultFileName, loadLeads, writeExport } from './export/excel'
 import type { ExportOptions } from '@shared/export'
+import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setScheduleEnabled } from './schedules'
+import { listChanges, markChangesSeen } from './changes'
+import type { ScheduleInput } from '@shared/schedules'
 import { connectSheets, disconnectSheets, getAppsScript, getSheetsStatus, syncSheets } from './sheets'
 import { aiEnabled, hasKey, testKey } from './ai/client'
 import { usageToday } from './ai/limiter'
@@ -209,6 +212,14 @@ export function registerIpc(onSettingsChanged: () => void): void {
   // Remember the last folder used for exports (Documents by default).
   let exportDir = app.getPath('documents')
   const exported = new Set<string>()
+  handle('schedules:list', () => listSchedules())
+  handle('schedules:save', (id: number | null, input: ScheduleInput) => saveSchedule(id ?? null, input))
+  handle('schedules:setEnabled', (id: number, enabled: boolean) => setScheduleEnabled(Number(id), !!enabled))
+  handle('schedules:remove', (id: number) => deleteSchedule(Number(id)))
+  handle('schedules:runNow', (id: number) => runScheduleNow(Number(id)))
+  handle('changes:list', (opts?: { businessId?: number; days?: number; limit?: number }) => listChanges(opts ?? {}))
+  handle('changes:markSeen', (ids?: number[]) => markChangesSeen(Array.isArray(ids) ? ids.map(Number) : undefined))
+
   handle('sheets:status', () => getSheetsStatus())
   handle('sheets:script', () => getAppsScript())
   handle('sheets:connect', (url: string) => connectSheets(String(url ?? '')))

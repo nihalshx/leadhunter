@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { CalendarClock, Flame, Handshake, Phone, PhoneCall, Search, Sun, Trophy, Users } from 'lucide-react'
+import { CalendarClock, Flame, Handshake, Phone, PhoneCall, RefreshCcw, Search, Sun, Trophy, Users } from 'lucide-react'
 import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
@@ -174,6 +174,7 @@ function StatusChart({ data }: { data: DashboardData['byStatus'] }) {
 /** The morning digest: what to do today, at the top of Home. */
 function TodayCard({ plan }: { plan: TodayPlan }) {
   const due = plan.overdue + plan.dueToday
+  const anything = due || plan.hotNew || plan.changes
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'
   return (
     <Card className="mb-6 overflow-hidden">
@@ -183,7 +184,7 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
             <Sun className="h-4 w-4" /> {greeting} — today's plan
           </div>
           <div className="mt-2 text-lg font-semibold">
-            {due || plan.hotNew ? (
+            {anything ? (
               <>
                 {due > 0 && (
                   <span>
@@ -197,6 +198,12 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
                     {plan.hotNew} hot new lead{plan.hotNew === 1 ? '' : 's'}
                   </span>
                 )}
+                {(due > 0 || plan.hotNew > 0) && plan.changes > 0 && <span className="text-muted-foreground"> · </span>}
+                {plan.changes > 0 && (
+                  <span>
+                    {plan.changes} new reason{plan.changes === 1 ? '' : 's'} to call
+                  </span>
+                )}
               </>
             ) : (
               'Nothing due today — a good day for a new search.'
@@ -208,7 +215,7 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
                 <PhoneCall className="h-3.5 w-3.5" /> Start calling
               </Button>
             </Link>
-            {!due && !plan.hotNew && (
+            {!anything && (
               <Link to="/search">
                 <Button size="sm" variant="outline">
                   <Search className="h-3.5 w-3.5" /> New search
@@ -217,6 +224,24 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
             )}
           </div>
         </div>
+        {plan.recentChanges.length > 0 && (
+          <div className="w-full max-w-md min-w-64 flex-1">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <RefreshCcw className="h-3.5 w-3.5" /> Changed since last check — new reasons to call
+            </div>
+            <ul className="space-y-1.5">
+              {plan.recentChanges.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/leads/${c.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
+                    <span className="min-w-0 truncate font-medium">{c.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{c.text}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {plan.hotLeads.length > 0 && (
           <div className="w-full max-w-md min-w-64 flex-1">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

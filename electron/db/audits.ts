@@ -1,6 +1,7 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
 import { getDb } from './index'
+import { previousWebsiteAudit, recordWebsiteChanges } from '../changes'
 import { addPhone } from './leads'
 import { normalisePhone } from '../phone'
 import { getCrm, getInsights, listCallLogs } from './crm'
@@ -8,15 +9,17 @@ import { getLeadInstagram } from './instagram'
 import type { LeadDetail, LeadPhone, PhoneType } from '@shared/leads'
 import type { SocialLink, WebsiteAudit } from '@shared/website'
 
-export function saveWebsiteAudit(businessId: number, audit: WebsiteAudit, region: string): void {
+export function saveWebsiteAudit(businessId: number, audit: WebsiteAudit, region: string, opts: { keepAiReview?: boolean } = {}): void {
   const db = getDb()
   db.transaction(() => {
+    recordWebsiteChanges(businessId, previousWebsiteAudit(businessId), audit)
+    // A re-check without AI keeps the earlier AI design review instead of wiping it.
+    const aiReset = opts.keepAiReview ? '' : ', ai_score = NULL, ai_issues_json = NULL, ai_summary = NULL, ai_pending = 0'
     db.prepare(
       `INSERT INTO website_audits (business_id, data_json, desktop_shot, mobile_shot, audited_at)
        VALUES (?, ?, ?, ?, datetime('now'))
        ON CONFLICT(business_id) DO UPDATE SET data_json = excluded.data_json, desktop_shot = excluded.desktop_shot,
-         mobile_shot = excluded.mobile_shot, audited_at = excluded.audited_at,
-         ai_score = NULL, ai_issues_json = NULL, ai_summary = NULL, ai_pending = 0`
+         mobile_shot = excluded.mobile_shot, audited_at = excluded.audited_at${aiReset}`
     ).run(businessId, JSON.stringify(audit), audit.desktopShot, audit.mobileShot)
     // Replace what an earlier check of this website found.
     db.prepare('DELETE FROM emails WHERE business_id = ?').run(businessId)

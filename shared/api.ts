@@ -7,6 +7,7 @@ import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
 import type { ExportOptions, ExportResult } from './export'
 import type { SheetsStatus, SheetsSyncResult } from './sheets'
+import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -134,5 +135,17 @@ export interface NextLeadApi {
     sync(): Promise<SheetsSyncResult>
     openSheet(): Promise<void>
     onChange(cb: (s: SheetsStatus) => void): () => void
+  }
+  schedules: {
+    list(): Promise<ScheduleView[]>
+    /** Create (id null) or change a schedule. */
+    save(id: number | null, input: ScheduleInput): Promise<ScheduleView[]>
+    setEnabled(id: number, enabled: boolean): Promise<ScheduleView[]>
+    remove(id: number): Promise<ScheduleView[]>
+    runNow(id: number): Promise<ScheduleView[]>
+  }
+  changes: {
+    list(opts?: { businessId?: number; days?: number; limit?: number }): Promise<LeadChange[]>
+    markSeen(ids?: number[]): Promise<void>
   }
 }

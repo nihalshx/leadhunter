@@ -6,7 +6,7 @@ After each phase: test, stop, owner tests, then the next phase. ₹0 running cos
 | Phase | What | From | Status |
 |---|---|---|---|
 | 1 | **Safety & daily rhythm.** Protect AI prompts from website tricks · follow-up dates from call notes ("call back next Thursday") · morning digest on Home + desktop notification · tray icon, keep running in the tray, start at login · job alerts (search finished, Google needs you) · security hardening of the installed app (Electron fuses) | Nod 1, 4 · Yogurt 1 | built — owner testing |
-| 2 | **Schedules & watches.** Scheduled searches that report only new businesses · monthly re-check of websites/Instagram with change flags ("started ads", "Instagram went quiet", "website down") · schedules screen with Run now / pause / history | Nod 2, 3 | |
+| 2 | **Schedules & watches.** Scheduled searches that report only new businesses · monthly re-check of websites/Instagram with change flags ("started ads", "Instagram went quiet", "website down") · schedules screen with Run now / pause / history | Nod 2, 3 | built — owner testing |
 | 3 | **Phone & automation.** Telegram alerts (digest, hot leads, job needs you) · send leads to n8n / any webhook | Nod 5, 8 | |
 | 4 | **AI control.** Model per job (pitches vs picture reviews) · AI usage & cost screen · monthly budget · pitch preferences ("never mention price first", your tone) | Nod 6, 7, 9 | |
 | 5 | **Auto-update.** Windows updates itself from `nextlead-releases`; Mac shows "new version" | Yogurt 2 | |

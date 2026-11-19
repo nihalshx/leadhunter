@@ -169,6 +169,17 @@ export function jobAlert(kind: 'done' | 'attention', title: string, body: string
   }
 }
 
+/** Results of a schedule: shown even while the window is in front (they're the point). */
+export function notifyAlways(title: string, body: string, route?: string): void {
+  try {
+    if (!getSettings().desktop.jobAlerts) return
+    notify(title, body, route)
+    refreshTray()
+  } catch (err) {
+    log.warn('Notification failed', err)
+  }
+}
+
 // ---------- Start ----------
 
 export function initDesktop(opts: { getWindow: () => BrowserWindow | null; createWindow: () => void }): void {

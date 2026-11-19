@@ -173,5 +173,37 @@ export const MIGRATIONS: string[] = [
     follow_up_date TEXT NOT NULL DEFAULT '',
     notes          TEXT NOT NULL DEFAULT ''
   );
+  `,
+
+  /* v4: schedules (repeat a search / re-check leads) and the changes found on leads */ `
+  CREATE TABLE schedules (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL,                 -- search | recheck
+    name        TEXT NOT NULL,
+    input_json  TEXT NOT NULL,                 -- what to run (NewSearchInput for a search; RecheckTarget for a re-check)
+    freq        TEXT NOT NULL,                 -- daily | weekly | monthly
+    weekday     INTEGER NOT NULL DEFAULT 1,    -- 0 = Sunday … 6 = Saturday (weekly)
+    monthday    INTEGER NOT NULL DEFAULT 1,    -- 1–28 (monthly)
+    time        TEXT NOT NULL DEFAULT '09:00', -- HH:MM local time
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    next_run_at TEXT,                          -- ISO time
+    last_run_at TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  ALTER TABLE searches ADD COLUMN schedule_id INTEGER REFERENCES schedules(id) ON DELETE SET NULL;
+  CREATE INDEX idx_searches_schedule ON searches(schedule_id);
+
+  CREATE TABLE lead_changes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    kind        TEXT NOT NULL,                 -- e.g. started_ads, website_down, instagram_quiet
+    text        TEXT NOT NULL,
+    good_for_us INTEGER NOT NULL DEFAULT 1,    -- 1 = a new reason to call (e.g. website down)
+    seen        INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_lead_changes_business ON lead_changes(business_id);
+  CREATE INDEX idx_lead_changes_at ON lead_changes(at);
   `
 ]

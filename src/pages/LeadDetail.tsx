@@ -23,6 +23,7 @@ import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
+import type { LeadChange } from '@shared/schedules'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -192,6 +193,7 @@ export function LeadDetailPage() {
             </CardBody>
           </Card>
 
+          <LeadChangesPanel leadId={lead.id} />
           <CrmPanel lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
@@ -541,6 +543,35 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label="Notes" hint="Saved when you click outside the box.">
           <Textarea value={notes} rows={4} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== lead.notes && save({ notes }, 'Notes saved')} />
         </Field>
+      </CardBody>
+    </Card>
+  )
+}
+
+/** What changed since this lead was last checked (from re-check schedules). Marked seen when shown. */
+function LeadChangesPanel({ leadId }: { leadId: number }) {
+  const [changes, setChanges] = useState<LeadChange[]>([])
+  useEffect(() => {
+    void api.changes.list({ businessId: leadId, limit: 10 }).then((list) => {
+      setChanges(list)
+      const unseen = list.filter((c) => !c.seen).map((c) => c.id)
+      if (unseen.length) void api.changes.markSeen(unseen)
+    })
+  }, [leadId])
+  if (!changes.length) return null
+  return (
+    <Card>
+      <CardHeader title="What changed" description="Since this lead was last checked." />
+      <CardBody className="space-y-2 pt-2">
+        {changes.map((c) => (
+          <div key={c.id} className="flex items-start gap-2 text-sm">
+            <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', c.goodForUs ? 'bg-danger' : 'bg-muted-foreground/40')} />
+            <div>
+              <div className={cn(!c.seen && 'font-medium')}>{c.text}</div>
+              <div className="text-xs text-muted-foreground">{new Date(c.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            </div>
+          </div>
+        ))}
       </CardBody>
     </Card>
   )

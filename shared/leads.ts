@@ -44,6 +44,8 @@ export interface LeadRow {
   callable: boolean
   /** Searches (ids) this business was found in. */
   searchIds: number[]
+  /** Searches in which this business was new (not already in your list). */
+  newSearchIds: number[]
   niches: string
   createdAt: string
 }
@@ -93,6 +95,8 @@ export interface LeadDetail {
 export interface LeadFilters {
   text: string
   searchId: number | null
+  /** With searchId: only businesses that search found for the first time. */
+  newOnly: boolean
   niche: string
   city: string
   status: string
@@ -110,6 +114,7 @@ export interface LeadFilters {
 export const EMPTY_FILTERS: LeadFilters = {
   text: '',
   searchId: null,
+  newOnly: false,
   niche: '',
   city: '',
   status: '',

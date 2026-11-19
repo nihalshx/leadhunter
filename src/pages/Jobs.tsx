@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Square, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Repeat, Square, Users } from 'lucide-react'
 import { STAGES, type JobStage, type JobStatus, type JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { AiPendingButton } from '@/components/AiPending'
@@ -78,7 +78,10 @@ export function JobsPage() {
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-medium">{j.niche}</span>
+                  <span className="truncate text-sm font-medium">
+                    {j.scheduleId != null && <Repeat className="mr-1 inline h-3 w-3 text-muted-foreground" />}
+                    {j.niche}
+                  </span>
                   <StatusBadge status={j.status} />
                 </div>
                 <div className="mt-0.5 truncate text-xs text-muted-foreground">{j.locationText}</div>
@@ -262,13 +265,22 @@ function JobDetail({ job }: { job: JobView }) {
                 </span>
               }
             />
-            {c.kept > 0 && (
-              <Link to={`/leads?search=${job.id}`}>
-                <Button size="sm" variant="outline">
-                  <Users className="h-3.5 w-3.5" /> View {c.kept} leads
-                </Button>
-              </Link>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {job.kind === 'search' && job.status === 'done' && (
+                <Link to={`/schedules?repeat=${job.id}`}>
+                  <Button size="sm" variant="outline">
+                    <Repeat className="h-3.5 w-3.5" /> Repeat automatically
+                  </Button>
+                </Link>
+              )}
+              {c.kept > 0 && (
+                <Link to={`/leads?search=${job.id}`}>
+                  <Button size="sm" variant="outline">
+                    <Users className="h-3.5 w-3.5" /> View {c.kept} leads
+                  </Button>
+                </Link>
+              )}
+            </div>
           </div>
         </CardBody>
       </Card>

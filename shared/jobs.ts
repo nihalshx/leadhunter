@@ -1,3 +1,4 @@
+import type { RecheckTarget } from './schedules'
 // Types for searches ("jobs"), their progress, and geocoding results.
 
 export type JobStatus = 'queued' | 'running' | 'paused' | 'cancelled' | 'done' | 'error'
@@ -62,6 +63,9 @@ export interface NewSearchInput {
   area: SearchArea
   stages: { website: boolean; instagram: boolean; ai: boolean }
   filters: SearchFilters
+  /** 'recheck' = look at existing leads again (no Google Maps search). */
+  kind?: 'search' | 'recheck'
+  recheck?: RecheckTarget
 }
 
 export interface JobCounts {
@@ -114,6 +118,9 @@ export interface JobAttention {
 
 export interface JobView {
   id: number
+  kind: 'search' | 'recheck'
+  /** Started by a schedule. */
+  scheduleId: number | null
   niche: string
   locationText: string
   resolvedName: string | null

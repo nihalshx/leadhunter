@@ -4,6 +4,7 @@
 // cancelled, or resumed after the app is closed or crashes.
 
 import { BrowserWindow } from 'electron'
+import { scheduledRunFinished } from '../schedules'
 import { jobAlert } from '../desktop'
 import { autoSyncSheets } from '../sheets'
 import { EMPTY_COUNTS, type JobAttention, type JobCounts, type JobLogLine, type JobStage, type JobView, type NewSearchInput, type SearchFilters } from '@shared/jobs'
@@ -31,6 +32,7 @@ import { geocode } from '../scrapers/geocode'
 import { randomBetween, showWindow, sleep } from '../scrapers/browser'
 import { getSettings } from '../settings'
 import { getDb } from '../db'
+import { CLOSED_STATUSES } from '@shared/insights'
 import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts } from '../db/audits'
 import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
 import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
@@ -95,7 +97,7 @@ export function initJobs(): void {
   for (const id of markInterruptedJobs()) jobLog(id, 'The app was closed while this search was running. Press Resume to continue.', 'warn')
 }
 
-export function createJob(input: NewSearchInput): JobView {
+export function createJob(input: NewSearchInput, opts: { scheduleId?: number } = {}): JobView {
   const clean: NewSearchInput = {
     ...input,
     niche: input.niche.trim(),
@@ -103,10 +105,15 @@ export function createJob(input: NewSearchInput): JobView {
     maxResults: Math.min(500, Math.max(1, Math.round(input.maxResults || 20)))
   }
   if (!clean.niche) throw new Error('Please type what kind of business to look for.')
-  if (!clean.locationText && !Number.isFinite(clean.lat)) throw new Error('Please choose a location.')
-  const id = insertSearch(clean)
+  if (clean.kind !== 'recheck' && !clean.locationText && !Number.isFinite(clean.lat)) throw new Error('Please choose a location.')
+  const id = insertSearch(clean, opts.scheduleId ?? null)
   updateSearch(id, { counts: { ...EMPTY_COUNTS } })
-  jobLog(id, `New search: “${clean.niche}” in ${clean.resolvedName || clean.locationText} (up to ${clean.maxResults} results)`)
+  jobLog(
+    id,
+    clean.kind === 'recheck'
+      ? `Re-check: looking at your leads again for changes (websites${clean.stages.instagram ? ', Instagram' : ''})`
+      : `New search: “${clean.niche}” in ${clean.resolvedName || clean.locationText} (up to ${clean.maxResults} results)`
+  )
   emit(id)
   kick()
   return getJobView(id)!
@@ -172,15 +179,60 @@ async function wait(job: Running, ms: number): Promise<void> {
   }
 }
 
+// ---------------- Re-check: fill the job with existing leads ----------------
+
+/** A re-check job looks at existing leads again: longest-unchecked first, up to maxLeads. */
+function prepareRecheck(job: Running): void {
+  const db = getDb()
+  const already = db.prepare('SELECT COUNT(*) FROM search_results WHERE search_id = ?').pluck().get(job.id) as number
+  if (already) return // resumed after a pause or crash
+  const rec = getSearchRecord(job.id)!
+  const t = rec.input.recheck
+  const max = Math.min(1000, Math.max(1, t?.maxLeads ?? 100))
+  const closed = CLOSED_STATUSES.map(() => '?').join(',')
+  const ids = (
+    t?.scope === 'search' && t.searchId
+      ? db
+          .prepare(
+            `SELECT sr.business_id FROM search_results sr LEFT JOIN website_audits wa ON wa.business_id = sr.business_id
+             WHERE sr.search_id = ? ORDER BY wa.audited_at IS NOT NULL, wa.audited_at LIMIT ?`
+          )
+          .pluck()
+          .all(t.searchId, max)
+      : db
+          .prepare(
+            `SELECT b.id FROM businesses b LEFT JOIN crm c ON c.business_id = b.id LEFT JOIN website_audits wa ON wa.business_id = b.id
+             WHERE COALESCE(c.status, 'New') NOT IN (${closed}) ORDER BY wa.audited_at IS NOT NULL, wa.audited_at LIMIT ?`
+          )
+          .pluck()
+          .all(...CLOSED_STATUSES, max)
+  ) as number[]
+  const add = db.prepare('INSERT OR IGNORE INTO search_results (search_id, business_id, already_in_list, details_done) VALUES (?, ?, 1, 1)')
+  db.transaction(() => {
+    for (const id of ids) add.run(job.id, id)
+  })()
+  const c = counts(job)
+  c.found = ids.length
+  c.kept = ids.length
+  c.details = ids.length
+  c.detailsTotal = ids.length
+  saveCounts(job, c)
+  jobLog(job.id, ids.length ? `Re-checking ${ids.length} lead${ids.length === 1 ? '' : 's'} (longest-unchecked first)…` : 'No leads to re-check.')
+}
+
 async function run(id: number): Promise<void> {
   const job: Running = { id, pause: false, cancel: false }
   running = job
   updateSearch(id, { status: 'running', attention: null, error: null })
   emit(id)
   try {
-    await stageGeocode(job)
-    await stageMapsSearch(job)
-    await stagePlaceDetails(job)
+    if (getSearchRecord(id)!.input.kind === 'recheck') {
+      prepareRecheck(job)
+    } else {
+      await stageGeocode(job)
+      await stageMapsSearch(job)
+      await stagePlaceDetails(job)
+    }
     await stageWebsiteAudit(job)
     await stageInstagram(job)
     await stageAiReview(job)
@@ -190,8 +242,10 @@ async function run(id: number): Promise<void> {
     const c = getSearchRecord(id)!.counts
     jobLog(id, `Finished: ${c.kept} businesses saved${c.duplicates ? ` (${c.duplicates} were already in your list)` : ''}.`)
     void autoSyncSheets('search finished')
-    const rec = getSearchRecord(id)!
-    jobAlert('done', 'Search finished', `${rec.input.niche} — ${rec.input.locationText}: ${c.kept} businesses saved.`)
+    if (!scheduledRunFinished(id)) {
+      const rec = getSearchRecord(id)!
+      jobAlert('done', 'Search finished', `${rec.input.niche} — ${rec.input.locationText}: ${c.kept} businesses saved.`)
+    }
   } catch (err) {
     if (err instanceof PauseSignal) {
       updateSearch(id, { status: 'paused' })
@@ -443,6 +497,8 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
   setStage(job, 'website_audit')
   const region = getSettings().scraping.defaultRegion || 'IN'
   const pending = pendingWebsiteAudits(job.id)
+  const recheck = rec.input.kind === 'recheck'
+  const keepAiReview = recheck && !rec.input.stages.ai
   const c = counts(job)
   const refresh = () => {
     const wc = websiteCounts(job.id)
@@ -460,7 +516,7 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
     checkpoint(job)
     if (!item.websiteUrl) {
       saveWebsiteAudit(item.businessId, noWebsiteAudit(), region)
-    } else if (item.auditedAt && Date.now() - new Date(item.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000) {
+    } else if (!recheck && item.auditedAt && Date.now() - new Date(item.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000) {
       jobLog(job.id, `${item.name}: website was checked recently, keeping that result`)
     } else {
       jobLog(job.id, `Checking website of ${item.name}…`)
@@ -473,7 +529,7 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
         continue
       }
       offlineInARow = 0
-      saveWebsiteAudit(item.businessId, audit, region)
+      saveWebsiteAudit(item.businessId, audit, region, { keepAiReview })
     }
     markWebsiteDone(job.id, item.businessId)
     refresh()
@@ -604,7 +660,7 @@ async function stageInstagram(job: Running): Promise<void> {
       continue
     }
     const last = lastInstagramCheck(id)
-    const recent = last?.status === 'checked' && Date.now() - new Date(last.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000
+    const recent = rec.input.kind !== 'recheck' && last?.status === 'checked' && Date.now() - new Date(last.auditedAt.replace(' ', 'T') + 'Z').getTime() < REAUDIT_AFTER_DAYS * 86_400_000
     if (recent) {
       jobLog(job.id, `@${username}: checked recently, keeping that result`)
     } else if (!loggedIn) {
@@ -619,7 +675,9 @@ async function stageInstagram(job: Running): Promise<void> {
       jobLog(job.id, `Opening Instagram @${username}…`)
       try {
         const profile = await auditInstagramProfile(username, id)
-        saveInstagram(id, profile.isPrivate && !profile.images.length ? 'private' : 'checked', profile)
+        saveInstagram(id, profile.isPrivate && !profile.images.length ? 'private' : 'checked', profile, null, {
+          keepAiReview: rec.input.kind === 'recheck' && !rec.input.stages.ai
+        })
         errorsInARow = 0
         jobLog(
           job.id,

@@ -191,6 +191,7 @@ interface LeadDbRow {
   raw: string | null
   type: PhoneType | null
   search_ids: string | null
+  new_search_ids: string | null
   niches: string | null
   audit_json: string | null
   email_count: number
@@ -214,7 +215,9 @@ export function listLeads(): LeadRow[] {
          (SELECT ai_score FROM instagram_audits WHERE business_id = b.id) AS poster_score,
          li.callable AS callable,
          (SELECT GROUP_CONCAT(search_id) FROM search_results WHERE business_id = b.id) AS search_ids,
-         (SELECT GROUP_CONCAT(DISTINCT s.niche) FROM search_results sr JOIN searches s ON s.id = sr.search_id WHERE sr.business_id = b.id) AS niches
+         (SELECT GROUP_CONCAT(search_id) FROM search_results WHERE business_id = b.id AND already_in_list = 0) AS new_search_ids,
+         (SELECT GROUP_CONCAT(DISTINCT s.niche) FROM search_results sr JOIN searches s ON s.id = sr.search_id
+            WHERE sr.business_id = b.id AND COALESCE(json_extract(s.options_json, '$.kind'), 'search') != 'recheck') AS niches
        FROM businesses b
        LEFT JOIN crm c ON c.business_id = b.id
        LEFT JOIN lead_insights li ON li.business_id = b.id
@@ -259,6 +262,7 @@ export function listLeads(): LeadRow[] {
       followUpDate: r.follow_up_date,
       score: r.score,
       searchIds: r.search_ids ? r.search_ids.split(',').map(Number) : [],
+      newSearchIds: r.new_search_ids ? r.new_search_ids.split(',').map(Number) : [],
       niches: r.niches ?? '',
       createdAt: r.created_at
     }

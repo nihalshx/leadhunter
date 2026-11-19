@@ -21,7 +21,14 @@ export function todayPlan(): TodayPlan {
     hotNew: n(`SELECT COUNT(*) ${hotSql}`, HOT_SCORE),
     hotLeads: db
       .prepare(`SELECT b.id, b.name, b.area, li.opportunity_score AS score ${hotSql} ORDER BY li.opportunity_score DESC, b.id LIMIT 5`)
-      .all(HOT_SCORE) as TodayPlan['hotLeads']
+      .all(HOT_SCORE) as TodayPlan['hotLeads'],
+    changes: n(`SELECT COUNT(*) FROM lead_changes WHERE good_for_us = 1 AND seen = 0 AND at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days')`),
+    recentChanges: db
+      .prepare(
+        `SELECT lc.id, lc.business_id AS businessId, b.name, lc.text FROM lead_changes lc JOIN businesses b ON b.id = lc.business_id
+         WHERE lc.good_for_us = 1 AND lc.seen = 0 AND lc.at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days') ORDER BY lc.id DESC LIMIT 5`
+      )
+      .all() as TodayPlan['recentChanges']
   }
 }
 
@@ -31,5 +38,6 @@ export function todaySentence(p: TodayPlan = todayPlan()): string | null {
   const due = p.overdue + p.dueToday
   if (due) parts.push(`${due} follow-up${due === 1 ? '' : 's'} to call today${p.overdue ? ` (${p.overdue} overdue)` : ''}`)
   if (p.hotNew) parts.push(`${p.hotNew} hot new lead${p.hotNew === 1 ? '' : 's'} (score ${HOT_SCORE}+)`)
+  if (p.changes) parts.push(`${p.changes} change${p.changes === 1 ? '' : 's'} on your leads (new reasons to call)`)
   return parts.length ? parts.join(' · ') : null
 }

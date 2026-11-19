@@ -8,6 +8,7 @@ import {
   ListChecks,
   Moon,
   PhoneCall,
+  Repeat,
   Search,
   Settings,
   Sparkles,
@@ -23,6 +24,7 @@ const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/search', label: 'New Search', icon: Search },
   { to: '/jobs', label: 'Jobs', icon: ListChecks },
+  { to: '/schedules', label: 'Schedules', icon: Repeat },
   { to: '/leads', label: 'Leads', icon: Users },
   { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
   { to: '/export', label: 'Export', icon: FileSpreadsheet }

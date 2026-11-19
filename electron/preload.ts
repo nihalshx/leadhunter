@@ -97,6 +97,17 @@ const api: NextLeadApi = {
     openSheet: () => invoke('sheets:open'),
     onChange: (cb) => subscribe('sheets:changed', cb)
   },
+  schedules: {
+    list: () => invoke('schedules:list'),
+    save: (id, input) => invoke('schedules:save', id, input),
+    setEnabled: (id, enabled) => invoke('schedules:setEnabled', id, enabled),
+    remove: (id) => invoke('schedules:remove', id),
+    runNow: (id) => invoke('schedules:runNow', id)
+  },
+  changes: {
+    list: (opts) => invoke('changes:list', opts),
+    markSeen: (ids) => invoke('changes:markSeen', ids)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),
