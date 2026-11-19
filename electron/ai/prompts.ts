@@ -165,7 +165,7 @@ Problems we found:
 ${f.problems.length ? f.problems.map((p) => `- ${clean(p, 200)}`).join('\n') : '- none obvious'}
 
 ${ownerRules(a)}Write in ${language}${language !== 'English' ? ' (natural, conversational; keep brand names and "WhatsApp", "Instagram", "Google" in English)' : ''}.
-Rules: friendly, specific to this business, honest, never insulting or exaggerated about their business. Mention at most the 2 most important problems as opportunities. Do not invent facts or prices that are not given. Use the caller's and agency's names if given.
+Rules: friendly, specific to this business, honest, never insulting or exaggerated about their business. Never use placeholders like [Name] or [Your name] — write the message ready to send. Mention at most the 2 most important problems as opportunities. Do not invent facts or prices that are not given. Use the caller's and agency's names if given.
 - pitch_call: 2–3 sentences to say on the phone, ending with a soft question asking for a short meeting or call.
 - pitch_whatsapp: a short WhatsApp message (2–3 lines, max one emoji).
 - services: which of these to pitch: ${SERVICES.join('; ')}.

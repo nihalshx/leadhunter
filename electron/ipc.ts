@@ -10,6 +10,7 @@ import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setSchedul
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
 import { usageCsv, usageSummary } from './ai/usage'
+import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
 import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
 import { listDeliveries, newWebhook, saveWebhooks, sendAllLeads, testWebhook } from './webhooks'
@@ -245,6 +246,13 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('webhooks:test', (hook: WebhookConfig) => testWebhook(hook))
   handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
   handle('webhooks:deliveries', () => listDeliveries())
+
+  handle('localai:status', () => localStatus())
+  handle('localai:download', (id: string) => {
+    void downloadModel(String(id))
+  })
+  handle('localai:cancel', (id: string) => cancelDownload(String(id)))
+  handle('localai:remove', (id: string) => deleteModel(String(id)))
 
   handle('updates:status', () => updateStatus())
   handle('updates:check', () => checkForUpdates())

@@ -11,7 +11,8 @@ const alias = {
 export default defineConfig({
   main: {
     resolve: { alias },
-    build: { lib: { entry: resolve(__dirname, 'electron/main.ts') } }
+    // Two entries: the app, and the offline-AI background process (out/main/llm-worker.js).
+    build: { lib: { entry: { main: resolve(__dirname, 'electron/main.ts'), 'llm-worker': resolve(__dirname, 'electron/ai/llmWorker.ts') } } }
   },
   preload: {
     resolve: { alias },

@@ -41,7 +41,7 @@ export function priceFor(provider: string, model: string): { input: number; outp
   const info = providerInfo(provider)
   if (info.id !== provider) return null
   if (provider === 'openrouter') return model.endsWith(':free') ? { input: 0, output: 0, free: true } : null
-  if (provider === 'ollama' || provider === 'groq' || provider === 'google' || provider === 'mistral') return { input: 0, output: 0, free: true }
+  if (provider === 'local' || provider === 'ollama' || provider === 'groq' || provider === 'google' || provider === 'mistral') return { input: 0, output: 0, free: true }
   return null
 }
 

@@ -26,6 +26,7 @@
     "electron-updater": "6.8.11",
     "exceljs": "^4.4.0",
     "libphonenumber-js": "^1.13.16",
+    "node-llama-cpp": "3.22.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -65,11 +66,17 @@
     "files": [
       "out/**/*",
       "package.json",
-      "build/icon.png"
+      "build/icon.png",
+      "!**/node_modules/@node-llama-cpp/*cuda*/**",
+      "!**/node_modules/@node-llama-cpp/{linux-arm64,linux-armv7l,linux-riscv64,win-arm64}/**",
+      "!**/node_modules/node-llama-cpp/llama/gitRelease.bundle",
+      "!**/node_modules/node-llama-cpp/llama/toolchains/**"
     ],
     "npmRebuild": false,
     "asarUnpack": [
-      "node_modules/better-sqlite3/**/*.node"
+      "node_modules/better-sqlite3/**/*.node",
+      "**/node_modules/node-llama-cpp/**",
+      "**/node_modules/@node-llama-cpp/**"
     ],
     "artifactName": "NextLead-${os}-${arch}.${ext}",
     "win": {

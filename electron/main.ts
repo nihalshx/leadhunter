@@ -12,6 +12,7 @@ import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
 import { initTelegram } from './telegram'
 import { initUpdates } from './updates'
+import { stopLocalAi } from './ai/local'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
@@ -58,6 +59,10 @@ async function start(): Promise<void> {
   initWebhooks()
   initTelegram()
   initUpdates()
+  // Support/diagnostics: NEXTLEAD_SELFTEST=localai checks the offline AI in the installed app and logs the result.
+  if (process.env.NEXTLEAD_SELFTEST === 'localai') {
+    void import('./ai/client').then(({ testKey }) => testKey().then((r) => log.info(`Self-test offline AI: ${r.ok ? 'OK' : 'FAILED'} — ${r.message}`)))
+  }
   // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
   setTimeout(() => {
     try {
@@ -167,5 +172,6 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   log.info('NextLead closing')
+  stopLocalAi()
   closeDatabase()
 })

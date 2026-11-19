@@ -20,6 +20,7 @@ import { SheetsConnectCard } from '@/components/Sheets'
 import { TelegramCard, WebhooksCard } from '@/components/Integrations'
 import { AiUsageTab, VisionCard } from '@/components/AiUsage'
 import { AboutUpdatesTab } from '@/components/Updates'
+import { LocalAiCard } from '@/components/LocalAi'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -246,7 +247,15 @@ function ApiKeysTab({ s, update, dirty, onSaved }: { s: AppSettings; update: Upd
     api.secrets.status().then(setStatus)
   }, [])
   const p = providerInfo(s.ai.provider)
-  const ready = p.id === 'ollama' ? true : p.id === 'compatible' ? !!s.ai.customUrl.trim() : !!(p.secret && status?.[p.secret]?.set)
+  const [localReady, setLocalReady] = useState(false)
+  useEffect(() => {
+    if (p.id !== 'local') return
+    const check = (st: { models: { id: string; downloaded: boolean }[] }) => setLocalReady(st.models.some((m) => m.id === s.ai.model && m.downloaded))
+    void api.localAi.status().then(check)
+    return api.localAi.onStatus(check)
+  }, [p.id, s.ai.model])
+  const ready =
+    p.id === 'local' ? localReady : p.id === 'ollama' ? true : p.id === 'compatible' ? !!s.ai.customUrl.trim() : !!(p.secret && status?.[p.secret]?.set)
 
   // Picking a provider is saved straight away, so its key and "Test" work at once.
   async function pick(id: AiProviderId) {
@@ -292,6 +301,12 @@ function ApiKeysTab({ s, update, dirty, onSaved }: { s: AppSettings; update: Upd
         </CardBody>
       </Card>
 
+      {p.id === 'local' ? (
+        <LocalAiCard s={s} onSaved={onSaved}>
+          <AiModeToggle />
+          <AiKeyTools hasKey={ready} dirty={dirty} provider={p} onPickModel={(m) => update('ai', { model: m })} />
+        </LocalAiCard>
+      ) : (
       <Card>
         <CardHeader
           title={`${p.name} settings`}
@@ -363,6 +378,7 @@ function ApiKeysTab({ s, update, dirty, onSaved }: { s: AppSettings; update: Upd
           <AiKeyTools hasKey={ready} dirty={dirty} provider={p} onPickModel={(m) => update('ai', { model: m })} />
         </CardBody>
       </Card>
+      )}
 
       <VisionCard s={s} update={update} dirty={dirty} />
 

@@ -11,6 +11,7 @@ import { log } from '../logger'
 import { acquire, DailyLimitError, markDailyQuotaExhausted } from './limiter'
 import { providerInfo, type AiProviderInfo } from '@shared/aiProviders'
 import { BudgetError, checkBudget, recordUsage } from './usage'
+import { isDownloaded, localGenerate, localStatus } from './local'
 import { notifyAlways } from '../desktop'
 
 export class AiKeyError extends Error {}
@@ -65,7 +66,8 @@ async function providerKey(p: AiProviderInfo): Promise<string | null> {
 
 /** Ready to use: a key saved (or no key needed for a local / custom server with an address). */
 export async function hasKey(purpose: AiPurpose = 'text'): Promise<boolean> {
-  const p = providerFor(purpose).p
+  const { p, model } = providerFor(purpose)
+  if (p.id === 'local') return isDownloaded(model)
   if (p.id === 'ollama') return true
   if (p.id === 'compatible') return !!getSettings().ai.customUrl.trim()
   return !!(await providerKey(p))
@@ -178,6 +180,11 @@ interface Generated {
 }
 
 async function generate(p: AiProviderInfo, key: string | null, req: Request): Promise<Generated> {
+  if (p.api === 'local') {
+    const text = req.parts.map((x) => ('text' in x ? x.text : '')).filter(Boolean).join('\n\n')
+    const r = await localGenerate(req.model, text, JSON_ONLY, req.jsonSchema ?? null)
+    return { text: r.text, inputTokens: r.inputTokens, outputTokens: r.outputTokens }
+  }
   if (p.api === 'gemini') {
     const res = await geminiClient(key ?? '').models.generateContent({
       model: req.model,
@@ -249,6 +256,7 @@ async function generate(p: AiProviderInfo, key: string | null, req: Request): Pr
 }
 
 async function listModels(p: AiProviderInfo, key: string | null): Promise<string[]> {
+  if (p.api === 'local') return (await localStatus()).models.filter((m) => m.downloaded).map((m) => m.id)
   if (p.api === 'gemini') {
     const out: string[] = []
     const pager = await geminiClient(key ?? '').models.list({ config: { pageSize: 100 } })
@@ -311,7 +319,9 @@ export async function callJson<T>(call: JsonCall<T>): Promise<T> {
   let badJson = 0
   let rateLimited = 0
   for (;;) {
-    await acquire(call.shouldStop)
+    // The offline AI has no quota: no per-minute or per-day counting.
+    if (p.id !== 'local') await acquire(call.shouldStop)
+    else if (call.shouldStop?.()) throw new Error('stopped')
     let text: string
     try {
       const g = await generate(p, key, { model, parts: call.parts, jsonSchema: call.jsonSchema, temperature: 0.4 })
@@ -355,7 +365,11 @@ export async function testKey(purpose: AiPurpose = 'text'): Promise<{ ok: boolea
   const { p, model } = providerFor(purpose)
   const key = await providerKey(p)
   if (!(await hasKey(purpose))) {
-    return { ok: false, message: p.id === 'compatible' ? 'Enter the server address first.' : 'No key saved yet.', models: [] }
+    return {
+      ok: false,
+      message: p.id === 'compatible' ? 'Enter the server address first.' : p.id === 'local' ? 'Download a model first (see the list above).' : 'No key saved yet.',
+      models: []
+    }
   }
   let models: string[] = []
   try {
@@ -369,11 +383,14 @@ export async function testKey(purpose: AiPurpose = 'text'): Promise<{ ok: boolea
   }
   if (!model) return { ok: models.length > 0, message: 'Connected. Now pick a model from the list below.', models }
   try {
-    await acquire()
+    if (p.id !== 'local') await acquire()
     const g = await generate(p, key, { model, parts: [{ text: 'Reply with this JSON only: {"ok": true}' }], temperature: 0 })
     recordUsage({ provider: p.id, model, purpose: 'test', label: 'Test connection', inputTokens: g.inputTokens, outputTokens: g.outputTokens, ok: true })
     const text = g.text
     const ok = /"ok"\s*:\s*true/.test(text)
+    if (p.id === 'local') {
+      return { ok, message: ok ? `The offline AI works (${model}). The first answer after a pause takes longer while the model loads.` : `The offline AI answered, but not as expected.`, models }
+    }
     return { ok, message: ok ? `Connected to ${p.name} with ${model}.` : `Connected, but ${model} gave an unexpected answer.`, models }
   } catch (err) {
     const kind = classify(err)

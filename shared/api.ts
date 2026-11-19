@@ -11,6 +11,7 @@ import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
 import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
 import type { AiUsageSummary } from './aiUsage'
 import type { UpdateStatus } from './updates'
+import type { LocalAiStatus } from './localAi'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -179,5 +180,13 @@ export interface NextLeadApi {
     /** macOS/Linux: open the download page. */
     openDownload(): Promise<void>
     onStatus(cb: (s: UpdateStatus) => void): () => void
+  }
+  localAi: {
+    status(): Promise<LocalAiStatus>
+    /** Starts (or resumes) downloading a model; progress arrives through onStatus. */
+    download(id: string): Promise<void>
+    cancel(id: string): Promise<void>
+    remove(id: string): Promise<void>
+    onStatus(cb: (s: LocalAiStatus) => void): () => void
   }
 }

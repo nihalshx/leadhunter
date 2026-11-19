@@ -11,6 +11,7 @@
 import type { SecretKey } from './settings'
 
 export type AiProviderId =
+  | 'local'
   | 'google'
   | 'openai'
   | 'anthropic'
@@ -26,7 +27,7 @@ export type AiProviderId =
 export interface AiProviderInfo {
   id: AiProviderId
   name: string
-  api: 'gemini' | 'anthropic' | 'openai'
+  api: 'gemini' | 'anthropic' | 'openai' | 'local'
   /** Where its key is stored (none for local Ollama). */
   secret: SecretKey | null
   baseUrl: string
@@ -42,6 +43,19 @@ export interface AiProviderInfo {
 }
 
 export const AI_PROVIDERS: AiProviderInfo[] = [
+  {
+    id: 'local',
+    name: 'NextLead offline AI',
+    api: 'local',
+    secret: null,
+    baseUrl: '',
+    defaultModel: '',
+    vision: false,
+    cost: 'Free & private — runs on this laptop after a one-time download (2–5 GB). No key, no limits.',
+    free: true,
+    keyUrl: null,
+    keyHint: 'No key needed'
+  },
   {
     id: 'google',
     name: 'Google Gemini',

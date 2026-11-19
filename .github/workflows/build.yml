@@ -69,6 +69,19 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The Mac build machine is Intel; the Apple-chip offline-AI engine is added too,
+      # so both Mac installers can run the offline AI.
+      - name: Offline AI engine for Apple chips
+        if: runner.os == 'macOS'
+        run: |
+          v=$(node -p "require('./package.json').dependencies['node-llama-cpp']")
+          dir=node_modules/@node-llama-cpp/mac-arm64-metal
+          if [ ! -d "$dir" ]; then
+            tgz=$(cd "$RUNNER_TEMP" && npm pack "@node-llama-cpp/mac-arm64-metal@$v" --silent)
+            mkdir -p "$dir" && tar -xzf "$RUNNER_TEMP/$tgz" -C "$dir" --strip-components=1
+          fi
+          ls "$dir"
+
       - name: Type check
         run: npm run typecheck
 

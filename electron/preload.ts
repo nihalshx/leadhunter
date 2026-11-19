@@ -131,6 +131,13 @@ const api: NextLeadApi = {
     openDownload: () => invoke('updates:openDownload'),
     onStatus: (cb) => subscribe('updates:status', cb)
   },
+  localAi: {
+    status: () => invoke('localai:status'),
+    download: (id) => invoke('localai:download', id),
+    cancel: (id) => invoke('localai:cancel', id),
+    remove: (id) => invoke('localai:remove', id),
+    onStatus: (cb) => subscribe('localai:status', cb)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),
