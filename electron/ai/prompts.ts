@@ -1,4 +1,4 @@
-// Prompts and the JSON shapes we ask Gemini to return (checked with zod).
+// Prompts and the JSON shapes we ask the AI to return (checked with zod).
 
 import { z } from 'zod'
 import { SERVICES } from '@shared/insights'

@@ -34,7 +34,7 @@ import { markWebsiteDone, pendingWebsiteAudits, saveWebsiteAudit, websiteCounts 
 import { auditWebsite, noWebsiteAudit } from '../scrapers/website'
 import { markScoringDone, pendingScoring, scoreBusiness } from '../db/crm'
 import { aiReviewLead, markAiPending } from '../ai/review'
-import { aiEnabled, hasKey } from '../ai/gemini'
+import { aiEnabled, hasKey } from '../ai/client'
 import { isExhausted } from '../ai/limiter'
 import {
   auditInstagramProfile,
@@ -552,7 +552,7 @@ async function stageAiReview(job: Running): Promise<void> {
           job.id,
           outcome === 'quota'
             ? "Today's free AI limit is reached — the remaining leads use template pitches. Press “Run pending AI reviews” tomorrow."
-            : 'Gemini rejected the API key — the remaining leads use template pitches. Check the key in Settings → API keys.',
+            : 'The AI service rejected the API key — the remaining leads use template pitches. Check the key in Settings → AI models.',
           'warn'
         )
       } else if (outcome === 'partial' || outcome === 'pending') {

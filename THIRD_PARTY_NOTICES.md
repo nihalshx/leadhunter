@@ -43,3 +43,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## Nod (n8n)
+
+- Source: https://github.com/n8n-io/nod
+- License: Apache License 2.0 — Copyright n8n GmbH and contributors
+- Used for: the list of AI providers and their default model names (`src/shared/models.ts`,
+  `src/shared/model-defaults.ts`) and the API-key format check (`src/shared/model-keys.ts`),
+  adapted in `shared/aiProviders.ts`. Changes: trimmed to providers that work with a plain API key,
+  added Ollama and a generic OpenAI-compatible option, rewritten error messages.
+
+A copy of the Apache License 2.0 is available at https://www.apache.org/licenses/LICENSE-2.0.

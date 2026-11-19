@@ -2,6 +2,8 @@
 // Defaults live here so a new setting added later automatically gets a value
 // for people who already have a saved settings file.
 
+import type { AiProviderId } from './aiProviders'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface AgencyService {
@@ -34,8 +36,14 @@ export interface AppSettings {
   ai: {
     /** AI mode switch: off = rules and templates only (no AI requests), even with a key saved. */
     enabled: boolean
-    provider: 'gemini'
+    /** Which AI service to use (Settings → AI models). */
+    provider: AiProviderId
+    /** Model name for the chosen provider. */
     model: string
+    /** Address of a local Ollama server. */
+    ollamaUrl: string
+    /** Address for "Other (OpenAI-compatible)", e.g. http://localhost:1234/v1 for LM Studio. */
+    customUrl: string
     requestsPerMinute: number
     requestsPerDay: number
     usePageSpeed: boolean
@@ -125,10 +133,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   savedViews: [],
   ai: {
     enabled: true,
-    provider: 'gemini',
+    provider: 'google',
     // Alias that always points at Google's current Flash-Lite model, which has the
     // most generous free-tier quota. Editable in Settings; "Test key" lists the models a key can use.
     model: 'gemini-flash-lite-latest',
+    ollamaUrl: 'http://localhost:11434/v1',
+    customUrl: '',
     requestsPerMinute: 8,
     requestsPerDay: 200,
     usePageSpeed: false
@@ -167,7 +177,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
 }
 
 /** Secrets are stored encrypted and never sent back to the UI in full. */
-export const SECRET_KEYS = ['geminiApiKey', 'pageSpeedApiKey', 'sheetsUrl', 'sheetsToken'] as const
+export const SECRET_KEYS = [
+  'geminiApiKey',
+  'pageSpeedApiKey',
+  'sheetsUrl',
+  'sheetsToken',
+  'openaiApiKey',
+  'anthropicApiKey',
+  'openrouterApiKey',
+  'groqApiKey',
+  'deepseekApiKey',
+  'mistralApiKey',
+  'xaiApiKey',
+  'togetherApiKey',
+  'compatibleApiKey'
+] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 
 export interface SecretStatus {

@@ -157,6 +157,16 @@ templates and those leads are marked **AI pending**. The next day (quota resets 
 Pacific time, ≈ 12:30–1:30 pm India) click **Run pending AI reviews** (Home, Jobs or Settings).
 On a lead's page, **Write with AI** / **Rewrite with AI** does one lead at once.
 
+### Other AI models (OpenAI, Claude, OpenRouter, Groq, local…)
+
+**Settings → AI models** lets you pick which AI NextLead uses: Google Gemini (free, the default),
+OpenRouter (one key for hundreds of models, some free), Groq (free tier), Ollama (free, runs on your
+own laptop), OpenAI, Anthropic Claude, DeepSeek, Mistral, xAI Grok, Together, or any other
+OpenAI-compatible service. Click a provider, paste its key (NextLead warns you if the key belongs to
+a different provider), click **Test connection** and pick a model from the list. Paid providers charge
+per use; the "Max AI requests per day" setting also caps your spend. Providers marked *Text only*
+still write pitches, but skip the website-design and Instagram-poster picture reviews.
+
 ## Instagram audit (spare account)
 
 NextLead checks the Instagram profiles it finds on businesses' websites: followers, posts,

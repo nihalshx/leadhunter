@@ -1,0 +1,345 @@
+// AI client for every supported provider (Settings → AI models): JSON-mode calls with
+// validation, rate limiting and quota handling. Google Gemini (free tier) is the default.
+// Every AI feature has a template/rules fallback, so the app works without any AI.
+
+import fs from 'node:fs'
+import { net } from 'electron'
+import { GoogleGenAI, ApiError } from '@google/genai'
+import type { ZodType } from 'zod'
+import { getSecret, getSettings } from '../settings'
+import { log } from '../logger'
+import { acquire, DailyLimitError, markDailyQuotaExhausted } from './limiter'
+import { providerInfo, type AiProviderInfo } from '@shared/aiProviders'
+
+export class AiKeyError extends Error {}
+export class AiError extends Error {}
+export class AiOffError extends Error {}
+export { DailyLimitError }
+
+/** Only for automated tests: point a provider at a local fake server. */
+const TEST_GEMINI_URL = process.env.LH_GEMINI_BASE_URL
+const TEST_ANTHROPIC_URL = process.env.LH_ANTHROPIC_BASE_URL
+
+export type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
+
+export function imagePart(file: string): Part | null {
+  try {
+    return { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(file).toString('base64') } }
+  } catch {
+    return null
+  }
+}
+
+// ---------- Which provider ----------
+
+export function currentProvider(): AiProviderInfo {
+  return providerInfo(getSettings().ai.provider)
+}
+
+function baseUrl(p: AiProviderInfo): string {
+  const s = getSettings().ai
+  if (p.id === 'ollama') return (s.ollamaUrl || p.baseUrl).replace(/\/+$/, '')
+  if (p.id === 'compatible') return s.customUrl.trim().replace(/\/+$/, '')
+  if (p.id === 'anthropic' && TEST_ANTHROPIC_URL) return TEST_ANTHROPIC_URL
+  return p.baseUrl
+}
+
+async function providerKey(p: AiProviderInfo): Promise<string | null> {
+  return p.secret ? await getSecret(p.secret) : null
+}
+
+/** Ready to use: a key saved (or no key needed for a local / custom server with an address). */
+export async function hasKey(): Promise<boolean> {
+  const p = currentProvider()
+  if (p.id === 'ollama') return true
+  if (p.id === 'compatible') return !!getSettings().ai.customUrl.trim()
+  return !!(await providerKey(p))
+}
+
+/** AI mode switched on in the app (Settings / sidebar). */
+export function aiEnabled(): boolean {
+  return getSettings().ai.enabled !== false
+}
+
+/** AI will actually be used: mode on and a provider ready. */
+export async function aiActive(): Promise<boolean> {
+  return aiEnabled() && (await hasKey())
+}
+
+/** The chosen model can read images (website screenshots, Instagram grids). */
+export function visionAvailable(): boolean {
+  return currentProvider().vision
+}
+
+// ---------- Errors ----------
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    public body: string,
+    public retryAfter: number | null
+  ) {
+    super(`HTTP ${status}: ${body.slice(0, 300)}`)
+  }
+}
+
+function errorText(err: unknown): string {
+  if (err instanceof HttpError) return err.body
+  return err instanceof Error ? err.message : String(err)
+}
+
+type ErrorKind = 'daily' | 'minute' | 'key' | 'other'
+
+function classify(err: unknown): ErrorKind {
+  const status = err instanceof HttpError ? err.status : err instanceof ApiError ? err.status : (err as any)?.status
+  const text = errorText(err)
+  if (status === 402 || /insufficient_quota|credit balance|out of credits|billing/i.test(text)) return 'daily'
+  if (status === 429 || /RESOURCE_EXHAUSTED|rate.?limit/i.test(text)) {
+    return /PerDay|per day|daily|tokens per day|requests per day/i.test(text) ? 'daily' : 'minute'
+  }
+  if (status === 401 || status === 403 || /API key not valid|API_KEY_INVALID|PERMISSION_DENIED|invalid.{0,10}api.?key|authentication/i.test(text)) return 'key'
+  if (status === 400 && /API key/i.test(text)) return 'key'
+  return 'other'
+}
+
+function retryDelaySec(err: unknown): number {
+  if (err instanceof HttpError && err.retryAfter) return Math.min(120, err.retryAfter + 1)
+  const m = errorText(err).match(/retryDelay"?\s*:\s*"?(\d+)s/)
+  return m ? Math.min(120, Number(m[1]) + 2) : 45
+}
+
+// ---------- Talking to each kind of API ----------
+
+interface Request {
+  model: string
+  parts: Part[]
+  jsonSchema?: object
+  temperature: number
+}
+
+const JSON_ONLY = 'Reply with one JSON object only — no markdown, no explanation.'
+
+function withSchemaText(parts: Part[], schema?: object): Part[] {
+  if (!schema) return parts
+  return [...parts, { text: `${JSON_ONLY} It must match this JSON Schema:\n${JSON.stringify(schema)}` }]
+}
+
+async function httpJson(url: string, init: RequestInit, timeoutMs = 90_000): Promise<any> {
+  let res: Response
+  try {
+    res = await net.fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+  } catch (err) {
+    throw new AiError(`Could not reach the AI service (${(err as Error).message}). Check the internet connection or the server address.`)
+  }
+  const text = await res.text()
+  if (!res.ok) {
+    const ra = Number(res.headers.get('retry-after'))
+    throw new HttpError(res.status, text, Number.isFinite(ra) && ra > 0 ? ra : null)
+  }
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new AiError(`The AI service sent an unexpected answer: ${text.slice(0, 120)}`)
+  }
+}
+
+function geminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      // Electron's network stack: follows the computer's proxy settings.
+      fetch: ((input: any, init?: any) => net.fetch(input, init)) as any,
+      timeout: 90_000,
+      retryOptions: { attempts: 1 },
+      ...(TEST_GEMINI_URL ? { baseUrl: TEST_GEMINI_URL } : {})
+    }
+  })
+}
+
+async function generate(p: AiProviderInfo, key: string | null, req: Request): Promise<string> {
+  if (p.api === 'gemini') {
+    const res = await geminiClient(key ?? '').models.generateContent({
+      model: req.model,
+      contents: [{ role: 'user', parts: req.parts }],
+      config: { responseMimeType: 'application/json', ...(req.jsonSchema ? { responseJsonSchema: req.jsonSchema } : {}), temperature: req.temperature }
+    })
+    return res.text ?? ''
+  }
+
+  if (p.api === 'anthropic') {
+    const content = withSchemaText(req.parts, req.jsonSchema).map((part) =>
+      'text' in part
+        ? { type: 'text', text: part.text }
+        : { type: 'image', source: { type: 'base64', media_type: part.inlineData.mimeType, data: part.inlineData.data } }
+    )
+    const data = await httpJson(`${baseUrl(p)}/messages`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key ?? '', 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: req.model, max_tokens: 2000, temperature: req.temperature, system: JSON_ONLY, messages: [{ role: 'user', content }] })
+    })
+    return (data?.content ?? []).filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('')
+  }
+
+  // OpenAI-style /chat/completions (OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Ollama, …)
+  const content = withSchemaText(req.parts, req.jsonSchema).map((part) =>
+    'text' in part
+      ? { type: 'text', text: part.text }
+      : { type: 'image_url', image_url: { url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}` } }
+  )
+  const textOnly = content.every((c) => c.type === 'text')
+  const headers: Record<string, string> = { 'content-type': 'application/json' }
+  if (key) headers.authorization = `Bearer ${key}`
+  if (p.id === 'openrouter') {
+    headers['HTTP-Referer'] = 'https://nextlead-sand.vercel.app'
+    headers['X-Title'] = 'NextLead'
+  }
+  const body: Record<string, unknown> = {
+    model: req.model,
+    temperature: req.temperature,
+    messages: [
+      { role: 'system', content: JSON_ONLY },
+      // Plain text where possible: some servers only accept a string for text-only messages.
+      { role: 'user', content: textOnly ? content.map((c) => (c as { text: string }).text).join('\n\n') : content }
+    ],
+    response_format: { type: 'json_object' }
+  }
+  const url = `${baseUrl(p)}/chat/completions`
+  let data: any
+  try {
+    data = await httpJson(url, { method: 'POST', headers, body: JSON.stringify(body) })
+  } catch (err) {
+    // Some OpenAI-compatible servers don't know JSON mode: ask again without it.
+    if (err instanceof HttpError && err.status === 400 && /response_format|json_object/i.test(err.body)) {
+      delete body.response_format
+      data = await httpJson(url, { method: 'POST', headers, body: JSON.stringify(body) })
+    } else throw err
+  }
+  const msg = data?.choices?.[0]?.message?.content
+  return typeof msg === 'string' ? msg : Array.isArray(msg) ? msg.map((m: any) => m?.text ?? '').join('') : ''
+}
+
+async function listModels(p: AiProviderInfo, key: string | null): Promise<string[]> {
+  if (p.api === 'gemini') {
+    const out: string[] = []
+    const pager = await geminiClient(key ?? '').models.list({ config: { pageSize: 100 } })
+    for await (const m of pager) {
+      const name = (m.name ?? '').replace(/^models\//, '')
+      if (/gemini/i.test(name) && (m.supportedActions ?? ['generateContent']).includes('generateContent')) out.push(name)
+    }
+    return [...new Set(out)].sort()
+  }
+  const headers: Record<string, string> =
+    p.api === 'anthropic' ? { 'x-api-key': key ?? '', 'anthropic-version': '2023-06-01' } : key ? { authorization: `Bearer ${key}` } : {}
+  const data = await httpJson(`${baseUrl(p)}/models`, { headers }, 30_000)
+  const ids: string[] = (data?.data ?? data?.models ?? []).map((m: any) => m?.id ?? m?.name).filter((x: unknown) => typeof x === 'string')
+  return [...new Set(ids)].sort().slice(0, 400)
+}
+
+// ---------- Public API ----------
+
+export interface JsonCall<T> {
+  label: string
+  parts: Part[]
+  schema: ZodType<T>
+  jsonSchema: object
+  shouldStop?: () => boolean
+  onWait?: (message: string) => void
+}
+
+/**
+ * One JSON-mode request to the chosen provider, checked against `schema`.
+ * Bad JSON → asked once more, then gives up (AiError). Per-minute limit → waits and retries
+ * (up to 3 times). Daily quota / no credits → DailyLimitError. Bad key → AiKeyError.
+ */
+export async function callJson<T>(call: JsonCall<T>): Promise<T> {
+  if (!aiEnabled()) throw new AiOffError('AI mode is off')
+  const p = currentProvider()
+  const key = await providerKey(p)
+  if (!(await hasKey())) throw new AiKeyError(`No ${p.name} key set`)
+  const model = getSettings().ai.model.trim() || p.defaultModel
+  if (!model) throw new AiKeyError(`Choose a model for ${p.name} in Settings → AI models.`)
+  let badJson = 0
+  let rateLimited = 0
+  for (;;) {
+    await acquire(call.shouldStop)
+    let text: string
+    try {
+      text = await generate(p, key, { model, parts: call.parts, jsonSchema: call.jsonSchema, temperature: 0.4 })
+    } catch (err) {
+      if (err instanceof AiError) throw err
+      const kind = classify(err)
+      if (kind === 'daily') {
+        markDailyQuotaExhausted()
+        log.warn(`AI daily quota / credits used up (${p.name}, ${call.label})`)
+        throw new DailyLimitError()
+      }
+      if (kind === 'key') throw new AiKeyError(`${p.name} rejected the API key. Check it in Settings → AI models.`)
+      if (kind === 'minute' && rateLimited < 3) {
+        rateLimited++
+        const wait = retryDelaySec(err)
+        call.onWait?.(`AI is busy (per-minute limit) — waiting ${wait} s…`)
+        await new Promise((r) => setTimeout(r, wait * 1000))
+        continue
+      }
+      if (kind === 'minute') throw new AiError(`${p.name} kept saying "too many requests". Lower the requests per minute in Settings.`)
+      throw new AiError(`${p.name} error: ${errorText(err).slice(0, 300)}`)
+    }
+    try {
+      const cleaned = text.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')
+      const start = cleaned.indexOf('{')
+      const end = cleaned.lastIndexOf('}')
+      return call.schema.parse(JSON.parse(start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned))
+    } catch {
+      badJson++
+      log.warn(`AI returned unusable JSON for ${call.label} (try ${badJson}): ${String(text).slice(0, 200)}`)
+      if (badJson >= 2) throw new AiError('The AI answer could not be read (bad JSON) — using the template instead.')
+    }
+  }
+}
+
+/** Settings → "Test": a tiny request, plus the list of models this key can use. */
+export async function testKey(): Promise<{ ok: boolean; message: string; models: string[] }> {
+  const p = currentProvider()
+  const key = await providerKey(p)
+  if (!(await hasKey())) {
+    return { ok: false, message: p.id === 'compatible' ? 'Enter the server address first.' : 'No key saved yet.', models: [] }
+  }
+  const model = getSettings().ai.model.trim() || p.defaultModel
+  let models: string[] = []
+  try {
+    models = await listModels(p, key)
+  } catch (err) {
+    if (classify(err) === 'key') return { ok: false, message: `${p.name} says this key is not valid. Copy it again from your ${p.name} account.`, models: [] }
+    if (p.id === 'ollama') {
+      return { ok: false, message: 'Ollama is not running on this computer. Install it from ollama.com, open it, then try again.', models: [] }
+    }
+    log.warn(`Listing ${p.name} models failed`, err)
+  }
+  if (!model) return { ok: models.length > 0, message: 'Connected. Now pick a model from the list below.', models }
+  try {
+    await acquire()
+    const text = await generate(p, key, { model, parts: [{ text: 'Reply with this JSON only: {"ok": true}' }], temperature: 0 })
+    const ok = /"ok"\s*:\s*true/.test(text)
+    return { ok, message: ok ? `Connected to ${p.name} with ${model}.` : `Connected, but ${model} gave an unexpected answer.`, models }
+  } catch (err) {
+    const kind = classify(err)
+    if (kind === 'key') return { ok: false, message: `${p.name} says this key is not valid. Copy it again from your ${p.name} account.`, models }
+    if (kind === 'daily') {
+      markDailyQuotaExhausted()
+      return {
+        ok: true,
+        message:
+          p.id === 'google'
+            ? "The key is valid, but today's free AI quota is used up. It resets at midnight US Pacific time (about 12:30–1:30 pm in India)."
+            : `The key is valid, but ${p.name} says the quota or credits are used up.`,
+        models
+      }
+    }
+    if (kind === 'minute') return { ok: true, message: `The key is valid (${p.name} says: too many requests right now — try again in a minute).`, models }
+    const msg = errorText(err)
+    if (/not found|does not exist|is not supported|404|model_not_found|unknown model/i.test(msg)) {
+      return { ok: false, message: `Connected, but the model "${model}" was not found. Pick one from the list below.`, models }
+    }
+    return { ok: false, message: `Could not use ${p.name}: ${msg.slice(0, 200)}`, models }
+  }
+}

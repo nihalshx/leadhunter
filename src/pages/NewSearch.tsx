@@ -301,13 +301,13 @@ export function NewSearchPage() {
               <label className={cn('flex items-start gap-2 text-sm', !aiKey && 'opacity-60')}>
                 <input type="checkbox" className="mt-1" disabled={!aiKey} checked={useAi && !!aiKey} onChange={(e) => setUseAi(e.target.checked)} />
                 <span>
-                  <b>AI review</b> — Gemini rates each website's design and writes the call opener and WhatsApp message
+                  <b>AI review</b> — AI rates each website's design and writes the call opener and WhatsApp message
                   in your pitch language.
                   <span className="block text-xs text-muted-foreground">
                     {!aiMode.enabled
                       ? 'AI mode is off (switch in the sidebar) — template pitches are used.'
                       : !aiMode.hasKey
-                        ? 'Add a free Gemini key in Settings → API keys to turn this on. Without it, template pitches are used.'
+                        ? 'Connect an AI model (free Gemini key works) in Settings → AI models to turn this on. Without it, template pitches are used.'
                         : 'Uses your free daily AI quota; if it runs out, templates are used and the rest can be done later.'}
                   </span>
                 </span>

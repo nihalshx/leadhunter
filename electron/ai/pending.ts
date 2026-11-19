@@ -3,7 +3,7 @@
 
 import { BrowserWindow } from 'electron'
 import { aiReviewLead, pendingAiLeads } from './review'
-import { aiEnabled } from './gemini'
+import { aiEnabled } from './client'
 import { log } from '../logger'
 
 export interface AiRunState {
@@ -64,7 +64,7 @@ export function startPendingRun(): AiRunState {
         break
       }
       if (outcome === 'badkey') {
-        state.message = 'Gemini rejected the API key. Check it in Settings → API keys.'
+        state.message = 'The AI service rejected the API key. Check it in Settings → AI models.'
         break
       }
       if (outcome === 'done') reviewed++
@@ -76,7 +76,7 @@ export function startPendingRun(): AiRunState {
       running: false,
       done: state.done,
       total: state.total,
-      message: state.message.startsWith('Today') || state.message.startsWith('Gemini') || state.message === 'Stopped.' ? state.message : `Done: ${reviewed} leads reviewed by AI${left ? `, ${left} still waiting` : ''}.`
+      message: state.message.startsWith('Today') || state.message.startsWith('The AI service') || state.message === 'Stopped.' ? state.message : `Done: ${reviewed} leads reviewed by AI${left ? `, ${left} still waiting` : ''}.`
     }
     emit()
   })()

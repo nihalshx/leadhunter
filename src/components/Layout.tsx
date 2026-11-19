@@ -89,7 +89,7 @@ export function Layout() {
 function AiModeSwitch() {
   const { enabled, hasKey, setEnabled } = useAiMode()
   const title = !hasKey
-    ? 'No Gemini key saved yet — add one in Settings → API keys. Until then the app uses templates.'
+    ? 'No AI model connected yet — add one in Settings → AI models. Until then the app uses templates.'
     : enabled
       ? 'AI mode is on: AI reviews websites and Instagram posters and writes pitches. Click to switch off (templates only, no AI requests).'
       : 'AI mode is off: rules and templates only, no AI requests. Click to switch on.'

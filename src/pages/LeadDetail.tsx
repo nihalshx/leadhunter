@@ -418,7 +418,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         partial: 'Partly done — see the activity log',
         pending: 'AI could not finish; marked as pending',
         quota: "Today's free AI limit is used up — try again tomorrow",
-        badkey: 'Gemini rejected the API key — check Settings',
+        badkey: 'The AI service rejected the API key — check Settings',
         off: 'AI mode is off'
       }
       toast(msg[res.outcome] ?? 'Done', res.outcome === 'done' ? 'success' : 'error')
@@ -445,7 +445,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
                 ? 'Template pitch'
                 : !aiMode.enabled
                   ? 'Template pitch (AI mode is off)'
-                  : 'Template pitch (add a free Gemini key in Settings for AI pitches)'
+                  : 'Template pitch (connect an AI model in Settings for AI pitches)'
         }
         action={
           hasKey ? (
