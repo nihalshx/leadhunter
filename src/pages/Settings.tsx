@@ -17,12 +17,13 @@ import { api } from '@/lib/api'
 import { AI_PROVIDERS, aiKeyError, providerInfo, type AiProviderId, type AiProviderInfo } from '@shared/aiProviders'
 import { useSearchParams } from 'react-router-dom'
 import { SheetsConnectCard } from '@/components/Sheets'
+import { TelegramCard, WebhooksCard } from '@/components/Integrations'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch } from '@/components/ui'
 
-const TABS = ['AI models', 'Instagram', 'Agency profile', 'Google Sheets', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+const TABS = ['AI models', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -49,7 +50,7 @@ export function SettingsPage() {
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
   const withoutTheme = (x: AppSettings | null) =>
-    x ? { ...x, theme: undefined, savedViews: undefined, ai: { ...x.ai, enabled: undefined } } : x
+    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, ai: { ...x.ai, enabled: undefined } } : x
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -68,7 +69,8 @@ export function SettingsPage() {
     setSaving(true)
     try {
       // Theme and saved views are saved by their own screens.
-      const { theme: _theme, savedViews: _views, ...rest } = draft
+      // Webhooks are saved by their own screen too.
+      const { theme: _theme, savedViews: _views, webhooks: _hooks, ...rest } = draft
       // The AI mode switch saves itself (sidebar / this page), so don't overwrite it from the form.
       rest.ai = { ...rest.ai, enabled: undefined as unknown as boolean }
       const result = await api.settings.save(rest)
@@ -133,6 +135,19 @@ export function SettingsPage() {
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}
+          {tab === 'Telegram & webhooks' && (
+            <>
+              <TelegramCard>
+                <div className="flex flex-col items-start gap-3 border-t pt-4">
+                  <div className="text-xs text-muted-foreground">What to send (click Save changes at the top after changing):</div>
+                  <Switch checked={draft.telegram.digest} onChange={(v) => update('telegram', { digest: v })} label="Morning plan (at the time set in Reminders & startup)" />
+                  <Switch checked={draft.telegram.scheduleResults} onChange={(v) => update('telegram', { scheduleResults: v })} label="Schedule results (new businesses, changes on leads)" />
+                  <Switch checked={draft.telegram.searchAlerts} onChange={(v) => update('telegram', { searchAlerts: v })} label="A search finished or needs me" />
+                </div>
+              </TelegramCard>
+              <WebhooksCard />
+            </>
+          )}
           {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}

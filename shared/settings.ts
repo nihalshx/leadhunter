@@ -3,6 +3,7 @@
 // for people who already have a saved settings file.
 
 import type { AiProviderId } from './aiProviders'
+import type { WebhookConfig } from './integrations'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -81,6 +82,15 @@ export interface AppSettings {
     /** Open NextLead (in the tray) when the computer starts. */
     startAtLogin: boolean
   }
+  telegram: {
+    /** Morning plan (same time as the desktop reminder). */
+    digest: boolean
+    /** Results of schedules (new businesses, changes on leads). */
+    scheduleResults: boolean
+    /** A search finished or needs you (e.g. Google asks for a check). */
+    searchAlerts: boolean
+  }
+  webhooks: WebhookConfig[]
   sheets: {
     /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
     autoSync: boolean
@@ -189,6 +199,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
     closeToTray: true,
     startAtLogin: false
   },
+  telegram: {
+    digest: true,
+    scheduleResults: true,
+    searchAlerts: true
+  },
+  webhooks: [],
   sheets: {
     autoSync: true,
     skipClosed: false
@@ -209,7 +225,8 @@ export const SECRET_KEYS = [
   'mistralApiKey',
   'xaiApiKey',
   'togetherApiKey',
-  'compatibleApiKey'
+  'compatibleApiKey',
+  'telegramToken'
 ] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 

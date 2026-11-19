@@ -108,6 +108,20 @@ const api: NextLeadApi = {
     list: (opts) => invoke('changes:list', opts),
     markSeen: (ids) => invoke('changes:markSeen', ids)
   },
+  telegram: {
+    status: () => invoke('telegram:status'),
+    connect: (token) => invoke('telegram:connect', token),
+    newCode: () => invoke('telegram:newCode'),
+    test: () => invoke('telegram:test'),
+    disconnect: () => invoke('telegram:disconnect')
+  },
+  webhooks: {
+    create: () => invoke('webhooks:create'),
+    save: (hooks) => invoke('webhooks:save', hooks),
+    test: (hook) => invoke('webhooks:test', hook),
+    sendAll: (id) => invoke('webhooks:sendAll', id),
+    deliveries: () => invoke('webhooks:deliveries')
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),

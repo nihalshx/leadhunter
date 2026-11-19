@@ -9,6 +9,8 @@ import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
 import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
+import { initWebhooks } from './webhooks'
+import { initTelegram } from './telegram'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
@@ -52,6 +54,8 @@ async function start(): Promise<void> {
   initJobs()
   startSheetsTimer()
   initSchedules()
+  initWebhooks()
+  initTelegram()
   // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
   setTimeout(() => {
     try {

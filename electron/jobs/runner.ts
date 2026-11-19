@@ -4,6 +4,7 @@
 // cancelled, or resumed after the app is closed or crashes.
 
 import { BrowserWindow } from 'electron'
+import { emitEvent } from '../events'
 import { scheduledRunFinished } from '../schedules'
 import { jobAlert } from '../desktop'
 import { autoSyncSheets } from '../sheets'
@@ -242,6 +243,15 @@ async function run(id: number): Promise<void> {
     const c = getSearchRecord(id)!.counts
     jobLog(id, `Finished: ${c.kept} businesses saved${c.duplicates ? ` (${c.duplicates} were already in your list)` : ''}.`)
     void autoSyncSheets('search finished')
+    {
+      const rec = getSearchRecord(id)!
+      const newIds =
+        rec.input.kind === 'recheck'
+          ? []
+          : (getDb().prepare('SELECT business_id FROM search_results WHERE search_id = ? AND already_in_list = 0').pluck().all(id) as number[])
+      const scheduled = !!getDb().prepare('SELECT schedule_id FROM searches WHERE id = ?').pluck().get(id)
+      emitEvent('search.finished', { searchId: id, newIds, scheduled })
+    }
     if (!scheduledRunFinished(id)) {
       const rec = getSearchRecord(id)!
       jobAlert('done', 'Search finished', `${rec.input.niche} — ${rec.input.locationText}: ${c.kept} businesses saved.`)

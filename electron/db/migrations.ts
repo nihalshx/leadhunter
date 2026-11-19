@@ -205,5 +205,17 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_lead_changes_business ON lead_changes(business_id);
   CREATE INDEX idx_lead_changes_at ON lead_changes(at);
+  `,
+
+  /* v5: webhook delivery log (last 200) */ `
+  CREATE TABLE webhook_deliveries (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    hook_id TEXT NOT NULL,
+    event   TEXT NOT NULL,
+    at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    ok      INTEGER NOT NULL,
+    status  INTEGER,
+    error   TEXT
+  );
   `
 ]

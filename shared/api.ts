@@ -8,6 +8,7 @@ import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './ins
 import type { ExportOptions, ExportResult } from './export'
 import type { SheetsStatus, SheetsSyncResult } from './sheets'
 import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
+import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -147,5 +148,21 @@ export interface NextLeadApi {
   changes: {
     list(opts?: { businessId?: number; days?: number; limit?: number }): Promise<LeadChange[]>
     markSeen(ids?: number[]): Promise<void>
+  }
+  telegram: {
+    status(): Promise<TelegramStatus>
+    /** Check the bot key with Telegram, save it, and show a pairing code. */
+    connect(token: string): Promise<TelegramStatus>
+    newCode(): Promise<TelegramStatus>
+    test(): Promise<{ ok: boolean; message: string }>
+    disconnect(): Promise<TelegramStatus>
+  }
+  webhooks: {
+    /** A new webhook with a fresh signing secret (not saved yet). */
+    create(): Promise<WebhookConfig>
+    save(hooks: WebhookConfig[]): Promise<WebhookConfig[]>
+    test(hook: WebhookConfig): Promise<{ ok: boolean; message: string }>
+    sendAll(id: string): Promise<{ sent: number; failed: number }>
+    deliveries(): Promise<WebhookDelivery[]>
   }
 }

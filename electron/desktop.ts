@@ -9,6 +9,7 @@ import { todayLocal } from './db/crm'
 import { getSettings } from './settings'
 import { log } from './logger'
 import { todayPlan, todaySentence } from './today'
+import { telegramAlert } from './telegram'
 
 let tray: Tray | null = null
 let quitting = false
@@ -129,7 +130,7 @@ export function applyDesktopSettings(): void {
 
 function digestDue(now = new Date()): boolean {
   const s = getSettings().desktop
-  if (!s.dailyDigest) return false
+  if (!s.dailyDigest && !getSettings().telegram.digest) return false
   const [h, m] = (s.digestTime || '09:00').split(':').map(Number)
   const minutes = now.getHours() * 60 + now.getMinutes()
   if (minutes < (h || 0) * 60 + (m || 0)) return false
@@ -147,7 +148,8 @@ export function checkDigest(force = false): void {
     const sentence = todaySentence(plan)
     if (!sentence) return
     const top = plan.hotLeads[0]
-    notify('Your NextLead day', sentence + (top ? `\nTop new lead: ${top.name} (${top.score})` : ''), '/calls')
+    if (getSettings().desktop.dailyDigest) notify('Your NextLead day', sentence + (top ? `\nTop new lead: ${top.name} (${top.score})` : ''), '/calls')
+    telegramAlert('digest', 'Your NextLead day', sentence)
     log.info(`Morning digest shown: ${sentence}`)
   } catch (err) {
     log.warn('Morning digest failed', err)
@@ -158,6 +160,7 @@ export function checkDigest(force = false): void {
 
 /** A search finished or needs the owner. Shown only while the window isn't in front. */
 export function jobAlert(kind: 'done' | 'attention', title: string, body: string): void {
+  telegramAlert('search', title, body)
   try {
     if (!getSettings().desktop.jobAlerts) return
     const win = getWindow()
@@ -171,6 +174,7 @@ export function jobAlert(kind: 'done' | 'attention', title: string, body: string
 
 /** Results of a schedule: shown even while the window is in front (they're the point). */
 export function notifyAlways(title: string, body: string, route?: string): void {
+  telegramAlert('schedule', title, body)
   try {
     if (!getSettings().desktop.jobAlerts) return
     notify(title, body, route)

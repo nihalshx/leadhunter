@@ -8,6 +8,9 @@ import type { ExportOptions } from '@shared/export'
 import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setScheduleEnabled } from './schedules'
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
+import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
+import { listDeliveries, newWebhook, saveWebhooks, sendAllLeads, testWebhook } from './webhooks'
+import type { WebhookConfig } from '@shared/integrations'
 import { connectSheets, disconnectSheets, getAppsScript, getSheetsStatus, syncSheets } from './sheets'
 import { aiEnabled, hasKey, testKey } from './ai/client'
 import { usageToday } from './ai/limiter'
@@ -219,6 +222,17 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('schedules:runNow', (id: number) => runScheduleNow(Number(id)))
   handle('changes:list', (opts?: { businessId?: number; days?: number; limit?: number }) => listChanges(opts ?? {}))
   handle('changes:markSeen', (ids?: number[]) => markChangesSeen(Array.isArray(ids) ? ids.map(Number) : undefined))
+
+  handle('telegram:status', () => telegramStatus())
+  handle('telegram:connect', (token: string) => connectTelegram(String(token ?? '')))
+  handle('telegram:newCode', () => newPairingCode())
+  handle('telegram:test', () => testTelegram())
+  handle('telegram:disconnect', () => disconnectTelegram())
+  handle('webhooks:create', () => newWebhook())
+  handle('webhooks:save', (hooks: WebhookConfig[]) => saveWebhooks(Array.isArray(hooks) ? hooks : []))
+  handle('webhooks:test', (hook: WebhookConfig) => testWebhook(hook))
+  handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
+  handle('webhooks:deliveries', () => listDeliveries())
 
   handle('sheets:status', () => getSheetsStatus())
   handle('sheets:script', () => getAppsScript())

@@ -248,6 +248,24 @@ wins. The script holds a secret code, so only your NextLead can write to that Sh
 
 ---
 
+## Telegram alerts and webhooks (n8n, Make, Zapier)
+
+**Settings → Telegram & webhooks.**
+
+**Telegram (free):** in Telegram open **@BotFather**, send `/newbot`, pick a name and a username
+ending in `bot`. Paste the key it gives you into NextLead → **Connect bot**, then open the link
+NextLead shows and press **Start** (or send the 6-digit code to your bot). Only your Telegram
+account can use the bot. You get the morning plan, schedule results and "Google needs you"
+alerts; send `/today` or `/calls` to the bot for today's list with numbers and WhatsApp links.
+NextLead must be running (it can stay in the tray) for the bot to answer.
+
+**Webhooks:** NextLead sends events as JSON to an address you choose — new leads after a search,
+status changes, logged calls, and changes found by re-checks. In n8n: add a **Webhook** node
+(POST), activate the workflow, copy its **Production URL**, then **Add webhook** in NextLead,
+paste it, tick the events and **Save webhooks**. **Send test** sends a sample lead; **Send all
+leads once** fills a new CRM or sheet. Each request carries `X-NextLead-Signature: sha256=…`
+(HMAC of the body with the webhook's signing secret) if you want to check it.
+
 ## Where your data lives
 
 Everything (leads, notes, settings) is in one database file on your computer:

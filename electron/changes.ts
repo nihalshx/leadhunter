@@ -3,6 +3,7 @@
 // Instagram is checked again — by a re-check schedule, a new search or "Check now".
 
 import { getDb } from './db'
+import { emitEvent } from './events'
 import type { WebsiteAudit } from '@shared/website'
 import type { LeadChange } from '@shared/schedules'
 
@@ -26,7 +27,10 @@ function record(businessId: number, changes: Change[]): void {
   if (!changes.length) return
   const db = getDb()
   const add = db.prepare('INSERT INTO lead_changes (business_id, kind, text, good_for_us) VALUES (?, ?, ?, ?)')
-  for (const c of changes) add.run(businessId, c.kind, c.text, c.good ? 1 : 0)
+  for (const c of changes) {
+    add.run(businessId, c.kind, c.text, c.good ? 1 : 0)
+    emitEvent('lead.changed', { businessId, kind: c.kind, text: c.text, goodForUs: c.good })
+  }
 }
 
 /** The website audit saved before this one (call before overwriting it). */
