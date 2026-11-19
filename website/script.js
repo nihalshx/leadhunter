@@ -63,26 +63,46 @@ const DOWNLOADS = {
   const y = document.querySelector('[data-year]')
   if (y) y.textContent = String(new Date().getFullYear())
 
-  // Explainer video: plays with sound when the visitor asks for it (browsers block autoplay with sound).
-  const box = document.querySelector('[data-video]')
-  if (box) {
-    const video = box.querySelector('video')
-    const play = box.querySelector('[data-play]')
-    const stage = box.closest('.stage')
+  // Product tour: one video per narration language; plays with sound when the visitor asks.
+  const tour = document.querySelector('[data-tour]')
+  if (tour) {
+    const LANGS = {
+      en: { label: 'English', dur: '2:09', src: 'assets/video/nextlead-tour-en.mp4', vtt: 'assets/video/nextlead-tour-en.vtt' },
+      ml: { label: 'മലയാളം', dur: '2:13', src: 'assets/video/nextlead-tour-ml.mp4', vtt: 'assets/video/nextlead-tour-ml.vtt' },
+      hi: { label: 'हिन्दी', dur: '2:22', src: 'assets/video/nextlead-tour-hi.mp4', vtt: 'assets/video/nextlead-tour-hi.vtt' }
+    }
+    const video = tour.querySelector('video')
+    const play = tour.querySelector('[data-play]')
+    const dur = tour.querySelector('[data-dur]')
+    let lang = 'en'
+    const setLang = function (next, autoplay) {
+      if (!LANGS[next]) return
+      lang = next
+      tour.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-lang') === lang)) })
+      const L = LANGS[lang]
+      video.querySelector('source').src = L.src
+      const tr = video.querySelector('track'); tr.src = L.vtt; tr.srclang = lang; tr.label = L.label
+      dur.textContent = L.dur + ' · ' + L.label
+      video.load()
+      if (autoplay) { const p = video.play(); if (p && p.catch) p.catch(function () {}) }
+    }
+    tour.querySelectorAll('[data-lang]').forEach(function (b) {
+      b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), !play.hidden) })
+    })
     play.addEventListener('click', function () {
       video.controls = true
       play.hidden = true
-      if (stage) stage.classList.add('playing')
       const p = video.play()
       if (p && p.catch) p.catch(function () {})
     })
     video.addEventListener('ended', function () {
       video.controls = false
-      video.currentTime = 0
-      video.load()
       play.hidden = false
-      if (stage) stage.classList.remove('playing')
+      setLang(lang, false)
     })
+    // Visitors whose browser prefers Malayalam or Hindi hear that first.
+    const pref = (navigator.languages || [navigator.language || '']).map(function (x) { return String(x).slice(0, 2) })
+    for (const p of pref) { if (p === 'en') break; if (p === 'ml' || p === 'hi') { setLang(p, false); break } }
   }
 
   // Nav gets a border once you scroll.

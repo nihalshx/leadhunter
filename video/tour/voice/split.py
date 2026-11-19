@@ -1,0 +1,20 @@
+import subprocess, re, json
+cfg = {'en': 0.9, 'ml': 0.55, 'hi': 0.9}
+out = {}
+for lang, d in cfg.items():
+    r = subprocess.run(['ffmpeg','-i',f'{lang}.mp3','-af',f'silencedetect=noise=-40dB:d={d}','-f','null','-'],capture_output=True,text=True).stderr
+    st=[float(x) for x in re.findall(r'silence_start: ([0-9.]+)', r)]; en=[float(x) for x in re.findall(r'silence_end: ([0-9.]+)', r)]
+    dur=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'{lang}.mp3'],capture_output=True,text=True).stdout)
+    pairs=[(s,e) for s,e in zip(st,en) if s>0.5]
+    bounds=[0.0]+[x for p in pairs for x in p]+[dur]
+    segs=[(bounds[i],bounds[i+1]) for i in range(0,len(bounds),2)]
+    assert len(segs)==12, (lang,len(segs))
+    out[lang]=[]
+    for i,(a,b) in enumerate(segs):
+        a=max(0,a-0.05); b=min(dur,b+0.12)
+        f=f'{lang}-{i+1:02d}.wav'
+        subprocess.run(['ffmpeg','-y','-v','error','-ss',str(a),'-to',str(b),'-i',f'{lang}.mp3','-ac','1','-ar','44100',f],check=True)
+        out[lang].append(round(b-a,2))
+slots=[round(max(out[l][i] for l in out)+0.9,1) for i in range(12)]
+json.dump({'durations':out,'slots':slots,'total':round(sum(slots),1)},open('segments.json','w'),indent=1)
+print(json.dumps(out)); print('slots',slots,'total',sum(slots))
