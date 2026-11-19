@@ -28,6 +28,7 @@ export interface ScoringWeights {
   poorPosters: number
   weakPosters: number
   lowReputation: number
+  reviewComplaints: number
 }
 
 export interface AiPrice {
@@ -74,9 +75,21 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** Reading Google reviews (needs a Google login in Settings). */
+  reviews: {
+    dailyCap: number
+    minDelaySec: number
+    maxDelaySec: number
+  }
   agency: {
     agencyName: string
     ownerName: string
+    /** Shown on proposals. */
+    phone: string
+    email: string
+    website: string
+    /** Logo for proposals (a file inside the app's data folder), or ''. */
+    logoFile: string
     services: AgencyService[]
     pitchLanguage: string
     /** Rules every AI pitch follows, one per line ("never mention price first"). */
@@ -104,8 +117,25 @@ export interface AppSettings {
     closeToTray: boolean
     /** Open NextLead (in the tray) when the computer starts. */
     startAtLogin: boolean
+    /** Monday-morning note with last week's report. */
+    weeklyReport: boolean
+  }
+  /** Automatic daily copy of the database. */
+  backup: {
+    auto: boolean
+    /** Folder for automatic backups; '' = Documents/NextLead backups. */
+    folder: string
+    /** How many daily backups to keep. */
+    keep: number
+  }
+  /** First-run guide and the Getting started checklist on Home. */
+  onboarding: {
+    done: boolean
+    checklistHidden: boolean
   }
   telegram: {
+    /** Monday-morning weekly report. */
+    weekly: boolean
     /** Morning plan (same time as the desktop reminder). */
     digest: boolean
     /** Results of schedules (new businesses, changes on leads). */
@@ -155,7 +185,8 @@ export const DEFAULT_SCORING: ScoringWeights = {
   instagramInactive: 10,
   poorPosters: 12,
   weakPosters: 6,
-  lowReputation: 5
+  lowReputation: 5,
+  reviewComplaints: 6
 }
 
 export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
@@ -173,7 +204,8 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   instagramInactive: 'Instagram inactive 90+ days',
   poorPosters: 'AI poster score 4 or below',
   weakPosters: 'AI poster score 5–6',
-  lowReputation: 'Rating under 4.0 or under 20 reviews'
+  lowReputation: 'Rating under 4.0 or under 20 reviews',
+  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)'
 }
 
 export const PITCH_LANGUAGES = [
@@ -217,9 +249,18 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  reviews: {
+    dailyCap: 60,
+    minDelaySec: 8,
+    maxDelaySec: 20
+  },
   agency: {
     agencyName: '',
     ownerName: '',
+    phone: '',
+    email: '',
+    website: '',
+    logoFile: '',
     services: [
       { name: 'Website design', startingPrice: '' },
       { name: 'SEO', startingPrice: '' },
@@ -245,9 +286,20 @@ export const DEFAULT_SETTINGS: AppSettings = {
     digestTime: '09:00',
     jobAlerts: true,
     closeToTray: true,
-    startAtLogin: false
+    startAtLogin: false,
+    weeklyReport: true
+  },
+  backup: {
+    auto: true,
+    folder: '',
+    keep: 14
+  },
+  onboarding: {
+    done: false,
+    checklistHidden: false
   },
   telegram: {
+    weekly: true,
     digest: true,
     scheduleResults: true,
     searchAlerts: true

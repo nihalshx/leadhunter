@@ -5,12 +5,13 @@ import { app, BrowserWindow, session, type Session } from 'electron'
 import { getSettings } from '../settings'
 import { log } from '../logger'
 
-export type Partition = 'persist:maps' | 'persist:web' | 'persist:instagram'
+export type Partition = 'persist:maps' | 'persist:web' | 'persist:instagram' | 'persist:reviews'
 
 const TITLES: Record<Partition, string> = {
   'persist:maps': 'NextLead – Google Maps browser',
   'persist:web': 'NextLead – Website browser',
-  'persist:instagram': 'NextLead – Instagram browser'
+  'persist:instagram': 'NextLead – Instagram browser',
+  'persist:reviews': 'NextLead – Google reviews browser'
 }
 
 const windows = new Map<Partition, BrowserWindow>()

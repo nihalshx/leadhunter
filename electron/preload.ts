@@ -145,6 +145,66 @@ const api: NextLeadApi = {
     disconnect: () => invoke('calendar:disconnect'),
     meetings: (days) => invoke('calendar:meetings', days)
   },
+  activity: {
+    get: (weeks) => invoke('activity:get', weeks)
+  },
+  report: {
+    weekly: (offset) => invoke('report:weekly', offset ?? 0)
+  },
+  autoBackup: {
+    status: () => invoke('backup:status'),
+    now: () => invoke('backup:now'),
+    open: () => invoke('backup:open'),
+    pickFolder: () => invoke('backup:pickFolder')
+  },
+  onboarding: {
+    status: () => invoke('onboarding:status')
+  },
+  competitors: {
+    get: (id) => invoke('competitors:get', id)
+  },
+  reviews: {
+    get: (id) => invoke('reviews:get', id),
+    start: (ids) => invoke('reviews:start', ids),
+    stop: () => invoke('reviews:stop'),
+    state: () => invoke('reviews:state'),
+    onState: (cb) => subscribe('reviews:state', cb),
+    status: () => invoke('reviews:status'),
+    login: () => invoke('reviews:login'),
+    logout: () => invoke('reviews:logout')
+  },
+  pipeline: {
+    get: (q) => invoke('pipeline:get', q ?? {})
+  },
+  sequences: {
+    list: () => invoke('sequences:list'),
+    save: (input) => invoke('sequences:save', input),
+    remove: (id) => invoke('sequences:delete', id),
+    start: (ids, sequenceId) => invoke('sequences:start', ids, sequenceId),
+    stop: (businessId) => invoke('sequences:stop', businessId),
+    run: (businessId) => invoke('sequences:run', businessId),
+    tasks: () => invoke('sequences:tasks'),
+    complete: (runId, result) => invoke('sequences:complete', runId, result)
+  },
+  deals: {
+    get: (id) => invoke('deals:get', id),
+    save: (d) => invoke('deals:save', d),
+    remove: (id) => invoke('deals:delete', id),
+    revenue: () => invoke('revenue:summary')
+  },
+  proposals: {
+    draft: (id) => invoke('proposals:draft', id),
+    create: (input) => invoke('proposals:create', input),
+    list: (id) => invoke('proposals:list', id),
+    open: (id) => invoke('proposals:open', id),
+    show: (id) => invoke('proposals:show', id),
+    remove: (id) => invoke('proposals:delete', id)
+  },
+  agency: {
+    logo: () => invoke('agency:logo'),
+    pickLogo: () => invoke('agency:pickLogo'),
+    clearLogo: () => invoke('agency:clearLogo')
+  },
   meetings: {
     list: (businessId) => invoke('meetings:list', businessId ?? null),
     get: (id) => invoke('meetings:get', id),

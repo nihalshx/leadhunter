@@ -242,6 +242,102 @@ Instagram for a few days. A single lead can be checked with **Check Instagram no
 The **Home** screen shows totals, leads by status, today's calls, top 10 opportunities and
 recent searches.
 
+### Your activity and streaks
+
+Home shows a chart like GitHub's contribution graph: one square per day for the last year, darker
+green for more calls logged and meetings recorded (hover a square for that day). Next to it:
+your **current streak** (days in a row with at least one call), your **longest streak** and your
+**best day**. The streak also sits at the bottom of the sidebar and at the top of the Call Tracker,
+and it stays alive until the end of today, so one call today keeps it going. The red number on
+**Call Tracker** in the sidebar is how many follow-ups are due (red when some are overdue).
+
+### Proposals (PDF)
+
+First fill in **Settings → Agency profile**: agency name, phone, email, website, your logo, and a
+starting price for each service (write monthly ones like `₹8,000/month`). Then on any lead press
+**Make proposal**. NextLead fills in a short intro, **what we found** (the lead's problems, in
+plain words) and the services this lead needs with your prices; untick, edit or add lines, then
+press **Make PDF**. The PDF opens at once and is saved in **Documents → NextLead proposals**. To
+send it on WhatsApp, open the chat, attach the PDF and paste the message from **Copy WhatsApp
+message**. Old proposals stay listed on the lead.
+
+### Deals and revenue
+
+When a client says yes, set the lead to **Won**: a **Record the deal** box opens on the lead. Tick
+what you sold, enter the one-time amount and/or the monthly retainer (and for how many months;
+empty = ongoing), and save. Home then shows a **Revenue** card: money this month, **monthly
+recurring** (retainers running now), total earned so far, a 6-month chart, and which business
+types and areas convert best for you.
+
+### Pipeline board
+
+**Pipeline** (sidebar) shows every lead in a column per status: New, No answer, Call back,
+Interested, Meeting set, Won (**Show closed** adds Not interested and Lost). Drag a card to
+another column to change its status, or hover a card and use its **Move to…** menu. Cards show the
+score, the follow-up date (red when overdue), the deal or proposal value, and whether the lead is on
+a follow-up sequence. Column headers show how many leads and how much money sit in each stage.
+
+### Follow-up sequences
+
+A sequence is a short plan of touches, e.g. **Day 1 WhatsApp → Day 3 call → Day 7 WhatsApp**.
+Start one from a lead's page (**Follow-up sequence → Start**) or for many leads at once (select
+them in **Leads → Start follow-up sequence…**). Each day the due steps appear at the top of the
+**Call Tracker**: press **Open WhatsApp** (the message is filled in, you press Send), then **I sent
+it**; or call and log the call (that ticks off a call step). **Skip** moves on. NextLead never sends
+anything by itself. A sequence stops on its own when the lead becomes Interested, Meeting set, Won,
+Not interested or Lost. Edit or add sequences in **Settings → Follow-up sequences**; messages can
+use {name}, {area}, {owner}, {agency} and {pitch} (the lead's own opening message).
+
+### Competitors nearby
+
+Each lead's page has a **Competitors nearby** card. It compares the lead with similar businesses
+near it from your own searches (same type, within 3–20 km): Google rating and reviews, website,
+mobile-friendly, running ads, active on Instagram, and an **online strength** score (0–100). It
+names the strongest one nearby, shows the area average, and writes a line for your pitch (one
+without names, one that names the competitor; copy either). Search the same niche in nearby areas
+to make the comparison richer. Proposals can include an anonymous **How you compare** table (tick
+it in the proposal box).
+
+### What reviews say (Google reviews)
+
+Google now shows reviews only to people who are signed in. Once, go to **Settings → Google
+reviews → Log in to Google** and sign in with a **spare** Google account (not your main one).
+This uses its own separate browser, so your Maps searches stay signed out. Then on a lead press
+**What reviews say → Read reviews**, or select many leads in **Leads → Read Google reviews**
+(runs in the background, with pauses and a daily limit). NextLead reads the latest ~20 reviews
+and shows the common **complaints** (long waiting time, hard to reach by phone, hard to book…),
+what customers like, the average stars and how often the owner replies. Complaints you can fix
+(phone, booking, waiting, slow replies) raise the opportunity score and appear in the pitch.
+With AI on, the AI groups the reviews (any language); without AI, keyword rules do it. Reviewer
+names are never saved. If Google asks you to verify, the window opens for you.
+
+### Weekly report
+
+Home has a **This week** card: calls, meetings recorded, leads that became Interested, meetings
+set, won and new leads, each next to the week before (green up, red down), plus highlights such as
+your best day and money won. Switch to **Last week**, or press **Copy** to paste the report into
+WhatsApp. Every Monday morning (at your reminder time) NextLead shows last week's report as a
+desktop note and, if Telegram is connected, sends it there (Settings → Reminders / Telegram).
+
+### Scan to call
+
+Prefer calling from your own phone? On a lead press **Scan to call** (in the Call Tracker press
+**q** or the QR button): point your phone's camera at the code and tap the number to dial. The
+**WhatsApp** tab opens the chat on your phone with the message already written.
+
+### Automatic backups
+
+Once a day NextLead saves a copy of all your data to **Documents → NextLead backups** and keeps
+the newest 14 (Settings → Data → Automatic backups: on/off, folder, how many to keep, Back up
+now). Choose a folder that syncs to Google Drive or OneDrive to keep a copy off the laptop. To go
+back to a backup, use **Restore** and pick a file from that folder.
+
+### First-run guide
+
+A fresh install opens a short setup: your name and agency, service prices, AI (optional),
+Instagram and Google logins (optional) and your first search. Home then shows a **Getting
+started** checklist until everything is set up (hide it any time).
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

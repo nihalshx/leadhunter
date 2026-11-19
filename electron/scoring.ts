@@ -24,6 +24,8 @@ export interface LeadFacts {
   instagramLastPost: string | null
   instagramInactive: boolean | null
   posterAiScore: number | null
+  /** Complaint themes from recent Google reviews that the agency can fix (phone, booking…). */
+  reviewComplaints: string[]
 }
 
 interface Rule {
@@ -171,10 +173,19 @@ const RULES: Rule[] = [
   {
     key: 'lowReputation',
     weight: 'lowReputation',
-    applies: (f) => f.rating != null && (f.rating < 4 || (f.reviewCount ?? 0) < 20),
+    // Google hides review counts from signed-out visitors: an unknown count is not "few reviews".
+    applies: (f) => f.rating != null && (f.rating < 4 || (f.reviewCount != null && f.reviewCount < 20)),
     text: (f) => ((f.rating ?? 5) < 4 ? `Google rating only ${f.rating?.toFixed(1)}` : `Only ${f.reviewCount ?? 0} Google reviews`),
     spoken: (f) => ((f.rating ?? 5) < 4 ? 'your Google rating could be stronger' : 'you have only a few Google reviews so far'),
     services: ['Meta / Google Ads', 'SEO']
+  },
+  {
+    key: 'reviewComplaints',
+    weight: 'reviewComplaints',
+    applies: (f) => f.reviewComplaints.length > 0,
+    text: (f) => `Reviews mention: ${f.reviewComplaints.map((t) => t.toLowerCase()).join(', ')}`,
+    spoken: (f) => `a few of your recent Google reviews mention ${f.reviewComplaints[0].toLowerCase().replace(/^hard to/, 'it being hard to')}`,
+    services: ['WhatsApp / automation', 'Website']
   }
 ]
 

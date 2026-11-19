@@ -162,6 +162,7 @@ export async function stopMeetingRecording(): Promise<MeetingView | null> {
   const done = await api.meetings.finish(m.id, (Date.now() - state.startedAt) / 1000)
   set({ phase: 'idle', meeting: null, startedAt: 0, systemAudio: false })
   changed(done)
+  window.dispatchEvent(new Event('nextlead:activity'))
   if (done.status === 'recorded') void processMeeting(done.id)
   return done
 }

@@ -258,14 +258,14 @@ export async function testTelegram(): Promise<{ ok: boolean; message: string }> 
   }
 }
 
-export type TelegramAlertKind = 'digest' | 'schedule' | 'search'
+export type TelegramAlertKind = 'digest' | 'schedule' | 'search' | 'weekly'
 
 /** Send an alert if Telegram is paired and that kind is switched on. Never throws. */
 export function telegramAlert(kind: TelegramAlertKind, title: string, body: string): void {
   const st = readState()
   if (!st.chatId) return
   const t = getSettings().telegram
-  if ((kind === 'digest' && !t.digest) || (kind === 'schedule' && !t.scheduleResults) || (kind === 'search' && !t.searchAlerts)) return
+  if ((kind === 'weekly' && !t.weekly) || (kind === 'digest' && !t.digest) || (kind === 'schedule' && !t.scheduleResults) || (kind === 'search' && !t.searchAlerts)) return
   const html = kind === 'digest' ? todayText() : `<b>${esc(title)}</b>\n${esc(body)}`
   void sendTo(st.chatId, html).catch((err) => log.warn(`Telegram alert failed: ${(err as Error).message}`))
 }

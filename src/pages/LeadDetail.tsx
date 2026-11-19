@@ -23,11 +23,17 @@ import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
+import { activityChanged } from '@/lib/activity'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
 import { googleCalendarLink } from '@shared/calendar'
 import { LeadMeetingsPanel } from '@/components/MeetingRecording'
+import { DealPanel, ProposalsPanel } from '@/components/Deals'
+import { LeadSequencePanel } from '@/components/Sequences'
+import { CompetitorsPanel } from '@/components/Competitors'
+import { ReviewsPanel } from '@/components/Reviews'
+import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -156,6 +162,7 @@ export function LeadDetailPage() {
                 <Button variant="outline" onClick={() => copy(primary.display)}>
                   <Copy className="h-4 w-4" /> Copy number
                 </Button>
+                <ScanToCall e164={primary.e164} display={primary.display} mobile={primary.type === 'mobile'} whatsappText={lead.insights?.pitchWhatsapp} />
               </>
             )}
             {lead.mapsUrl && (
@@ -212,6 +219,8 @@ export function LeadDetailPage() {
 
           <LeadChangesPanel leadId={lead.id} />
           <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
+          <DealPanel lead={lead} onChange={setLead} />
+          <LeadSequencePanel leadId={lead.id} status={lead.status} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>
@@ -246,6 +255,9 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <ProposalsPanel lead={lead} />
+          <CompetitorsPanel leadId={lead.id} />
+          <ReviewsPanel leadId={lead.id} hasMaps={!!lead.mapsUrl} onRescored={() => void api.leads.get(lead.id).then(setLead)} />
           <LeadMeetingsPanel leadId={lead.id} leadName={lead.name} askToRecord={() => askToRecord({ businessId: lead.id, businessName: lead.name })} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
           <InstagramPanel lead={lead} onChange={setLead} />
@@ -622,6 +634,7 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
     setBusy(true)
     try {
       onChange(await api.crm.logCall(lead.id, { outcome, note }))
+      activityChanged()
       setNote('')
       toast(`Call logged: ${outcome}`)
     } catch {

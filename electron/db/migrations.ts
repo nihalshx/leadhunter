@@ -256,5 +256,74 @@ export const MIGRATIONS: string[] = [
     updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   CREATE INDEX idx_meetings_business ON meetings(business_id);
+  `,
+
+  /* v8: deals won (value and monthly retainer) and proposals sent */ `
+  CREATE TABLE deals (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    services_json TEXT NOT NULL DEFAULT '[]',
+    one_time      INTEGER NOT NULL DEFAULT 0,   -- rupees
+    monthly       INTEGER NOT NULL DEFAULT 0,   -- rupees per month (retainer)
+    months        INTEGER,                      -- how long the retainer runs; NULL = ongoing
+    start_date    TEXT NOT NULL,                -- YYYY-MM-DD
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE proposals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    file_path   TEXT NOT NULL,
+    items_json  TEXT NOT NULL,
+    one_time    INTEGER NOT NULL DEFAULT 0,
+    monthly     INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_proposals_business ON proposals(business_id);
+  `,
+
+  /* v9: follow-up sequences (day 1 WhatsApp → day 3 call → …) and which leads are on one */ `
+  CREATE TABLE sequences (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    steps_json TEXT NOT NULL,                  -- [{ day, kind: whatsapp|call, text }]
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE sequence_runs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    sequence_id INTEGER NOT NULL REFERENCES sequences(id) ON DELETE CASCADE,
+    start_date  TEXT NOT NULL,                 -- YYYY-MM-DD = day 1
+    step        INTEGER NOT NULL DEFAULT 0,    -- index of the next step to do
+    status      TEXT NOT NULL DEFAULT 'active', -- active | done | stopped
+    stop_reason TEXT,
+    history_json TEXT NOT NULL DEFAULT '[]',   -- [{ step, at, result: done|skipped }]
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_sequence_runs_business ON sequence_runs(business_id, status);
+  INSERT INTO sequences (name, steps_json) VALUES ('Standard follow-up', '[{"day":1,"kind":"whatsapp","text":"{pitch}"},{"day":3,"kind":"call","text":"Call and ask if they saw your WhatsApp message."},{"day":7,"kind":"whatsapp","text":"Hi, just following up on my message about {name}. Would a quick 10-minute chat this week work? — {owner}, {agency}"}]');
+  `,
+
+  /* v10: Google reviews read for a lead (latest reviews + what they say) */ `
+  CREATE TABLE review_checks (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    status        TEXT NOT NULL,                -- ok | no_reviews | error
+    error         TEXT,
+    reviews_json  TEXT NOT NULL DEFAULT '[]',   -- [{ rating, text, when, ownerReplied }] (no reviewer names)
+    insights_json TEXT,
+    checked_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  `,
+
+  /* v11: every status change (for the weekly report: how many became Interested / Meeting set / Won) */ `
+  CREATE TABLE status_changes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    from_status TEXT,
+    to_status   TEXT NOT NULL,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_status_changes_at ON status_changes(at);
   `
 ]

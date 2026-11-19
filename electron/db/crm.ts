@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { FIXABLE_THEMES } from '@shared/reviews'
 import { getDb } from './index'
 import { emitEvent } from '../events'
 import { todayPlan } from '../today'
@@ -48,6 +49,8 @@ function gatherFacts(businessId: number): LeadFacts | null {
   const wa = db.prepare('SELECT data_json, ai_score FROM website_audits WHERE business_id = ?').get(businessId) as any
   const ig = db.prepare('SELECT status, data_json, ai_score FROM instagram_audits WHERE business_id = ?').get(businessId) as any
   const igData = parse<{ lastPostAt?: string; inactive?: boolean }>(ig?.data_json, {})
+  const rv = db.prepare("SELECT insights_json FROM review_checks WHERE business_id = ? AND status = 'ok'").pluck().get(businessId) as string | undefined
+  const reviewThemes = parse<{ complaints?: { theme: string }[] }>(rv, {}).complaints ?? []
   const website = parse<WebsiteAudit | null>(wa?.data_json, null)
   return {
     name: b.name,
@@ -64,7 +67,8 @@ function gatherFacts(businessId: number): LeadFacts | null {
     socialsChecked: !b.website_url || !!website,
     instagramLastPost: igData.lastPostAt ?? null,
     instagramInactive: ig && ig.status === 'checked' ? !!igData.inactive : null,
-    posterAiScore: ig?.ai_score ?? null
+    posterAiScore: ig?.ai_score ?? null,
+    reviewComplaints: reviewThemes.map((t) => t.theme).filter((t) => t in FIXABLE_THEMES)
   }
 }
 
@@ -141,6 +145,11 @@ export function markScoringDone(searchId: number, businessId: number): void {
 
 // ---------------- CRM ----------------
 
+/** Keep a history of status changes (the weekly report counts them). */
+export function recordStatusChange(businessId: number, from: string | null, to: string): void {
+  getDb().prepare('INSERT INTO status_changes (business_id, from_status, to_status) VALUES (?, ?, ?)').run(businessId, from, to)
+}
+
 export function updateCrm(businessId: number, patch: CrmUpdate): void {
   const sets: string[] = []
   const values: unknown[] = []
@@ -160,7 +169,10 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
   db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
   const before = patch.status !== undefined ? (db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) : null
   db.prepare(`UPDATE crm SET ${sets.join(', ')} WHERE business_id = ?`).run(...values, businessId)
-  if (patch.status !== undefined && before !== patch.status) emitEvent('lead.status_changed', { businessId, from: before, to: patch.status })
+  if (patch.status !== undefined && before !== patch.status) {
+    recordStatusChange(businessId, before, patch.status)
+    emitEvent('lead.status_changed', { businessId, from: before, to: patch.status })
+  }
 }
 
 /** Status a call outcome leads to. */
@@ -209,7 +221,10 @@ export function logCall(businessId: number, input: LogCallInput): void {
     note: input.note.trim(),
     followUpDate: (db.prepare('SELECT follow_up_date FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) ?? null
   })
-  if (statusBefore !== status) emitEvent('lead.status_changed', { businessId, from: statusBefore, to: status })
+  if (statusBefore !== status) {
+    recordStatusChange(businessId, statusBefore, status)
+    emitEvent('lead.status_changed', { businessId, from: statusBefore, to: status })
+  }
 }
 
 export function listCallLogs(businessId: number): CallLog[] {
@@ -278,7 +293,8 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
     .all(today, ...CLOSED_STATUSES)
     .map(toQueueRow)
   const fresh = db
-    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?) ORDER BY score DESC, b.id LIMIT 100`)
+    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
+        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') ORDER BY score DESC, b.id LIMIT 100`)
     .all(today)
     .map(toQueueRow)
   return { due, fresh, today }

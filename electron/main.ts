@@ -1,5 +1,6 @@
 // App entry point: starts logging and the database, then opens the main window.
 
+import { initAutoBackup } from './autoBackup'
 import path from 'node:path'
 import { app, BrowserWindow, desktopCapturer, Menu, nativeTheme, session, shell, systemPreferences } from 'electron'
 import { initLogger, log } from './logger'
@@ -61,6 +62,7 @@ async function start(): Promise<void> {
   initSchedules()
   initWebhooks()
   initTelegram()
+  initAutoBackup()
   initMcp()
   initUpdates()
   // Support/diagnostics: NEXTLEAD_SELFTEST=localai checks the offline AI in the installed app and logs the result.

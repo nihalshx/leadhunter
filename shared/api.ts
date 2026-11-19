@@ -14,6 +14,15 @@ import type { CalendarMeeting, CalendarStatus } from './calendar'
 import type { McpStatus } from './mcp'
 import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
 import type { MeetingView, StartMeetingInput } from './meetings'
+import type { ActivityData } from './activity'
+import type { PipelineColumn, PipelineQuery } from './pipeline'
+import type { CompetitorComparison } from './competitors'
+import type { WeeklyReport } from './report'
+import type { AutoBackupStatus } from './backup'
+import type { OnboardingStatus } from './onboarding'
+import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
+import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
+import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
 import type { AskReply, AskTurn } from './ask'
@@ -207,6 +216,79 @@ export interface NextLeadApi {
     disconnect(): Promise<CalendarStatus>
     /** Meetings from the start of today for `days` days (default 1). */
     meetings(days?: number): Promise<CalendarMeeting[]>
+  }
+  activity: {
+    /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
+    get(weeks?: number): Promise<ActivityData>
+  }
+  report: {
+    /** 0 = this week so far, 1 = last week. */
+    weekly(offset?: number): Promise<WeeklyReport>
+  }
+  autoBackup: {
+    status(): Promise<AutoBackupStatus>
+    /** Back up now (today's file). */
+    now(): Promise<AutoBackupStatus>
+    open(): Promise<void>
+    pickFolder(): Promise<AutoBackupStatus>
+  }
+  onboarding: {
+    status(): Promise<OnboardingStatus>
+  }
+  competitors: {
+    /** Similar businesses nearby (from your own data) and who is doing better. */
+    get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  reviews: {
+    get(businessId: number): Promise<LeadReviews>
+    /** Read Google reviews for these leads in the background (one run at a time). */
+    start(businessIds: number[]): Promise<ReviewRunState>
+    stop(): Promise<void>
+    state(): Promise<ReviewRunState>
+    onState(cb: (s: ReviewRunState) => void): () => void
+    /** Signed in to Google in the reviews browser? */
+    status(): Promise<ReviewsLoginStatus>
+    /** Opens the Google sign-in window; resolves when it closes. */
+    login(): Promise<ReviewsLoginStatus>
+    logout(): Promise<ReviewsLoginStatus>
+  }
+  pipeline: {
+    get(q?: PipelineQuery): Promise<PipelineColumn[]>
+  }
+  sequences: {
+    list(): Promise<Sequence[]>
+    save(input: { id?: number | null; name: string; steps: SequenceStep[] }): Promise<Sequence[]>
+    remove(id: number): Promise<Sequence[]>
+    /** Starts today; closed leads are skipped. */
+    start(businessIds: number[], sequenceId: number): Promise<{ started: number; skipped: number }>
+    stop(businessId: number): Promise<void>
+    /** The lead's current (or last) sequence. */
+    run(businessId: number): Promise<SequenceRunView | null>
+    /** Steps due today or earlier. */
+    tasks(): Promise<SequenceTask[]>
+    complete(runId: number, result?: 'done' | 'skipped'): Promise<SequenceRunView | null>
+  }
+  deals: {
+    get(businessId: number): Promise<Deal | null>
+    /** Saves the deal and marks the lead Won. */
+    save(deal: Deal): Promise<Deal>
+    remove(businessId: number): Promise<void>
+    revenue(): Promise<RevenueSummary>
+  }
+  proposals: {
+    draft(businessId: number): Promise<ProposalDraft>
+    /** Makes the PDF in Documents/NextLead proposals. */
+    create(input: ProposalInput): Promise<ProposalRecord>
+    list(businessId: number): Promise<ProposalRecord[]>
+    open(id: number): Promise<void>
+    show(id: number): Promise<void>
+    remove(id: number): Promise<void>
+  }
+  agency: {
+    /** The logo as a data URL, or null. */
+    logo(): Promise<string | null>
+    pickLogo(): Promise<string | null>
+    clearLogo(): Promise<null>
   }
   meetings: {
     /** All meetings (newest first), or one lead's. */

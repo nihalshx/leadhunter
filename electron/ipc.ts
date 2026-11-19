@@ -33,6 +33,17 @@ import {
   transcribeWithGeminiNow
 } from './meetings'
 import type { StartMeetingInput } from '@shared/meetings'
+import { getActivity } from './activity'
+import { deleteDeal, getDeal, revenueSummary, saveDeal } from './deals'
+import { pipeline } from './pipeline'
+import { weeklyReport } from './report'
+import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
+import { onboardingStatus } from './onboarding'
+import { compareCompetitors } from './competitors'
+import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
+import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
+import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
+import { createProposal, deleteProposal, importLogo, listProposals, logoPreview, openProposal, proposalDraft, showProposal } from './proposal'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
@@ -163,7 +174,9 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('leads:setStatus', (ids: number[], status: string) => {
     if (!(CRM_STATUSES as readonly string[]).includes(status)) throw new Error(`Unknown status: ${status}`)
-    setStatusForLeads((Array.isArray(ids) ? ids : []).map(Number), status)
+    const list = (Array.isArray(ids) ? ids : []).map(Number)
+    setStatusForLeads(list, status)
+    stopForStatus(list, status)
   })
 
   handle('data:sizes', () => dataSizes())
@@ -182,10 +195,12 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('crm:update', (id: number, patch) => {
     updateCrm(Number(id), patch ?? {})
+    if (patch?.status) stopForStatus([Number(id)], patch.status)
     return getLeadDetail(Number(id))
   })
   handle('crm:logCall', (id: number, input) => {
     logCall(Number(id), input)
+    afterCallLogged(Number(id))
     return getLeadDetail(Number(id))
   })
   handle('crm:deleteCall', (callId: number, leadId: number) => {
@@ -286,6 +301,65 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('calendar:meetings', (days?: number) => todaysMeetings(Math.min(14, Math.max(1, Number(days) || 1))))
 
   handle('mcp:status', () => mcpStatus())
+
+  listenForSequenceEvents()
+  handle('report:weekly', (offset?: number) => weeklyReport(Number(offset) || 0))
+  handle('backup:status', () => backupStatus())
+  handle('backup:now', () => runBackup())
+  handle('backup:open', () => openBackupFolder())
+  handle('backup:pickFolder', async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const choice = await dialog.showOpenDialog(win, { title: 'Folder for automatic backups', defaultPath: backupFolder(), properties: ['openDirectory', 'createDirectory'] })
+    if (!choice.canceled && choice.filePaths[0]) saveSettings({ backup: { folder: choice.filePaths[0] } })
+    return backupStatus()
+  })
+  handle('onboarding:status', () => onboardingStatus())
+  handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
+  handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))
+  handle('reviews:stop', () => stopReviewRun())
+  handle('reviews:state', () => reviewRunState())
+  handle('reviews:status', () => reviewsLoginStatus())
+  handle('reviews:login', async () => {
+    await openGoogleLogin()
+    return reviewsLoginStatus()
+  })
+  handle('reviews:logout', async () => {
+    await logoutGoogle()
+    return reviewsLoginStatus()
+  })
+  handle('pipeline:get', (q) => pipeline(q ?? {}))
+  handle('sequences:list', () => listSequences())
+  handle('sequences:save', (input) => saveSequence(input))
+  handle('sequences:delete', (id: number) => deleteSequence(Number(id)))
+  handle('sequences:start', (ids: number[], sequenceId: number) => startSequence((Array.isArray(ids) ? ids : []).map(Number), Number(sequenceId)))
+  handle('sequences:stop', (businessId: number) => stopSequence(Number(businessId)))
+  handle('sequences:run', (businessId: number) => getRun(Number(businessId)))
+  handle('sequences:tasks', () => tasksDue())
+  handle('sequences:complete', (runId: number, result?: 'done' | 'skipped') => completeStep(Number(runId), result === 'skipped' ? 'skipped' : 'done'))
+  handle('deals:get', (id: number) => getDeal(Number(id)))
+  handle('deals:save', (d) => saveDeal(d))
+  handle('deals:delete', (id: number) => deleteDeal(Number(id)))
+  handle('revenue:summary', () => revenueSummary())
+  handle('proposals:draft', (id: number) => proposalDraft(Number(id)))
+  handle('proposals:create', (input) => createProposal(input))
+  handle('proposals:list', (id: number) => listProposals(Number(id)))
+  handle('proposals:open', (id: number) => openProposal(Number(id)))
+  handle('proposals:show', (id: number) => showProposal(Number(id)))
+  handle('proposals:delete', (id: number) => deleteProposal(Number(id)))
+  handle('agency:logo', () => logoPreview())
+  handle('agency:pickLogo', async () => {
+    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const choice = await dialog.showOpenDialog(win, { title: 'Pick your logo', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp'] }] })
+    if (choice.canceled || !choice.filePaths[0]) return logoPreview()
+    saveSettings({ agency: { logoFile: importLogo(choice.filePaths[0]) } })
+    return logoPreview()
+  })
+  handle('agency:clearLogo', () => {
+    saveSettings({ agency: { logoFile: '' } })
+    return null
+  })
+  handle('activity:get', (weeks?: number) => getActivity(Math.min(60, Math.max(4, Number(weeks) || 53))))
 
   handle('meetings:list', (businessId?: number | null) => listMeetings(businessId == null ? null : Number(businessId)))
   handle('meetings:get', (id: number) => getMeeting(Number(id)))

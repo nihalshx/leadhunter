@@ -88,3 +88,11 @@ Gemma 4 (Google) and Qwen3 (Alibaba Cloud), Apache-2.0.
 - License: Mozilla Public License 2.0 (MPL-2.0) — used unmodified as an npm library to read
   calendar (.ics) files. Its source code is available at the address above.
 
+
+---
+
+## qrcode-generator
+
+- Source: https://github.com/kazuhikoarase/qrcode-generator
+- License: MIT — Copyright (c) 2009 Kazuhiko Arase. Used unmodified as an npm library to draw the
+  "Scan to call" QR codes. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

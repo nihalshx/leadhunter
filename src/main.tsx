@@ -18,6 +18,7 @@ import { AskPage } from '@/pages/Ask'
 import { MeetingsPage } from './pages/MeetingsPage'
 import { LeadsPage } from '@/pages/Leads'
 import { LeadDetailPage } from '@/pages/LeadDetail'
+import { PipelinePage } from '@/pages/Pipeline'
 import { CallTrackerPage } from '@/pages/CallTracker'
 import { ExportPage } from '@/pages/Export'
 import { SettingsPage } from '@/pages/Settings'
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="ask" element={<AskPage />} />
               <Route path="leads" element={<LeadsPage />} />
               <Route path="leads/:id" element={<LeadDetailPage />} />
+              <Route path="pipeline" element={<PipelinePage />} />
               <Route path="calls" element={<CallTrackerPage />} />
               <Route path="meetings" element={<MeetingsPage />} />
               <Route path="export" element={<ExportPage />} />

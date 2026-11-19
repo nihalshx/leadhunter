@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import type { Sequence } from '@shared/sequences'
 import {
   createColumnHelper,
   flexRender,
@@ -9,7 +10,7 @@ import {
   type RowSelectionState,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
 import { CRM_STATUSES, EMPTY_FILTERS, type LeadFilters, type LeadRow, type SavedView } from '@shared/leads'
 import type { AppSettings } from '@shared/settings'
 import { useToast } from '@/components/Toast'
@@ -209,8 +210,10 @@ export function LeadsPage() {
   const [filters, setFilters] = useState<LeadFilters>(() => ({
     ...EMPTY_FILTERS,
     searchId: params.get('search') ? Number(params.get('search')) : null,
-    newOnly: params.get('new') === '1'
+    newOnly: params.get('new') === '1',
+    status: params.get('status') ?? EMPTY_FILTERS.status
   }))
+  const [sequences, setSequences] = useState<Sequence[]>([])
   const [views, setViews] = useState<SavedView[]>([])
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -223,6 +226,7 @@ export function LeadsPage() {
     void reload()
     api.jobs.list().then(setJobs)
     api.settings.get().then((s) => setViews(s.savedViews as unknown as SavedView[]))
+    api.sequences.list().then(setSequences)
     // Refresh while a search is running.
     const off = api.jobs.onUpdate(() => void reload())
     return off
@@ -311,6 +315,18 @@ export function LeadsPage() {
     toast(`${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} set to “${status}”`)
     await reload()
   }
+  async function bulkSequence(id: number) {
+    if (!id) return
+    const r = await api.sequences.start(selectedIds, id)
+    toast(`${r.started} lead${r.started === 1 ? '' : 's'} put on “${sequences.find((x) => x.id === id)?.name}”${r.skipped ? ` · ${r.skipped} skipped (already closed)` : ''}`)
+    void reload()
+  }
+
+  async function bulkReviews() {
+    const s = await api.reviews.start(selectedIds)
+    toast(s.running ? `Reading Google reviews for ${s.total} lead${s.total === 1 ? '' : 's'} in the background` : (s.message ?? 'Could not start'), s.running ? undefined : 'error')
+  }
+
   async function bulkDelete() {
     if (!window.confirm(`Delete ${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} for good? Their notes, call logs and screenshots are deleted too. This can't be undone.`)) return
     const n = await api.leads.remove(selectedIds)
@@ -476,6 +492,19 @@ export function LeadsPage() {
               <option key={st}>{st}</option>
             ))}
           </Select>
+          {sequences.length > 0 && (
+            <Select className="h-8 w-52" value="" onChange={(e) => bulkSequence(Number(e.target.value))}>
+              <option value="">Start follow-up sequence…</option>
+              {sequences.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.name}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Button size="sm" variant="outline" onClick={bulkReviews} title="Needs a Google login (Settings → Google reviews)">
+            <MessageSquareQuote className="h-3.5 w-3.5" /> Read Google reviews
+          </Button>
           <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
             <Download className="h-3.5 w-3.5" /> Export selected
           </Button>
@@ -490,7 +519,7 @@ export function LeadsPage() {
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+          <thead className="border-b bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
