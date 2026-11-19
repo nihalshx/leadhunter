@@ -1,0 +1,32 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #s9-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #s9-logo { width: 520px; height: auto; }
+    #s9-by { margin-top: 14px; font-size: 28px; font-weight: 600; color: var(--muted); }
+    #s9-line { margin-top: 64px; font-size: 72px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; text-align: center; white-space: nowrap; }
+    #s9-line .w { display: inline-block; opacity: 0; }
+    #s9-free { margin-top: 48px; display: inline-flex; align-items: center; gap: 14px; padding: 18px 34px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 32px; font-weight: 700; }
+  </style>
+  <div id="root" data-composition-id="s9" data-width="1920" data-height="1080">
+    <div id="s9-wrap" class="clip" data-start="0" data-duration="7.7">
+      <img id="s9-logo" src="assets/nextlead-logo-black.svg" alt="NextLead" />
+      <div id="s9-by">by Codifykit</div>
+      <div id="s9-line">Find your next client before anyone else calls.</div>
+      <div id="s9-free">Free for Windows &amp; Mac</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const l = document.getElementById('s9-line');
+      l.innerHTML = l.textContent.split(' ').map((w) => '<span class="w">' + w + '</span>').join(' ');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#s9-logo', { opacity: 0, filter: 'blur(12px)', scale: 1.05 }, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.4, ease: 'power4.out' }, 0.1);
+      tl.fromTo('#s9-by', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.35);
+      // per word, as the voice says it (38.05–40.5)
+      tl.fromTo('#s9-line .w', { opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.15, stagger: 0.32 }, 0.72);
+      tl.fromTo('#s9-free', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: 'expo.out' }, 3.55);
+      window.__timelines['s9'] = tl;
+    })();
+  </script>
+</template>

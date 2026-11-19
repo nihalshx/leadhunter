@@ -1,0 +1,30 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #s1-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+    #s1-a { font-size: 56px; font-weight: 600; color: var(--muted); letter-spacing: -0.02em; }
+    #s1-q { font-size: 128px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; color: var(--ink); white-space: nowrap; }
+    #s1-q .ch { opacity: 0; }
+    #s1-caret { display: inline-block; width: 8px; height: 104px; margin-left: 10px; vertical-align: -12px; background: var(--ink); border-radius: 3px; }
+  </style>
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-wrap" class="clip" data-start="0" data-duration="5.3">
+      <div id="s1-a">Every morning, the same question:</div>
+      <div id="s1-q"><span id="s1-text">Who should I call today?</span><span id="s1-caret"></span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const q = document.getElementById('s1-text');
+      q.innerHTML = [...q.textContent].map((c) => '<span class="ch">' + (c === ' ' ? '&nbsp;' : c) + '</span>').join('');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#s1-a', { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.5, ease: 'power4.out' }, 0.35);
+      tl.fromTo('#s1-caret', { opacity: 0 }, { opacity: 1, duration: 0.05 }, 3.5);
+      // typed as the voice asks it (3.46–4.6 s)
+      tl.fromTo('#s1-text .ch', { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: 0.042 }, 3.55);
+      tl.to('#s1-caret', { opacity: 0, duration: 0.1 }, 4.75);
+      tl.to('#s1-wrap > *', { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in', stagger: 0.04 }, 5.06);
+      window.__timelines['s1'] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,84 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #s7-voice { left: 160px; top: 200px; width: 640px; height: 700px; }
+    #s7-meet { left: 840px; top: 200px; width: 920px; height: 700px; }
+    .s7-body { padding: 30px 34px; }
+    #s7-rec { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 16px; background: #fff6f6; border: 1px solid #f6d4d4; }
+    #s7-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--red); flex: none; }
+    #s7-wave { display: flex; align-items: center; gap: 5px; height: 60px; flex: 1; }
+    #s7-wave i { display: block; width: 6px; height: 60px; border-radius: 3px; background: var(--ink); transform-origin: center; }
+    #s7-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .s7-h { font-size: 20px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 28px 0 12px; }
+    #s7-note { font-size: 30px; font-weight: 600; line-height: 1.4; }
+    #s7-note .w { opacity: 0; }
+    #s7-fu { margin-top: 24px; display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px; background: #fdf0de; color: var(--amber); font-size: 22px; font-weight: 700; }
+    #s7-mtop { display: flex; align-items: center; gap: 14px; font-size: 25px; font-weight: 700; }
+    #s7-mtop small { margin-left: auto; font-size: 20px; color: var(--muted); font-weight: 600; }
+    #s7-sum { font-size: 25px; line-height: 1.5; margin-top: 18px; color: var(--ink-2); }
+    #s7-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .s7-li { font-size: 22px; line-height: 1.7; } .s7-li::before { content: '• '; color: var(--muted); }
+    #s7-apply { margin-top: 26px; display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; background: #f1f1f3; font-size: 22px; }
+    #s7-apply span { flex: 1; }
+    #s7-ok { position: absolute; left: 34px; right: 34px; bottom: 30px; display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: #e1f5ec; color: var(--green); font-size: 23px; font-weight: 700; }
+  </style>
+  <div id="root" data-composition-id="s7" data-width="1920" data-height="1080">
+    <div class="eyebrow clip" id="s7-eb" data-start="0" data-duration="5.2"><b>New</b> · Voice &amp; meeting notes</div>
+    <div class="ui-card clip" id="s7-voice" data-start="0" data-duration="5.2">
+      <div class="ui-head">Voice note <span class="ui-sub">after the call</span></div>
+      <div class="s7-body">
+        <div id="s7-rec"><span id="s7-dot"></span><div id="s7-wave"></div><span id="s7-time">0:06</span></div>
+        <div class="s7-h">Note</div>
+        <div id="s7-note">Interested in a website, call back next Thursday.</div>
+        <div id="s7-fu">↻ Follow-up set: Thursday</div>
+      </div>
+    </div>
+    <div class="ui-card clip" id="s7-meet" data-start="0" data-duration="5.2">
+      <div class="ui-head">Meeting <span class="ui-sub">Zoom · recorded on this laptop</span></div>
+      <div class="s7-body">
+        <div id="s7-mtop"><span class="pill red">● Rec</span>Website demo — Pearl Dental Care<small>24:10</small></div>
+        <div id="s7-sum">The owner wants online booking and more patients from Google. We agreed to send a quote.</div>
+        <div id="s7-cols">
+          <div><div class="s7-h">Client wants</div><div class="s7-li">Website with booking</div><div class="s7-li">Better Google ranking</div></div>
+          <div id="s7-next"><div class="s7-h">Next steps</div><div class="s7-li">Send the quote by email</div><div class="s7-li">Call back next Thursday</div></div>
+        </div>
+        <div id="s7-apply"><span><b>Apply to lead:</b> Interested · follow-up Thursday</span><span class="btn" id="s7-ap" style="flex:none">Apply</span></div>
+      </div>
+      <div id="s7-ok">✓ Added to the lead</div>
+    </div>
+    <svg class="cursor clip" id="s7-cur" data-start="0" data-duration="5.2" viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1.2 3.8 7.3-2.6 1.3-3.8-7.3L5 20z" fill="#0b0b0c" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+  <script>
+    (function () {
+      const wave = document.getElementById('s7-wave');
+      // fixed bar heights (deterministic), shaped like speech
+      const H = [0.3,0.55,0.8,0.45,0.95,0.6,0.35,0.7,1,0.5,0.25,0.65,0.85,0.4,0.75,0.55,0.3,0.9,0.6,0.45,0.8,0.35,0.6,0.5,0.7,0.3,0.55,0.4];
+      wave.innerHTML = H.map(() => '<i></i>').join('');
+      const n = document.getElementById('s7-note');
+      n.innerHTML = n.textContent.split(' ').map((w) => '<span class="w">' + w + '</span>').join(' ');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#s7-eb', { opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power4.out' }, 0.05);
+      tl.fromTo('#s7-voice', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: 'expo.out' }, 0.0);
+      const bars = wave.querySelectorAll('i');
+      bars.forEach((b, i) => {
+        tl.fromTo(b, { scaleY: 0.08 }, { scaleY: H[i], duration: 0.18, ease: 'power2.out' }, 0.1 + i * 0.025);
+        tl.to(b, { scaleY: H[(i + 7) % H.length], duration: 0.3, ease: 'sine.inOut' }, 0.6 + i * 0.012);
+      });
+      tl.fromTo('#s7-note .w', { opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.12, stagger: 0.07 }, 0.75);
+      tl.fromTo('#s7-fu', { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'expo.out' }, 1.5);
+      // "Record a client meeting"
+      tl.fromTo('#s7-meet', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.55, ease: 'expo.out' }, 1.75);
+      tl.fromTo('#s7-sum', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 3.0);
+      tl.fromTo('#s7-cols > div', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out', stagger: 0.35 }, 3.3);
+      tl.fromTo('#s7-apply', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' }, 3.7);
+      tl.set('#s7-cur', { x: 1640, y: 1000 }, 0);
+      tl.fromTo('#s7-cur', { opacity: 0 }, { opacity: 1, duration: 0.15 }, 3.7);
+      tl.to('#s7-cur', { x: 1655, y: 790, duration: 0.6, ease: 'power3.inOut' }, 3.75);
+      tl.fromTo('#s7-ap', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.inOut' }, 4.42);
+      tl.fromTo('#s7-cur', { scale: 1 }, { scale: 0.85, duration: 0.07, yoyo: true, repeat: 1 }, 4.42);
+      tl.fromTo('#s7-ok', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }, 4.5);
+      tl.to(['#s7-voice', '#s7-meet', '#s7-eb', '#s7-cur'], { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 4.98);
+      window.__timelines['s7'] = tl;
+    })();
+  </script>
+</template>

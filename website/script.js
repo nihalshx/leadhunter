@@ -63,6 +63,28 @@ const DOWNLOADS = {
   const y = document.querySelector('[data-year]')
   if (y) y.textContent = String(new Date().getFullYear())
 
+  // Explainer video: plays with sound when the visitor asks for it (browsers block autoplay with sound).
+  const box = document.querySelector('[data-video]')
+  if (box) {
+    const video = box.querySelector('video')
+    const play = box.querySelector('[data-play]')
+    const stage = box.closest('.stage')
+    play.addEventListener('click', function () {
+      video.controls = true
+      play.hidden = true
+      if (stage) stage.classList.add('playing')
+      const p = video.play()
+      if (p && p.catch) p.catch(function () {})
+    })
+    video.addEventListener('ended', function () {
+      video.controls = false
+      video.currentTime = 0
+      video.load()
+      play.hidden = false
+      if (stage) stage.classList.remove('playing')
+    })
+  }
+
   // Nav gets a border once you scroll.
   const nav = document.querySelector('[data-nav]')
   const onScroll = function () {

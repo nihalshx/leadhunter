@@ -1,0 +1,54 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #s6-card { left: 310px; top: 200px; width: 1300px; }
+    #s6-body { padding: 34px 40px; display: flex; flex-direction: column; gap: 18px; }
+    #s6-q { align-self: flex-end; max-width: 820px; padding: 18px 24px; border-radius: 22px 22px 6px 22px; background: var(--ink); color: #fff; font-size: 27px; font-weight: 600; line-height: 1.35; }
+    #s6-q .ch { opacity: 0; }
+    #s6-a { align-self: flex-start; max-width: 900px; padding: 18px 24px; border-radius: 22px 22px 22px 6px; background: #f1f1f3; font-size: 26px; font-weight: 500; line-height: 1.4; }
+    .s6-lead { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 16px; padding: 14px 20px; border: 1px solid var(--line); border-radius: 14px; font-size: 23px; }
+    .s6-lead b { font-weight: 700; } .s6-lead small { font-size: 21px; color: var(--muted); }
+    #s6-prop { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 14px; border: 1.5px dashed #c9c9cf; background: #fafafb; font-size: 23px; }
+    #s6-prop span { flex: 1; } #s6-prop b { font-weight: 800; }
+    #s6-pw { position: relative; }
+    #s6-done { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-radius: 14px; background: #e1f5ec; color: var(--green); font-size: 24px; font-weight: 700; }
+  </style>
+  <div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+    <div class="eyebrow clip" id="s6-eb" data-start="0" data-duration="4.2"><b>New</b> · Ask NextLead</div>
+    <div class="ui-card clip" id="s6-card" data-start="0" data-duration="4.2">
+      <div class="ui-head">Ask NextLead <span class="ui-sub">about your own leads</span></div>
+      <div id="s6-body">
+        <div id="s6-q">Dental clinics in Kakkanad with no website and 4★ or more</div>
+        <div id="s6-a">I found 3 — great reviews, but no website yet. Shall I set them to call back tomorrow?</div>
+        <div class="s6-lead"><span class="score hot">72</span><span><b>Bright Smile Dental Studio</b> <small>· ★ 4.6 · No website</small></span><span class="pill">New</span></div>
+        <div class="s6-lead"><span class="score">68</span><span><b>Happy Teeth Kids Dental</b> <small>· ★ 4.5 · No website</small></span><span class="pill">New</span></div>
+        <div id="s6-pw"><div id="s6-prop"><span><b>Proposed change:</b> Call back · follow-up tomorrow · 3 leads</span><span class="btn ghost" style="flex:none">Cancel</span><span class="btn" id="s6-ok" style="flex:none">Confirm</span></div>
+        <div id="s6-done">✓ Done — 3 leads set to call back tomorrow</div></div>
+      </div>
+    </div>
+    <svg class="cursor clip" id="s6-cur" data-start="0" data-duration="4.2" viewBox="0 0 24 24"><path d="M4 2l15 11-6.5 1.2 3.8 7.3-2.6 1.3-3.8-7.3L5 20z" fill="#0b0b0c" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+  <script>
+    (function () {
+      const q = document.getElementById('s6-q');
+      q.innerHTML = [...q.textContent].map((c) => '<span class="ch">' + (c === ' ' ? ' ' : c) + '</span>').join('');
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#s6-eb', { opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power4.out' }, 0.05);
+      tl.fromTo('#s6-card', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: 'expo.out' }, 0.0);
+      tl.fromTo('#s6-q', { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.1);
+      tl.fromTo('#s6-q .ch', { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: 0.016 }, 0.15);
+      tl.fromTo('#s6-a', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 1.25);
+      tl.fromTo('.s6-lead', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out', stagger: 0.14 }, 1.6);
+      // "Nothing changes until you confirm"
+      tl.fromTo('#s6-prop', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'expo.out' }, 2.15);
+      tl.set('#s6-cur', { x: 1500, y: 900 }, 0);
+      tl.fromTo('#s6-cur', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.3);
+      tl.to('#s6-cur', { x: 1515, y: 760, duration: 0.75, ease: 'power3.inOut' }, 2.45);
+      tl.fromTo('#s6-ok', { scale: 1 }, { scale: 0.92, duration: 0.07, yoyo: true, repeat: 1, ease: 'power2.inOut' }, 3.33);
+      tl.fromTo('#s6-cur', { scale: 1 }, { scale: 0.85, duration: 0.07, yoyo: true, repeat: 1 }, 3.33);
+      tl.fromTo('#s6-done', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, ease: 'expo.out' }, 3.43);
+      tl.to(['#s6-card', '#s6-eb', '#s6-cur'], { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 4.0);
+      window.__timelines['s6'] = tl;
+    })();
+  </script>
+</template>

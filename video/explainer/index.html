@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: 'Plus Jakarta Sans'; src: url('assets/fonts/pjs-400.woff2') format('woff2'); font-weight: 400; }
+      @font-face { font-family: 'Plus Jakarta Sans'; src: url('assets/fonts/pjs-500.woff2') format('woff2'); font-weight: 500; }
+      @font-face { font-family: 'Plus Jakarta Sans'; src: url('assets/fonts/pjs-600.woff2') format('woff2'); font-weight: 600; }
+      @font-face { font-family: 'Plus Jakarta Sans'; src: url('assets/fonts/pjs-700.woff2') format('woff2'); font-weight: 700; }
+      @font-face { font-family: 'Plus Jakarta Sans'; src: url('assets/fonts/pjs-800.woff2') format('woff2'); font-weight: 800; }
+      :root {
+        --ground: #f6f6f7;
+        --card: #ffffff;
+        --ink: #0b0b0c;
+        --ink-2: #2a2a2e;
+        --muted: #5f5f67;
+        --line: #e6e6ea;
+        --green: #047857;
+        --amber: #a14a06;
+        --red: #c81e1e;
+        --font: 'Plus Jakarta Sans', sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+      #bg { position: absolute; inset: 0; background: var(--ground); }
+
+      /* Shared UI pieces used by the scenes (NextLead's own look: monochrome, 12–18 px radius). */
+      .eyebrow { position: absolute; left: 160px; top: 96px; font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+      .eyebrow b { color: var(--ink); }
+      .ui-card { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 2px 4px rgba(0,0,0,.04), 0 30px 80px -30px rgba(0,0,0,.28); }
+      .ui-head { display: flex; align-items: center; gap: 14px; padding: 26px 32px; border-bottom: 1px solid var(--line); font-size: 26px; font-weight: 700; }
+      .ui-sub { font-size: 22px; font-weight: 500; color: var(--muted); }
+      .score { display: inline-grid; place-items: center; min-width: 52px; height: 40px; padding: 0 10px; border-radius: 10px; font-weight: 800; font-size: 21px; background: #fdf0de; color: var(--amber); }
+      .score.hot { background: var(--ink); color: #fff; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px; font-size: 20px; font-weight: 600; background: #f1f1f3; color: var(--ink-2); }
+      .pill.red { background: #fde8e8; color: var(--red); }
+      .pill.amber { background: #fdf0de; color: var(--amber); }
+      .pill.green { background: #e1f5ec; color: var(--green); }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 10px; font-size: 22px; font-weight: 700; background: var(--ink); color: #fff; }
+      .btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+      .btn.wa { background: #e1f5ec; color: var(--green); }
+      .cursor { position: absolute; width: 34px; height: 34px; z-index: 50; filter: drop-shadow(0 3px 6px rgba(0,0,0,.3)); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45" data-width="1920" data-height="1080">
+      <div id="bg"></div>
+
+      <div id="s1" data-composition-id="s1" data-composition-src="compositions/s1.html" data-start="0" data-duration="5.3" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s2" data-composition-id="s2" data-composition-src="compositions/s2.html" data-start="5.3" data-duration="5.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s3" data-composition-id="s3" data-composition-src="compositions/s3.html" data-start="11" data-duration="5.1" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s4" data-composition-id="s4" data-composition-src="compositions/s4.html" data-start="16.1" data-duration="4.9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s5" data-composition-id="s5" data-composition-src="compositions/s5.html" data-start="21" data-duration="3.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s6" data-composition-id="s6" data-composition-src="compositions/s6.html" data-start="24.7" data-duration="4.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s7" data-composition-id="s7" data-composition-src="compositions/s7.html" data-start="28.9" data-duration="5.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s8" data-composition-id="s8" data-composition-src="compositions/s8.html" data-start="34.1" data-duration="3.2" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <div id="s9" data-composition-id="s9" data-composition-src="compositions/s9.html" data-start="37.3" data-duration="7.7" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+
+      <audio id="vo" class="clip" data-start="0.3" data-track-index="3" data-volume="1" src="assets/voiceover.mp3"></audio>
+      <audio id="music" class="clip" data-start="0" data-duration="45" data-track-index="4" data-volume="0.14" data-fade-in="1" data-fade-out="2.5" src="assets/music/bed.mp3"></audio>
+
+      <audio id="sfx-pop" class="clip" data-start="14.0" data-duration="0.5" data-track-index="5" data-volume="0.5" src="assets/sfx/pop.ogg"></audio>
+      <audio id="sfx-click1" class="clip" data-start="19.43" data-duration="0.3" data-track-index="5" data-volume="0.7" src="assets/sfx/click.ogg"></audio>
+      <audio id="sfx-impact1" class="clip" data-start="22.15" data-duration="0.6" data-track-index="5" data-volume="0.55" src="assets/sfx/impact.ogg"></audio>
+      <audio id="sfx-click2" class="clip" data-start="28.06" data-duration="0.3" data-track-index="5" data-volume="0.7" src="assets/sfx/click2.ogg"></audio>
+      <audio id="sfx-click3" class="clip" data-start="33.35" data-duration="0.3" data-track-index="5" data-volume="0.7" src="assets/sfx/click.ogg"></audio>
+      <audio id="sfx-impact2" class="clip" data-start="37.43" data-duration="0.6" data-track-index="5" data-volume="0.55" src="assets/sfx/impact.ogg"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

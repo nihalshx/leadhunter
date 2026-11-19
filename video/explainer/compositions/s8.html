@@ -1,0 +1,41 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #s8-card { left: 360px; top: 260px; width: 1200px; }
+    #s8-body { padding: 34px 40px 40px; }
+    #s8-model { display: flex; align-items: center; gap: 18px; font-size: 30px; font-weight: 700; }
+    #s8-model small { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--green); }
+    #s8-bar { height: 12px; border-radius: 6px; background: #ededf0; margin-top: 18px; overflow: hidden; }
+    #s8-fill { height: 100%; width: 100%; background: var(--ink); transform-origin: left center; }
+    #s8-run { margin-top: 34px; display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 600; }
+    #s8-run i { width: 14px; height: 14px; border-radius: 50%; background: var(--green); display: inline-block; }
+    #s8-chips { display: flex; gap: 14px; margin-top: 34px; }
+    #s8-chips span { padding: 16px 30px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 30px; font-weight: 700; background: #fafafb; }
+    #s8-chip-ic { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 26px; }
+  </style>
+  <div id="root" data-composition-id="s8" data-width="1920" data-height="1080">
+    <div class="eyebrow clip" id="s8-eb" data-start="0" data-duration="3.2"><b>New</b> · Free offline AI</div>
+    <div class="ui-card clip" id="s8-card" data-start="0" data-duration="3.2">
+      <div class="ui-head"><span id="s8-chip-ic">AI</span>NextLead offline AI <span class="ui-sub">Settings → AI models</span></div>
+      <div id="s8-body">
+        <div id="s8-model">Model for this laptop<small id="s8-ready">✓ Ready</small></div>
+        <div id="s8-bar"><div id="s8-fill"></div></div>
+        <div id="s8-run"><i></i>Running on this laptop — your leads never leave it</div>
+        <div id="s8-chips"><span>No key</span><span>No limits</span><span>Private</span><span>₹0</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#s8-eb', { opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.3, ease: 'power4.out' }, 0.05);
+      tl.fromTo('#s8-card', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.55, ease: 'expo.out' }, 0.0);
+      tl.fromTo('#s8-fill', { scaleX: 0.15 }, { scaleX: 1, duration: 0.8, ease: 'power2.inOut' }, 0.2);
+      tl.fromTo('#s8-ready', { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.0);
+      tl.fromTo('#s8-run', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out' }, 1.1);
+      tl.fromTo('#s8-chips span', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'expo.out', stagger: 0.18 }, 1.45);
+      tl.to(['#s8-card', '#s8-eb'], { opacity: 0, filter: 'blur(10px)', duration: 0.2, ease: 'power2.in' }, 2.98);
+      window.__timelines['s8'] = tl;
+    })();
+  </script>
+</template>
