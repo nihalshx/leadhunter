@@ -150,6 +150,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
   const text = f.text.trim().toLowerCase()
   return leads.filter((l) => {
     if (f.searchId != null && !l.searchIds.includes(f.searchId)) return false
+    if (f.searchId != null && f.newOnly && !l.newSearchIds.includes(f.searchId)) return false
     if (f.niche && !l.niches.split(',').includes(f.niche)) return false
     if (f.city && (l.city ?? '') !== f.city) return false
     if (f.status && l.status !== f.status) return false
@@ -207,7 +208,8 @@ export function LeadsPage() {
   const [jobs, setJobs] = useState<JobView[]>([])
   const [filters, setFilters] = useState<LeadFilters>(() => ({
     ...EMPTY_FILTERS,
-    searchId: params.get('search') ? Number(params.get('search')) : null
+    searchId: params.get('search') ? Number(params.get('search')) : null,
+    newOnly: params.get('new') === '1'
   }))
   const [views, setViews] = useState<SavedView[]>([])
   const [savingView, setSavingView] = useState(false)
@@ -229,12 +231,14 @@ export function LeadsPage() {
   // Keep ?search= in the address in step with the filter (links from Jobs / Home use it).
   useEffect(() => {
     const id = params.get('search') ? Number(params.get('search')) : null
-    setFilters((f) => (f.searchId === id ? f : { ...f, searchId: id }))
+    const newOnly = params.get('new') === '1'
+    setFilters((f) => (f.searchId === id && f.newOnly === newOnly ? f : { ...f, searchId: id, newOnly }))
   }, [params])
 
   const set = <K extends keyof LeadFilters>(key: K, value: LeadFilters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }))
     if (key === 'searchId') setParams(value ? { search: String(value) } : {})
+    if (key === 'newOnly' && filters.searchId) setParams(value ? { search: String(filters.searchId), new: '1' } : { search: String(filters.searchId) })
   }
   const numOrNull = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
@@ -361,6 +365,11 @@ export function LeadsPage() {
               </option>
             ))}
           </Select>
+          {filters.searchId != null && (
+            <label className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+              <input type="checkbox" checked={filters.newOnly} onChange={(e) => set('newOnly', e.target.checked)} /> Only new in this search
+            </label>
+          )}
           <Select className="w-48" value={filters.niche} onChange={(e) => set('niche', e.target.value)}>
             <option value="">Any business type</option>
             {niches.map((n) => (

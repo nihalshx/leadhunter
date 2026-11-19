@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 // IPC handlers: the only way the UI can ask the main process to do things.
 // Channel names match the shape of `NextLeadApi` in shared/api.ts.
 
@@ -5,8 +6,41 @@ import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { defaultFileName, loadLeads, writeExport } from './export/excel'
 import type { ExportOptions } from '@shared/export'
+import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setScheduleEnabled } from './schedules'
+import { listChanges, markChangesSeen } from './changes'
+import type { ScheduleInput } from '@shared/schedules'
+import { usageCsv, usageSummary } from './ai/usage'
+import { askNextLead, cancelAskAction, confirmAskAction } from './ai/ask'
+import type { AskTurn } from '@shared/ask'
+import { calendarStatus, connectCalendar, disconnectCalendar, todaysMeetings } from './calendar'
+import { applyMcpSettings, mcpStatus, newMcpToken } from './mcp'
+import { availableBrowsers, liveBrowserInput, openLiveBrowserWindow, setLiveControl, startLiveBrowser, stopLiveBrowser } from './liveBrowser'
+import type { LiveBrowserInput, LiveBrowserWhich } from '@shared/liveBrowser'
+import {
+  appendMeetingAudio,
+  applyMeeting,
+  deleteMeeting,
+  deleteMeetingAudio,
+  finishMeeting,
+  getMeeting,
+  linkMeeting,
+  listMeetings,
+  renameMeeting,
+  saveTranscript,
+  setMeetingStatus,
+  startMeeting,
+  summariseMeeting,
+  transcribeWithGeminiNow
+} from './meetings'
+import type { StartMeetingInput } from '@shared/meetings'
+import { transcribeWithGemini } from './ai/client'
+import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
+import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
+import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
+import { listDeliveries, newWebhook, saveWebhooks, sendAllLeads, testWebhook } from './webhooks'
+import type { WebhookConfig } from '@shared/integrations'
 import { connectSheets, disconnectSheets, getAppsScript, getSheetsStatus, syncSheets } from './sheets'
-import { aiEnabled, hasKey, testKey } from './ai/gemini'
+import { aiEnabled, hasKey, testKey } from './ai/client'
 import { usageToday } from './ai/limiter'
 import { aiRunState, startPendingRun, stopPendingRun } from './ai/pending'
 import { aiReviewLead, pendingAiLeads } from './ai/review'
@@ -87,6 +121,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
       if (!w.isDestroyed() && /^(file|http):/.test(w.webContents.getURL())) w.webContents.send('settings:changed', result)
     }
     if (patch && (patch.scoring || patch.agency)) rescoreAll()
+    if (patch?.mcp) void applyMcpSettings()
     onSettingsChanged()
     void refreshSessions()
     return result
@@ -196,7 +231,20 @@ export function registerIpc(onSettingsChanged: () => void): void {
     return { lead: getLeadDetail(leadId), message }
   })
 
-  handle('ai:testKey', () => testKey())
+  handle('ai:testKey', (purpose?: 'text' | 'vision') => testKey(purpose === 'vision' ? 'vision' : 'text'))
+  handle('ai:usageSummary', () => usageSummary())
+  handle('ai:transcribe', (base64: string, mimeType: string) => {
+    if (typeof base64 !== 'string' || base64.length > 40_000_000) throw new Error('The recording is too long (keep voice notes under about 5 minutes).')
+    return transcribeWithGemini(base64, String(mimeType || 'audio/webm'), getSettings().voice.language)
+  })
+  handle('ai:exportUsage', async () => {
+    const win = BrowserWindow.getFocusedWindow()
+    const opts = { defaultPath: path.join(app.getPath('documents'), `NextLead_AI-usage_${new Date().toISOString().slice(0, 10)}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }] }
+    const choice = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (choice.canceled || !choice.filePath) return null
+    fs.writeFileSync(choice.filePath, '\ufeff' + usageCsv(), 'utf8')
+    return choice.filePath
+  })
   handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), enabled: aiEnabled(), pending: pendingAiLeads().length }))
   handle('ai:runPending', () => startPendingRun())
   handle('ai:stopPending', () => stopPendingRun())
@@ -209,6 +257,84 @@ export function registerIpc(onSettingsChanged: () => void): void {
   // Remember the last folder used for exports (Documents by default).
   let exportDir = app.getPath('documents')
   const exported = new Set<string>()
+  handle('schedules:list', () => listSchedules())
+  handle('schedules:save', (id: number | null, input: ScheduleInput) => saveSchedule(id ?? null, input))
+  handle('schedules:setEnabled', (id: number, enabled: boolean) => setScheduleEnabled(Number(id), !!enabled))
+  handle('schedules:remove', (id: number) => deleteSchedule(Number(id)))
+  handle('schedules:runNow', (id: number) => runScheduleNow(Number(id)))
+  handle('changes:list', (opts?: { businessId?: number; days?: number; limit?: number }) => listChanges(opts ?? {}))
+  handle('changes:markSeen', (ids?: number[]) => markChangesSeen(Array.isArray(ids) ? ids.map(Number) : undefined))
+
+  handle('telegram:status', () => telegramStatus())
+  handle('telegram:connect', (token: string) => connectTelegram(String(token ?? '')))
+  handle('telegram:newCode', () => newPairingCode())
+  handle('telegram:test', () => testTelegram())
+  handle('telegram:disconnect', () => disconnectTelegram())
+  handle('webhooks:create', () => newWebhook())
+  handle('webhooks:save', (hooks: WebhookConfig[]) => saveWebhooks(Array.isArray(hooks) ? hooks : []))
+  handle('webhooks:test', (hook: WebhookConfig) => testWebhook(hook))
+  handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
+  handle('webhooks:deliveries', () => listDeliveries())
+
+  handle('ask:send', (history: AskTurn[], message: string) => askNextLead(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000)))
+  handle('ask:confirm', (id: string) => confirmAskAction(String(id)))
+  handle('ask:cancel', (id: string) => cancelAskAction(String(id)))
+
+  handle('calendar:status', () => calendarStatus())
+  handle('calendar:connect', (url: string) => connectCalendar(String(url ?? '')))
+  handle('calendar:disconnect', () => disconnectCalendar())
+  handle('calendar:meetings', (days?: number) => todaysMeetings(Math.min(14, Math.max(1, Number(days) || 1))))
+
+  handle('mcp:status', () => mcpStatus())
+
+  handle('meetings:list', (businessId?: number | null) => listMeetings(businessId == null ? null : Number(businessId)))
+  handle('meetings:get', (id: number) => getMeeting(Number(id)))
+  handle('meetings:start', (input: StartMeetingInput) => startMeeting(input ?? { businessId: null, title: 'Meeting', sources: 'mic' }))
+  handle('meetings:append', (id: number, data: Uint8Array) => {
+    if (!(data instanceof Uint8Array)) throw new Error('Bad audio data')
+    appendMeetingAudio(Number(id), data)
+  })
+  handle('meetings:finish', (id: number, durationS: number) => finishMeeting(Number(id), Number(durationS) || 0))
+  handle('meetings:status', (id: number, status: string, error?: string | null) =>
+    setMeetingStatus(Number(id), status === 'transcribing' || status === 'failed' ? status : 'recorded', error ? String(error).slice(0, 300) : null)
+  )
+  handle('meetings:saveTranscript', (id: number, text: string) => saveTranscript(Number(id), String(text ?? ''), 'offline'))
+  handle('meetings:transcribeGemini', (id: number) => transcribeWithGeminiNow(Number(id)))
+  handle('meetings:summarise', (id: number) => summariseMeeting(Number(id)))
+  handle('meetings:apply', (id: number) => applyMeeting(Number(id)))
+  handle('meetings:link', (id: number, businessId: number | null) => linkMeeting(Number(id), businessId == null ? null : Number(businessId)))
+  handle('meetings:rename', (id: number, title: string) => renameMeeting(Number(id), String(title ?? '')))
+  handle('meetings:deleteAudio', (id: number) => deleteMeetingAudio(Number(id)))
+  handle('meetings:delete', (id: number) => deleteMeeting(Number(id)))
+  const which = (w: unknown): LiveBrowserWhich => (w === 'web' || w === 'instagram' ? w : 'maps')
+  // Needs the asking screen, to send it the live pictures.
+  ipcMain.handle('livebrowser:start', async (event, w: string) => {
+    try {
+      return await startLiveBrowser(which(w), event.sender)
+    } catch (err) {
+      log.error('Live browser panel failed', err)
+      return { ok: false, url: null }
+    }
+  })
+  handle('livebrowser:stop', () => stopLiveBrowser())
+  handle('livebrowser:available', () => availableBrowsers())
+  handle('livebrowser:control', (on: boolean) => setLiveControl(!!on))
+  handle('livebrowser:input', (ev: LiveBrowserInput) => (ev && typeof ev === 'object' ? liveBrowserInput(ev) : undefined))
+  handle('livebrowser:openWindow', (w: string) => openLiveBrowserWindow(which(w)))
+  handle('mcp:newToken', () => newMcpToken())
+
+  handle('localai:status', () => localStatus())
+  handle('localai:download', (id: string) => {
+    void downloadModel(String(id))
+  })
+  handle('localai:cancel', (id: string) => cancelDownload(String(id)))
+  handle('localai:remove', (id: string) => deleteModel(String(id)))
+
+  handle('updates:status', () => updateStatus())
+  handle('updates:check', () => checkForUpdates())
+  handle('updates:install', () => installUpdate())
+  handle('updates:openDownload', () => shell.openExternal(DOWNLOAD_PAGE))
+
   handle('sheets:status', () => getSheetsStatus())
   handle('sheets:script', () => getAppsScript())
   handle('sheets:connect', (url: string) => connectSheets(String(url ?? '')))

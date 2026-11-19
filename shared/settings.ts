@@ -2,6 +2,9 @@
 // Defaults live here so a new setting added later automatically gets a value
 // for people who already have a saved settings file.
 
+import type { AiProviderId } from './aiProviders'
+import type { WebhookConfig } from './integrations'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface AgencyService {
@@ -27,6 +30,15 @@ export interface ScoringWeights {
   lowReputation: number
 }
 
+export interface AiPrice {
+  provider: string
+  model: string
+  /** US$ per 1 million input tokens. */
+  input: number
+  /** US$ per 1 million output tokens. */
+  output: number
+}
+
 export interface AppSettings {
   theme: ThemeMode
   /** Named filter sets on the Leads screen. */
@@ -34,8 +46,24 @@ export interface AppSettings {
   ai: {
     /** AI mode switch: off = rules and templates only (no AI requests), even with a key saved. */
     enabled: boolean
-    provider: 'gemini'
+    /** Which AI service to use (Settings → AI models). */
+    provider: AiProviderId
+    /** Model name for the chosen provider. */
     model: string
+    /** Address of a local Ollama server. */
+    ollamaUrl: string
+    /** Address for "Other (OpenAI-compatible)", e.g. http://localhost:1234/v1 for LM Studio. */
+    customUrl: string
+    /** Picture reviews (website screenshots, Instagram grids): 'same' or another provider. */
+    visionProvider: AiProviderId | 'same'
+    /** Model for picture reviews ('' = that provider's suggested model). */
+    visionModel: string
+    /** Your prices in US$ per 1 million tokens (input / output), to estimate cost. */
+    prices: AiPrice[]
+    /** Stop AI for the month once the estimated cost reaches this many rupees (0 = no limit). */
+    monthlyBudgetInr: number
+    /** Rupees per US dollar, for showing costs in ₹. */
+    usdToInr: number
     requestsPerMinute: number
     requestsPerDay: number
     usePageSpeed: boolean
@@ -51,6 +79,10 @@ export interface AppSettings {
     ownerName: string
     services: AgencyService[]
     pitchLanguage: string
+    /** Rules every AI pitch follows, one per line ("never mention price first"). */
+    pitchRules: string
+    /** 1–3 of your own best messages; the AI copies their tone. */
+    styleExamples: string
   }
   scraping: {
     minDelaySec: number
@@ -61,6 +93,45 @@ export interface AppSettings {
     concurrency: number
   }
   scoring: ScoringWeights
+  desktop: {
+    /** Morning desktop notification: follow-ups due, overdue, hot new leads. */
+    dailyDigest: boolean
+    /** When to show it, "HH:MM" in local time. */
+    digestTime: string
+    /** Notify when a search finishes or needs you (only while the window is not in front). */
+    jobAlerts: boolean
+    /** Closing the window keeps NextLead running in the tray (searches and reminders continue). */
+    closeToTray: boolean
+    /** Open NextLead (in the tray) when the computer starts. */
+    startAtLogin: boolean
+  }
+  telegram: {
+    /** Morning plan (same time as the desktop reminder). */
+    digest: boolean
+    /** Results of schedules (new businesses, changes on leads). */
+    scheduleResults: boolean
+    /** A search finished or needs you (e.g. Google asks for a check). */
+    searchAlerts: boolean
+  }
+  webhooks: WebhookConfig[]
+  voice: {
+    /** offline = Whisper on this laptop (free, private); gemini = Google Gemini (free key, better for Malayalam). */
+    engine: 'offline' | 'gemini'
+    /** Offline speech model: base (fast, ~80 MB) or small (more accurate, ~250 MB). */
+    model: 'base' | 'small'
+    /** Language you speak in notes ('auto' = detect). */
+    language: 'auto' | 'english' | 'malayalam' | 'hindi' | 'tamil' | 'telugu' | 'kannada'
+  }
+  updates: {
+    /** Check for new versions every few hours (Windows also downloads them). */
+    auto: boolean
+  }
+  mcp: {
+    /** Let AI apps on this laptop (Claude Desktop, Claude Code, Cursor) READ your leads. Off by default. */
+    enabled: boolean
+    /** Local port (only this computer can connect). */
+    port: number
+  }
   sheets: {
     /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
     autoSync: boolean
@@ -125,10 +196,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   savedViews: [],
   ai: {
     enabled: true,
-    provider: 'gemini',
+    provider: 'google',
     // Alias that always points at Google's current Flash-Lite model, which has the
     // most generous free-tier quota. Editable in Settings; "Test key" lists the models a key can use.
     model: 'gemini-flash-lite-latest',
+    ollamaUrl: 'http://localhost:11434/v1',
+    customUrl: '',
+    visionProvider: 'same',
+    visionModel: '',
+    prices: [],
+    monthlyBudgetInr: 0,
+    usdToInr: 88,
     requestsPerMinute: 8,
     requestsPerDay: 200,
     usePageSpeed: false
@@ -149,7 +227,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
       { name: 'Meta / Google Ads', startingPrice: '' },
       { name: 'WhatsApp / automation', startingPrice: '' }
     ],
-    pitchLanguage: 'English'
+    pitchLanguage: 'English',
+    pitchRules: '',
+    styleExamples: ''
   },
   scraping: {
     minDelaySec: 2,
@@ -160,6 +240,31 @@ export const DEFAULT_SETTINGS: AppSettings = {
     concurrency: 1
   },
   scoring: { ...DEFAULT_SCORING },
+  desktop: {
+    dailyDigest: true,
+    digestTime: '09:00',
+    jobAlerts: true,
+    closeToTray: true,
+    startAtLogin: false
+  },
+  telegram: {
+    digest: true,
+    scheduleResults: true,
+    searchAlerts: true
+  },
+  webhooks: [],
+  voice: {
+    engine: 'offline',
+    model: 'base',
+    language: 'auto'
+  },
+  updates: {
+    auto: true
+  },
+  mcp: {
+    enabled: false,
+    port: 47817
+  },
   sheets: {
     autoSync: true,
     skipClosed: false
@@ -167,7 +272,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
 }
 
 /** Secrets are stored encrypted and never sent back to the UI in full. */
-export const SECRET_KEYS = ['geminiApiKey', 'pageSpeedApiKey', 'sheetsUrl', 'sheetsToken'] as const
+export const SECRET_KEYS = [
+  'geminiApiKey',
+  'pageSpeedApiKey',
+  'sheetsUrl',
+  'sheetsToken',
+  'openaiApiKey',
+  'anthropicApiKey',
+  'openrouterApiKey',
+  'groqApiKey',
+  'deepseekApiKey',
+  'mistralApiKey',
+  'xaiApiKey',
+  'togetherApiKey',
+  'compatibleApiKey',
+  'telegramToken',
+  'calendarUrl',
+  'mcpToken'
+] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 
 export interface SecretStatus {

@@ -88,4 +88,17 @@ export interface DashboardData {
   topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[] }[]
   recentSearches: { id: number; niche: string; locationText: string; status: string; kept: number; createdAt: string }[]
   callsToday: number
+  today: TodayPlan
+}
+
+/** "What to do today": the morning digest on Home and in the desktop notification. */
+export interface TodayPlan {
+  overdue: number
+  dueToday: number
+  /** Score 70+, status New, has a phone number. */
+  hotNew: number
+  hotLeads: { id: number; name: string; area: string | null; score: number }[]
+  /** New reasons to call found by re-checks in the last 14 days, not yet looked at. */
+  changes: number
+  recentChanges: { id: number; businessId: number; name: string; text: string }[]
 }

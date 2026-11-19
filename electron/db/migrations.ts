@@ -173,5 +173,88 @@ export const MIGRATIONS: string[] = [
     follow_up_date TEXT NOT NULL DEFAULT '',
     notes          TEXT NOT NULL DEFAULT ''
   );
+  `,
+
+  /* v4: schedules (repeat a search / re-check leads) and the changes found on leads */ `
+  CREATE TABLE schedules (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL,                 -- search | recheck
+    name        TEXT NOT NULL,
+    input_json  TEXT NOT NULL,                 -- what to run (NewSearchInput for a search; RecheckTarget for a re-check)
+    freq        TEXT NOT NULL,                 -- daily | weekly | monthly
+    weekday     INTEGER NOT NULL DEFAULT 1,    -- 0 = Sunday … 6 = Saturday (weekly)
+    monthday    INTEGER NOT NULL DEFAULT 1,    -- 1–28 (monthly)
+    time        TEXT NOT NULL DEFAULT '09:00', -- HH:MM local time
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    next_run_at TEXT,                          -- ISO time
+    last_run_at TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  ALTER TABLE searches ADD COLUMN schedule_id INTEGER REFERENCES schedules(id) ON DELETE SET NULL;
+  CREATE INDEX idx_searches_schedule ON searches(schedule_id);
+
+  CREATE TABLE lead_changes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    kind        TEXT NOT NULL,                 -- e.g. started_ads, website_down, instagram_quiet
+    text        TEXT NOT NULL,
+    good_for_us INTEGER NOT NULL DEFAULT 1,    -- 1 = a new reason to call (e.g. website down)
+    seen        INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_lead_changes_business ON lead_changes(business_id);
+  CREATE INDEX idx_lead_changes_at ON lead_changes(at);
+  `,
+
+  /* v5: webhook delivery log (last 200) */ `
+  CREATE TABLE webhook_deliveries (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    hook_id TEXT NOT NULL,
+    event   TEXT NOT NULL,
+    at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    ok      INTEGER NOT NULL,
+    status  INTEGER,
+    error   TEXT
+  );
+  `,
+
+  /* v6: every AI request, for the usage & cost screen and the monthly budget */ `
+  CREATE TABLE ai_usage (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    provider      TEXT NOT NULL,
+    model         TEXT NOT NULL,
+    purpose       TEXT NOT NULL,                 -- text | vision | test
+    label         TEXT NOT NULL,
+    input_tokens  INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    ok            INTEGER NOT NULL,
+    error         TEXT
+  );
+  CREATE INDEX idx_ai_usage_at ON ai_usage(at);
+  `,
+
+  /* v7: recorded client meetings (audio file on disk, transcript, summary) */ `
+  CREATE TABLE meetings (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id    INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    title          TEXT NOT NULL,
+    started_at     TEXT NOT NULL,
+    duration_s     INTEGER NOT NULL DEFAULT 0,
+    audio_file     TEXT,                          -- inside <userData>/meetings
+    audio_bytes    INTEGER NOT NULL DEFAULT 0,
+    sources        TEXT NOT NULL DEFAULT 'mic',   -- mic | mic+system
+    status         TEXT NOT NULL,                 -- recording | recorded | transcribing | summarising | done | failed
+    transcript     TEXT,
+    transcribed_by TEXT,                          -- offline | gemini
+    summary_json   TEXT,
+    summarised_by  TEXT,                          -- ai | none
+    applied        INTEGER NOT NULL DEFAULT 0,
+    error          TEXT,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_meetings_business ON meetings(business_id);
   `
 ]

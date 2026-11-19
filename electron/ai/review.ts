@@ -9,7 +9,7 @@ import { getSettings } from '../settings'
 import { log } from '../logger'
 import { SERVICES, type Service } from '@shared/insights'
 import type { WebsiteAudit } from '@shared/website'
-import { aiEnabled, AiError, AiKeyError, AiOffError, callJson, DailyLimitError, imagePart, type Part } from './gemini'
+import { aiEnabled, AiError, AiKeyError, AiOffError, callJson, DailyLimitError, imagePart, visionReady, type Part } from './client'
 import { DesignReview, designReviewJsonSchema, designReviewPrompt, Pitch, pitchJsonSchema, pitchPrompt, PosterReview, posterReviewJsonSchema, posterReviewPrompt } from './prompts'
 import type { InstagramProfile } from '@shared/instagram'
 
@@ -98,7 +98,9 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
   }
 
   // 1. Website design review (desktop + mobile screenshots).
-  const design = needsDesignReview(businessId)
+  // (Models that can't read images skip the two picture reviews; the pitch still uses AI.)
+  const canSee = await visionReady()
+  const design = canSee ? needsDesignReview(businessId) : null
   if (design) {
     const parts: Part[] = [{ text: designReviewPrompt(design.name, design.category, design.audit) }]
     for (const shot of [design.audit.desktopShot, design.audit.mobileShot]) {
@@ -108,6 +110,7 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
     try {
       const review = await callJson({
         label: `design review of ${name}`,
+        purpose: 'vision',
         parts,
         schema: DesignReview,
         jsonSchema: designReviewJsonSchema,
@@ -125,13 +128,14 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
   }
 
   // 2. Instagram poster review (one 3×3 grid image).
-  const poster = needsPosterReview(businessId)
+  const poster = canSee ? needsPosterReview(businessId) : null
   if (poster) {
     const grid = imagePart(mediaPath(poster.profile.gridImage!))
     if (grid) {
       try {
         const review = await callJson({
           label: `Instagram review of ${name}`,
+          purpose: 'vision',
           parts: [{ text: posterReviewPrompt(poster.name, poster.category, poster.profile) }, grid],
           schema: PosterReview,
           jsonSchema: posterReviewJsonSchema,

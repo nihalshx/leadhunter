@@ -1,17 +1,25 @@
 // App entry point: starts logging and the database, then opens the main window.
 
 import path from 'node:path'
-import { app, BrowserWindow, Menu, nativeTheme, session, shell } from 'electron'
+import { app, BrowserWindow, desktopCapturer, Menu, nativeTheme, session, shell, systemPreferences } from 'electron'
 import { initLogger, log } from './logger'
 import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
 import { startSheetsTimer } from './sheets'
+import { initSchedules } from './schedules'
+import { initWebhooks } from './webhooks'
+import { initTelegram } from './telegram'
+import { initMcp, stopMcp } from './mcp'
+import { recoverMeetings } from './meetings'
+import { initUpdates } from './updates'
+import { stopLocalAi } from './ai/local'
 import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { migrateFromLeadHunter } from './migrateData'
+import { applyDesktopSettings, handleWindowClose, initDesktop, showWindow, startedHidden } from './desktop'
 
 registerMediaScheme()
 
@@ -24,11 +32,7 @@ const migrationNote = migrateFromLeadHunter()
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
-  })
+  app.on('second-instance', () => showWindow())
   app.whenReady().then(start).catch((err) => {
     log.error('Startup failed', err)
     app.quit()
@@ -50,9 +54,19 @@ async function start(): Promise<void> {
 
   openDatabase(userData)
   handleMediaProtocol()
+  recoverMeetings()
   applyTheme()
   initJobs()
   startSheetsTimer()
+  initSchedules()
+  initWebhooks()
+  initTelegram()
+  initMcp()
+  initUpdates()
+  // Support/diagnostics: NEXTLEAD_SELFTEST=localai checks the offline AI in the installed app and logs the result.
+  if (process.env.NEXTLEAD_SELFTEST === 'localai') {
+    void import('./ai/client').then(({ testKey }) => testKey().then((r) => log.info(`Self-test offline AI: ${r.ok ? 'OK' : 'FAILED'} — ${r.message}`)))
+  }
   // Refresh every lead's score and template pitch (picks up rule improvements; local and fast).
   setTimeout(() => {
     try {
@@ -63,17 +77,22 @@ async function start(): Promise<void> {
       log.error('Re-scoring failed', err)
     }
   }, 1500)
-  registerIpc(applyTheme)
-  identifyMapTileRequests()
-  buildMenu()
-  createMainWindow()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+  registerIpc(() => {
+    applyTheme()
+    applyDesktopSettings()
   })
+  identifyMapTileRequests()
+  allowMicrophoneForVoiceNotes()
+  buildMenu()
+  const hidden = startedHidden()
+  createMainWindow(!hidden)
+  initDesktop({ getWindow: () => mainWindow, createWindow: () => createMainWindow(true) })
+  if (hidden) log.info('Started at login: running in the tray')
+
+  app.on('activate', () => showWindow())
 }
 
-function createMainWindow(): void {
+function createMainWindow(visible = true): void {
   mainWindow = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -93,7 +112,10 @@ function createMainWindow(): void {
     }
   })
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.once('ready-to-show', () => {
+    if (visible) mainWindow?.show()
+  })
+  mainWindow.on('close', (e) => mainWindow && handleWindowClose(mainWindow, e))
   mainWindow.on('closed', () => (mainWindow = null))
 
   // Links to websites open in the owner's normal browser, never inside the app.
@@ -117,6 +139,35 @@ function createMainWindow(): void {
   } else {
     void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
+}
+
+// Voice notes: our own screens may use the microphone (audio only); nothing else may.
+function allowMicrophoneForVoiceNotes(): void {
+  const ours = (url: string) => url.startsWith('file://') || (!!process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL))
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+    const audioOnly = permission === 'media' && (details as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === 'audio')
+    if (audioOnly && ours(wc.getURL())) {
+      if (process.platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback)
+      else callback(true)
+      return
+    }
+    // Meeting recordings: the computer's sound (the other people on a Zoom/Meet call).
+    if (permission === 'display-capture' && ours(wc.getURL())) return callback(true)
+    callback(false)
+  })
+  // Meeting recordings ask for "screen + system sound"; only the sound is kept (the picture is
+  // stopped at once). Windows and macOS 14.2+ give the call's sound; elsewhere NextLead uses the
+  // microphone only.
+  session.defaultSession.setDisplayMediaRequestHandler(
+    (request, callback) => {
+      if (!ours(request.frame?.url ?? '')) return callback({})
+      void desktopCapturer
+        .getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
+        .then((sources) => (sources[0] ? callback({ video: sources[0], audio: 'loopback' }) : callback({})))
+        .catch(() => callback({}))
+    },
+    { useSystemPicker: false }
+  )
 }
 
 // OpenStreetMap's tile servers ask apps to identify themselves with a User-Agent.
@@ -155,5 +206,7 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   log.info('NextLead closing')
+  stopLocalAi()
+  void stopMcp()
   closeDatabase()
 })

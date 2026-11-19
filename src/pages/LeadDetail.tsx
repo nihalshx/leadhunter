@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  CalendarPlus,
   ArrowLeft,
   Sparkles,
   Check,
@@ -20,9 +21,14 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
-import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
+import { VoiceNoteButton } from '@/components/VoiceNote'
+import type { LeadChange } from '@shared/schedules'
+import { googleCalendarLink } from '@shared/calendar'
+import { LeadMeetingsPanel } from '@/components/MeetingRecording'
+import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -58,9 +64,21 @@ export function LeadDetailPage() {
   const [lead, setLead] = useState<LeadDetail | null | undefined>(undefined)
   const [auditing, setAuditing] = useState(false)
 
+  // Bumped when a meeting summary is applied, so the sales panel shows the new notes.
+  const [crmVersion, setCrmVersion] = useState(0)
+
   useEffect(() => {
     api.leads.get(Number(id)).then(setLead)
   }, [id])
+
+  useEffect(
+    () =>
+      onMeetingChanged((m) => {
+        if (m.businessId !== Number(id) || !m.applied) return
+        void api.leads.get(Number(id)).then((l) => (setLead(l), setCrmVersion((v) => v + 1)))
+      }),
+    [id]
+  )
 
   async function recheck() {
     if (!lead) return
@@ -192,7 +210,8 @@ export function LeadDetailPage() {
             </CardBody>
           </Card>
 
-          <CrmPanel lead={lead} onChange={setLead} />
+          <LeadChangesPanel leadId={lead.id} />
+          <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>
@@ -227,6 +246,7 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <LeadMeetingsPanel leadId={lead.id} leadName={lead.name} askToRecord={() => askToRecord({ businessId: lead.id, businessName: lead.name })} />
           <WebsitePanel lead={lead} auditing={auditing} onRecheck={recheck} />
           <InstagramPanel lead={lead} onChange={setLead} />
         </div>
@@ -418,7 +438,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         partial: 'Partly done — see the activity log',
         pending: 'AI could not finish; marked as pending',
         quota: "Today's free AI limit is used up — try again tomorrow",
-        badkey: 'Gemini rejected the API key — check Settings',
+        badkey: 'The AI service rejected the API key — check Settings',
         off: 'AI mode is off'
       }
       toast(msg[res.outcome] ?? 'Done', res.outcome === 'done' ? 'success' : 'error')
@@ -445,7 +465,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
                 ? 'Template pitch'
                 : !aiMode.enabled
                   ? 'Template pitch (AI mode is off)'
-                  : 'Template pitch (add a free Gemini key in Settings for AI pitches)'
+                  : 'Template pitch (connect an AI model in Settings for AI pitches)'
         }
         action={
           hasKey ? (
@@ -534,6 +554,23 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
           <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
           <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
+          {lead.followUpDate && (
+            <a
+              className="inline-flex items-center gap-1 text-xs text-link hover:underline"
+              target="_blank"
+              rel="noreferrer"
+              href={googleCalendarLink({
+                title: `${lead.status === 'Meeting set' ? 'Meeting' : 'Call'}: ${lead.name}`,
+                date: lead.followUpDate,
+                location: lead.address ?? undefined,
+                details: [lead.phones[0] && `Phone: ${lead.phones[0].display}`, lead.notes && `Notes: ${lead.notes.slice(0, 500)}`, 'From NextLead']
+                  .filter(Boolean)
+                  .join('\n')
+              })}
+            >
+              <CalendarPlus className="h-3.5 w-3.5" /> Add to Google Calendar
+            </a>
+          )}
         </Field>
         <Field label="Tags" hint="Comma separated, e.g. hot, owner-is-doctor">
           <Input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => tags !== lead.tags && save({ tags })} />
@@ -541,6 +578,35 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label="Notes" hint="Saved when you click outside the box.">
           <Textarea value={notes} rows={4} onChange={(e) => setNotes(e.target.value)} onBlur={() => notes !== lead.notes && save({ notes }, 'Notes saved')} />
         </Field>
+      </CardBody>
+    </Card>
+  )
+}
+
+/** What changed since this lead was last checked (from re-check schedules). Marked seen when shown. */
+function LeadChangesPanel({ leadId }: { leadId: number }) {
+  const [changes, setChanges] = useState<LeadChange[]>([])
+  useEffect(() => {
+    void api.changes.list({ businessId: leadId, limit: 10 }).then((list) => {
+      setChanges(list)
+      const unseen = list.filter((c) => !c.seen).map((c) => c.id)
+      if (unseen.length) void api.changes.markSeen(unseen)
+    })
+  }, [leadId])
+  if (!changes.length) return null
+  return (
+    <Card>
+      <CardHeader title="What changed" description="Since this lead was last checked." />
+      <CardBody className="space-y-2 pt-2">
+        {changes.map((c) => (
+          <div key={c.id} className="flex items-start gap-2 text-sm">
+            <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', c.goodForUs ? 'bg-danger' : 'bg-muted-foreground/40')} />
+            <div>
+              <div className={cn(!c.seen && 'font-medium')}>{c.text}</div>
+              <div className="text-xs text-muted-foreground">{new Date(c.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            </div>
+          </div>
+        ))}
       </CardBody>
     </Card>
   )
@@ -576,11 +642,13 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
               <option key={o}>{o}</option>
             ))}
           </Select>
-          <Textarea rows={2} placeholder="What happened? (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Textarea rows={2} placeholder="What happened? e.g. “call back next Thursday 4 pm”" value={note} onChange={(e) => setNote(e.target.value)} />
+          <VoiceNoteButton onText={(t) => setNote((n) => (n.trim() ? `${n.trim()} ${t}` : t))} />
+          <NoteDateHint note={note} />
           <Button className="w-full" onClick={log} disabled={busy}>
             <Phone className="h-4 w-4" /> Save call
           </Button>
-          <p className="text-xs text-muted-foreground">Sets the status too. “No answer” → follow up tomorrow, “Call back” → in 2 days.</p>
+          <p className="text-xs text-muted-foreground">Sets the status too. A date in the note sets the follow-up; otherwise “No answer” → tomorrow, “Call back” → in 2 days.</p>
         </div>
         {lead.calls.length === 0 && <p className="text-sm text-muted-foreground">No calls yet.</p>}
         <ol className="relative space-y-3 border-l pl-4">

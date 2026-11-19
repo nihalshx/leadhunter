@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Square, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Repeat, Square, Users } from 'lucide-react'
 import { STAGES, type JobStage, type JobStatus, type JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { AiPendingButton } from '@/components/AiPending'
+import { LiveBrowserPanel } from '@/components/LiveBrowser'
 import { cn } from '@/lib/utils'
 import { useJobLogs, useJobs } from '@/lib/useJobs'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Switch } from '@/components/ui'
@@ -78,7 +79,10 @@ export function JobsPage() {
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-medium">{j.niche}</span>
+                  <span className="truncate text-sm font-medium">
+                    {j.scheduleId != null && <Repeat className="mr-1 inline h-3 w-3 text-muted-foreground" />}
+                    {j.niche}
+                  </span>
                   <StatusBadge status={j.status} />
                 </div>
                 <div className="mt-0.5 truncate text-xs text-muted-foreground">{j.locationText}</div>
@@ -152,20 +156,18 @@ function StageRow({ job, stage, label }: { job: JobView; stage: JobStage; label:
 function JobDetail({ job }: { job: JobView }) {
   const lines = useJobLogs(job.id)
   const logRef = useRef<HTMLDivElement>(null)
-  const [browserVisible, setBrowserVisible] = useState(false)
-
+  // The live browser panel; opens by itself when Google or Instagram needs you.
+  const needsBrowser = job.status === 'paused' && !!job.attention && ['captcha', 'instagram', 'layout'].includes(job.attention.kind)
+  const [browserVisible, setBrowserVisible] = useState(needsBrowser)
   useEffect(() => {
-    api.jobs.browserVisible().then(setBrowserVisible)
-  }, [job.id, job.attention])
+    if (needsBrowser) setBrowserVisible(true)
+  }, [job.id, needsBrowser])
 
   useEffect(() => {
     logRef.current?.scrollTo(0, logRef.current.scrollHeight)
   }, [lines.length])
 
-  const toggleBrowser = async (v: boolean) => {
-    await api.jobs.showBrowser(v)
-    setBrowserVisible(v)
-  }
+  const toggleBrowser = (v: boolean) => setBrowserVisible(v)
 
   const c = job.counts
   const canPause = job.status === 'running' || job.status === 'queued'
@@ -183,16 +185,17 @@ function JobDetail({ job }: { job: JobView }) {
         >
           <AlertTriangle className="h-5 w-5 shrink-0 text-warning" />
           <div className="min-w-0 flex-1">{job.attention.message}</div>
-          {job.attention.kind !== 'interrupted' && (
-            <Button size="sm" variant="outline" onClick={() => (job.attention?.kind === 'instagram' ? api.jobs.showBrowser(true, 'instagram') : toggleBrowser(true))}>
-              <ExternalLink className="h-3.5 w-3.5" /> Open window
+          {job.attention.kind !== 'interrupted' && !browserVisible && (
+            <Button size="sm" variant="outline" onClick={() => toggleBrowser(true)}>
+              <Monitor className="h-3.5 w-3.5" /> Show browser
             </Button>
           )}
           <Button size="sm" onClick={() => api.jobs.resume(job.id)}>
-            <Play className="h-3.5 w-3.5" /> Resume
+            <Play className="h-3.5 w-3.5" /> {needsBrowser ? "I'm done — continue" : 'Resume'}
           </Button>
         </div>
       )}
+      {browserVisible && !['done', 'cancelled'].includes(job.status) && <LiveBrowserPanel job={job} />}
       {job.status === 'error' && job.error && (
         <div className="rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm">
           <b>Stopped:</b> {job.error}
@@ -262,13 +265,22 @@ function JobDetail({ job }: { job: JobView }) {
                 </span>
               }
             />
-            {c.kept > 0 && (
-              <Link to={`/leads?search=${job.id}`}>
-                <Button size="sm" variant="outline">
-                  <Users className="h-3.5 w-3.5" /> View {c.kept} leads
-                </Button>
-              </Link>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {job.kind === 'search' && job.status === 'done' && (
+                <Link to={`/schedules?repeat=${job.id}`}>
+                  <Button size="sm" variant="outline">
+                    <Repeat className="h-3.5 w-3.5" /> Repeat automatically
+                  </Button>
+                </Link>
+              )}
+              {c.kept > 0 && (
+                <Link to={`/leads?search=${job.id}`}>
+                  <Button size="sm" variant="outline">
+                    <Users className="h-3.5 w-3.5" /> View {c.kept} leads
+                  </Button>
+                </Link>
+              )}
+            </div>
           </div>
         </CardBody>
       </Card>

@@ -20,7 +20,8 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
 const api: NextLeadApi = {
   app: {
     info: () => invoke('app:info'),
-    openFolder: (kind) => invoke('app:openFolder', kind)
+    openFolder: (kind) => invoke('app:openFolder', kind),
+    onNavigate: (cb) => subscribe('app:navigate', cb)
   },
   settings: {
     get: () => invoke('settings:get'),
@@ -79,7 +80,10 @@ const api: NextLeadApi = {
     auditLead: (id) => invoke('instagram:auditLead', id)
   },
   ai: {
-    testKey: () => invoke('ai:testKey'),
+    testKey: (purpose) => invoke('ai:testKey', purpose),
+    usageSummary: () => invoke('ai:usageSummary'),
+    transcribe: (base64, mimeType) => invoke('ai:transcribe', base64, mimeType),
+    exportUsage: () => invoke('ai:exportUsage'),
     usage: () => invoke('ai:usage'),
     runPending: () => invoke('ai:runPending'),
     stopPending: () => invoke('ai:stopPending'),
@@ -95,6 +99,85 @@ const api: NextLeadApi = {
     sync: () => invoke('sheets:sync'),
     openSheet: () => invoke('sheets:open'),
     onChange: (cb) => subscribe('sheets:changed', cb)
+  },
+  schedules: {
+    list: () => invoke('schedules:list'),
+    save: (id, input) => invoke('schedules:save', id, input),
+    setEnabled: (id, enabled) => invoke('schedules:setEnabled', id, enabled),
+    remove: (id) => invoke('schedules:remove', id),
+    runNow: (id) => invoke('schedules:runNow', id)
+  },
+  changes: {
+    list: (opts) => invoke('changes:list', opts),
+    markSeen: (ids) => invoke('changes:markSeen', ids)
+  },
+  telegram: {
+    status: () => invoke('telegram:status'),
+    connect: (token) => invoke('telegram:connect', token),
+    newCode: () => invoke('telegram:newCode'),
+    test: () => invoke('telegram:test'),
+    disconnect: () => invoke('telegram:disconnect')
+  },
+  webhooks: {
+    create: () => invoke('webhooks:create'),
+    save: (hooks) => invoke('webhooks:save', hooks),
+    test: (hook) => invoke('webhooks:test', hook),
+    sendAll: (id) => invoke('webhooks:sendAll', id),
+    deliveries: () => invoke('webhooks:deliveries')
+  },
+  updates: {
+    status: () => invoke('updates:status'),
+    check: () => invoke('updates:check'),
+    install: () => invoke('updates:install'),
+    openDownload: () => invoke('updates:openDownload'),
+    onStatus: (cb) => subscribe('updates:status', cb)
+  },
+  localAi: {
+    status: () => invoke('localai:status'),
+    download: (id) => invoke('localai:download', id),
+    cancel: (id) => invoke('localai:cancel', id),
+    remove: (id) => invoke('localai:remove', id),
+    onStatus: (cb) => subscribe('localai:status', cb)
+  },
+  calendar: {
+    status: () => invoke('calendar:status'),
+    connect: (url) => invoke('calendar:connect', url),
+    disconnect: () => invoke('calendar:disconnect'),
+    meetings: (days) => invoke('calendar:meetings', days)
+  },
+  meetings: {
+    list: (businessId) => invoke('meetings:list', businessId ?? null),
+    get: (id) => invoke('meetings:get', id),
+    start: (input) => invoke('meetings:start', input),
+    append: (id, data) => invoke('meetings:append', id, data),
+    finish: (id, durationS) => invoke('meetings:finish', id, durationS),
+    setStatus: (id, status, error) => invoke('meetings:status', id, status, error ?? null),
+    saveTranscript: (id, text) => invoke('meetings:saveTranscript', id, text),
+    transcribeGemini: (id) => invoke('meetings:transcribeGemini', id),
+    summarise: (id) => invoke('meetings:summarise', id),
+    apply: (id) => invoke('meetings:apply', id),
+    link: (id, businessId) => invoke('meetings:link', id, businessId),
+    rename: (id, title) => invoke('meetings:rename', id, title),
+    deleteAudio: (id) => invoke('meetings:deleteAudio', id),
+    delete: (id) => invoke('meetings:delete', id)
+  },
+  liveBrowser: {
+    start: (which) => invoke('livebrowser:start', which),
+    stop: () => invoke('livebrowser:stop'),
+    available: () => invoke('livebrowser:available'),
+    control: (on) => invoke('livebrowser:control', on),
+    input: (ev) => invoke('livebrowser:input', ev),
+    openWindow: (which) => invoke('livebrowser:openWindow', which),
+    onFrame: (cb) => subscribe('livebrowser:frame', cb)
+  },
+  mcp: {
+    status: () => invoke('mcp:status'),
+    newToken: () => invoke('mcp:newToken')
+  },
+  ask: {
+    send: (history, message) => invoke('ask:send', history, message),
+    confirm: (id) => invoke('ask:confirm', id),
+    cancel: (id) => invoke('ask:cancel', id)
   },
   export: {
     count: (opts) => invoke('export:count', opts),

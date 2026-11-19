@@ -14,6 +14,7 @@ import {
 } from '@shared/jobs'
 
 interface SearchRow {
+  schedule_id: number | null
   id: number
   niche: string
   location_text: string
@@ -54,6 +55,8 @@ function parse<T>(json: string | null, fallback: T): T {
 function toView(r: SearchRow): JobView {
   const options = parse<Partial<NewSearchInput>>(r.options_json, {})
   return {
+    kind: options.kind === 'recheck' ? 'recheck' : 'search',
+    scheduleId: r.schedule_id ?? null,
     id: r.id,
     niche: r.niche,
     locationText: r.location_text,
@@ -70,11 +73,11 @@ function toView(r: SearchRow): JobView {
   }
 }
 
-export function insertSearch(input: NewSearchInput): number {
+export function insertSearch(input: NewSearchInput, scheduleId: number | null = null): number {
   const res = getDb()
     .prepare(
-      `INSERT INTO searches (niche, location_text, resolved_name, lat, lng, bbox_json, max_results, options_json, status, stage)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'geocode')`
+      `INSERT INTO searches (niche, location_text, resolved_name, lat, lng, bbox_json, max_results, options_json, status, stage, schedule_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'geocode', ?)`
     )
     .run(
       input.niche,
@@ -84,7 +87,8 @@ export function insertSearch(input: NewSearchInput): number {
       input.lng,
       JSON.stringify(input.bbox),
       input.maxResults,
-      JSON.stringify(input)
+      JSON.stringify(input),
+      scheduleId
     )
   return Number(res.lastInsertRowid)
 }

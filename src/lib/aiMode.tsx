@@ -6,7 +6,7 @@ import { api } from './api'
 interface AiModeState {
   /** The switch position. */
   enabled: boolean
-  /** A Gemini key is saved. */
+  /** An AI provider is connected (key saved, or a local model). */
   hasKey: boolean
   /** AI will really be used: switch on and a key saved. */
   active: boolean

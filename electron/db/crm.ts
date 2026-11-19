@@ -1,6 +1,9 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
 import { getDb } from './index'
+import { emitEvent } from '../events'
+import { todayPlan } from '../today'
+import { followUpFromNote } from '@shared/followup'
 import { normalisePhone } from '../phone'
 import { computeInsights, type LeadFacts } from '../scoring'
 import { getSettings } from '../settings'
@@ -155,7 +158,9 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
   sets.push("updated_at = datetime('now')")
   const db = getDb()
   db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
+  const before = patch.status !== undefined ? (db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) : null
   db.prepare(`UPDATE crm SET ${sets.join(', ')} WHERE business_id = ?`).run(...values, businessId)
+  if (patch.status !== undefined && before !== patch.status) emitEvent('lead.status_changed', { businessId, from: before, to: patch.status })
 }
 
 /** Status a call outcome leads to. */
@@ -174,6 +179,9 @@ export function logCall(businessId: number, input: LogCallInput): void {
   const db = getDb()
   const status = statusFor(input.outcome)
   let followUp: string | null | undefined = input.followUpDate
+  // A date in the note ("call back next Thursday") wins over the automatic one.
+  const fromNote = followUp === undefined && !CLOSED_STATUSES.includes(status) ? followUpFromNote(input.note) : null
+  if (fromNote) followUp = fromNote.date
   if (followUp === undefined) {
     if (input.outcome === 'No answer') followUp = todayLocal(1)
     else if (input.outcome === 'Call back') followUp = todayLocal(2)
@@ -184,6 +192,7 @@ export function logCall(businessId: number, input: LogCallInput): void {
       if (current && current <= todayLocal()) followUp = null
     }
   }
+  const statusBefore = (db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(businessId) as string | undefined) ?? null
   db.transaction(() => {
     db.prepare("INSERT INTO call_logs (business_id, at, outcome, note) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ?, ?)").run(
       businessId,
@@ -194,6 +203,13 @@ export function logCall(businessId: number, input: LogCallInput): void {
     db.prepare("UPDATE crm SET attempts = attempts + 1, status = ?, updated_at = datetime('now') WHERE business_id = ?").run(status, businessId)
     if (followUp !== undefined) updateCrm(businessId, { followUpDate: followUp })
   })()
+  emitEvent('call.logged', {
+    businessId,
+    outcome: input.outcome,
+    note: input.note.trim(),
+    followUpDate: (db.prepare('SELECT follow_up_date FROM crm WHERE business_id = ?').pluck().get(businessId) as string | null) ?? null
+  })
+  if (statusBefore !== status) emitEvent('lead.status_changed', { businessId, from: statusBefore, to: status })
 }
 
 export function listCallLogs(businessId: number): CallLog[] {
@@ -304,6 +320,7 @@ export function dashboard(): DashboardData {
       status: r.status,
       problems: parse<Problem[]>(r.problems_json, []).slice(0, 2).map((p) => p.text)
     })),
+    today: todayPlan(),
     recentSearches: (
       db.prepare('SELECT id, niche, location_text, status, counts_json, created_at FROM searches ORDER BY id DESC LIMIT 5').all() as any[]
     ).map((r) => ({

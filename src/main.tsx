@@ -13,6 +13,9 @@ import { Layout } from '@/components/Layout'
 import { HomePage } from '@/pages/Home'
 import { NewSearchPage } from '@/pages/NewSearch'
 import { JobsPage } from '@/pages/Jobs'
+import { SchedulesPage } from '@/pages/Schedules'
+import { AskPage } from '@/pages/Ask'
+import { MeetingsPage } from './pages/MeetingsPage'
 import { LeadsPage } from '@/pages/Leads'
 import { LeadDetailPage } from '@/pages/LeadDetail'
 import { CallTrackerPage } from '@/pages/CallTracker'
@@ -30,9 +33,12 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<HomePage />} />
               <Route path="search" element={<NewSearchPage />} />
               <Route path="jobs" element={<JobsPage />} />
+              <Route path="schedules" element={<SchedulesPage />} />
+              <Route path="ask" element={<AskPage />} />
               <Route path="leads" element={<LeadsPage />} />
               <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="calls" element={<CallTrackerPage />} />
+              <Route path="meetings" element={<MeetingsPage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>

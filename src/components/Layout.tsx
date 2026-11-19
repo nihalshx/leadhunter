@@ -1,11 +1,18 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
+import { UpdateBanner } from './Updates'
+import { RecordingBar, RecordMeetingDialog } from './MeetingRecording'
+import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
+  Mic,
   Home,
   ListChecks,
+  MessageSquare,
   Moon,
   PhoneCall,
+  Repeat,
   Search,
   Settings,
   Sparkles,
@@ -19,10 +26,13 @@ import { Logo } from './Logo'
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
+  { to: '/ask', label: 'Ask NextLead', icon: MessageSquare },
   { to: '/search', label: 'New Search', icon: Search },
   { to: '/jobs', label: 'Jobs', icon: ListChecks },
+  { to: '/schedules', label: 'Schedules', icon: Repeat },
   { to: '/leads', label: 'Leads', icon: Users },
   { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
+  { to: '/meetings', label: 'Meetings', icon: Mic },
   { to: '/export', label: 'Export', icon: FileSpreadsheet }
 ]
 
@@ -49,6 +59,9 @@ function NavItem({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
 export function Layout() {
   const { isDark, toggle } = useTheme()
   const location = useLocation()
+  const navigate = useNavigate()
+  // The tray menu and notifications open screens (e.g. Call Tracker).
+  useEffect(() => api.app.onNavigate((route) => navigate(route)), [navigate])
   return (
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">
@@ -75,12 +88,15 @@ export function Layout() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
+        <RecordingBar />
+        <UpdateBanner />
         <div className="mx-auto max-w-7xl px-6 py-8">
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />
           </ErrorBoundary>
         </div>
       </main>
+      <RecordMeetingDialog />
     </div>
   )
 }
@@ -89,7 +105,7 @@ export function Layout() {
 function AiModeSwitch() {
   const { enabled, hasKey, setEnabled } = useAiMode()
   const title = !hasKey
-    ? 'No Gemini key saved yet — add one in Settings → API keys. Until then the app uses templates.'
+    ? 'No AI model connected yet — add one in Settings → AI models. Until then the app uses templates.'
     : enabled
       ? 'AI mode is on: AI reviews websites and Instagram posters and writes pitches. Click to switch off (templates only, no AI requests).'
       : 'AI mode is off: rules and templates only, no AI requests. Click to switch on.'

@@ -7,6 +7,16 @@ import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
 import type { ExportOptions, ExportResult } from './export'
 import type { SheetsStatus, SheetsSyncResult } from './sheets'
+import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
+import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
+import type { AiUsageSummary } from './aiUsage'
+import type { CalendarMeeting, CalendarStatus } from './calendar'
+import type { McpStatus } from './mcp'
+import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
+import type { MeetingView, StartMeetingInput } from './meetings'
+import type { UpdateStatus } from './updates'
+import type { LocalAiStatus } from './localAi'
+import type { AskReply, AskTurn } from './ask'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -40,6 +50,8 @@ export interface NextLeadApi {
   app: {
     info(): Promise<AppInfo>
     openFolder(kind: FolderKind): Promise<void>
+    /** The tray or a notification asks to open a screen, e.g. '/calls'. */
+    onNavigate(cb: (route: string) => void): () => void
   }
   settings: {
     get(): Promise<AppSettings>
@@ -105,7 +117,13 @@ export interface NextLeadApi {
   }
   ai: {
     /** Test the saved Gemini key; also lists Flash models the key can use. */
-    testKey(): Promise<{ ok: boolean; message: string; models: string[] }>
+    testKey(purpose?: 'text' | 'vision'): Promise<{ ok: boolean; message: string; models: string[] }>
+    /** Voice note → text with Gemini (audio as base64). */
+    transcribe(base64: string, mimeType: string): Promise<string>
+    /** This month's AI requests, tokens and estimated cost. */
+    usageSummary(): Promise<AiUsageSummary>
+    /** Save all AI requests as a CSV file (asks where). Returns the path, or null if cancelled. */
+    exportUsage(): Promise<string | null>
     usage(): Promise<{ used: number; limit: number; exhausted: boolean; waiting: number; hasKey: boolean; enabled: boolean; pending: number }>
     runPending(): Promise<AiRunState>
     stopPending(): Promise<void>
@@ -132,5 +150,98 @@ export interface NextLeadApi {
     sync(): Promise<SheetsSyncResult>
     openSheet(): Promise<void>
     onChange(cb: (s: SheetsStatus) => void): () => void
+  }
+  schedules: {
+    list(): Promise<ScheduleView[]>
+    /** Create (id null) or change a schedule. */
+    save(id: number | null, input: ScheduleInput): Promise<ScheduleView[]>
+    setEnabled(id: number, enabled: boolean): Promise<ScheduleView[]>
+    remove(id: number): Promise<ScheduleView[]>
+    runNow(id: number): Promise<ScheduleView[]>
+  }
+  changes: {
+    list(opts?: { businessId?: number; days?: number; limit?: number }): Promise<LeadChange[]>
+    markSeen(ids?: number[]): Promise<void>
+  }
+  telegram: {
+    status(): Promise<TelegramStatus>
+    /** Check the bot key with Telegram, save it, and show a pairing code. */
+    connect(token: string): Promise<TelegramStatus>
+    newCode(): Promise<TelegramStatus>
+    test(): Promise<{ ok: boolean; message: string }>
+    disconnect(): Promise<TelegramStatus>
+  }
+  webhooks: {
+    /** A new webhook with a fresh signing secret (not saved yet). */
+    create(): Promise<WebhookConfig>
+    save(hooks: WebhookConfig[]): Promise<WebhookConfig[]>
+    test(hook: WebhookConfig): Promise<{ ok: boolean; message: string }>
+    sendAll(id: string): Promise<{ sent: number; failed: number }>
+    deliveries(): Promise<WebhookDelivery[]>
+  }
+  updates: {
+    status(): Promise<UpdateStatus>
+    check(): Promise<UpdateStatus>
+    /** Windows: restart now to install the downloaded version. */
+    install(): Promise<{ ok: boolean; message: string }>
+    /** macOS/Linux: open the download page. */
+    openDownload(): Promise<void>
+    onStatus(cb: (s: UpdateStatus) => void): () => void
+  }
+  localAi: {
+    status(): Promise<LocalAiStatus>
+    /** Starts (or resumes) downloading a model; progress arrives through onStatus. */
+    download(id: string): Promise<void>
+    cancel(id: string): Promise<void>
+    remove(id: string): Promise<void>
+    onStatus(cb: (s: LocalAiStatus) => void): () => void
+  }
+  ask: {
+    send(history: AskTurn[], message: string): Promise<AskReply>
+    confirm(actionId: string): Promise<{ ok: boolean; changed: number; message: string }>
+    cancel(actionId: string): Promise<void>
+  }
+  calendar: {
+    status(): Promise<CalendarStatus>
+    connect(url: string): Promise<CalendarStatus>
+    disconnect(): Promise<CalendarStatus>
+    /** Meetings from the start of today for `days` days (default 1). */
+    meetings(days?: number): Promise<CalendarMeeting[]>
+  }
+  meetings: {
+    /** All meetings (newest first), or one lead's. */
+    list(businessId?: number | null): Promise<MeetingView[]>
+    get(id: number): Promise<MeetingView>
+    start(input: StartMeetingInput): Promise<MeetingView>
+    /** A piece of the recording (saved to disk straight away). */
+    append(id: number, data: Uint8Array): Promise<void>
+    finish(id: number, durationS: number): Promise<MeetingView>
+    setStatus(id: number, status: 'transcribing' | 'recorded' | 'failed', error?: string | null): Promise<MeetingView>
+    /** Offline transcript made in this window; the summary follows. */
+    saveTranscript(id: number, text: string): Promise<MeetingView>
+    transcribeGemini(id: number): Promise<MeetingView>
+    summarise(id: number): Promise<MeetingView>
+    /** Put the suggested status, follow-up and a notes line on the lead. */
+    apply(id: number): Promise<MeetingView>
+    link(id: number, businessId: number | null): Promise<MeetingView>
+    rename(id: number, title: string): Promise<MeetingView>
+    deleteAudio(id: number): Promise<MeetingView>
+    delete(id: number): Promise<void>
+  }
+  liveBrowser: {
+    /** Start showing one of NextLead's browsers in the panel. ok=false if it isn't open yet. */
+    start(which: LiveBrowserWhich): Promise<{ ok: boolean; url: string | null }>
+    stop(): Promise<void>
+    /** Browsers opened so far in this session. */
+    available(): Promise<LiveBrowserWhich[]>
+    /** Let mouse and keyboard reach the page (the owner took control). */
+    control(on: boolean): Promise<void>
+    input(ev: LiveBrowserInput): Promise<void>
+    openWindow(which: LiveBrowserWhich): Promise<void>
+    onFrame(cb: (frame: LiveBrowserFrame) => void): () => void
+  }
+  mcp: {
+    status(): Promise<McpStatus>
+    newToken(): Promise<McpStatus>
   }
 }
