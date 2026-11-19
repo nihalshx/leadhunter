@@ -2,7 +2,7 @@
 // ── EDIT HERE ─────────────────────────────────────────────────────────────
 // Where the installers are downloaded from. Leave a link empty ('') and its
 // button shows "Downloads are being prepared" instead of a broken link.
-const VERSION = '1.1.0'
+const VERSION = '1.2.0'
 // "latest" always points at the newest release in the public downloads repo.
 const RELEASES = 'https://github.com/nihalshx/nextlead-releases/releases/latest/download/'
 const DOWNLOADS = {
@@ -72,8 +72,6 @@ const DOWNLOADS = {
       hi: { label: 'हिन्दी', dur: '2:22', src: 'assets/video/nextlead-tour-hi.mp4', vtt: 'assets/video/nextlead-tour-hi.vtt' }
     }
     const video = tour.querySelector('video')
-    const play = tour.querySelector('[data-play]')
-    const dur = tour.querySelector('[data-dur]')
     let lang = 'en'
     const setLang = function (next, autoplay) {
       if (!LANGS[next]) return
@@ -82,23 +80,12 @@ const DOWNLOADS = {
       const L = LANGS[lang]
       video.querySelector('source').src = L.src
       const tr = video.querySelector('track'); tr.src = L.vtt; tr.srclang = lang; tr.label = L.label
-      dur.textContent = L.dur + ' · ' + L.label
       video.load()
       if (autoplay) { const p = video.play(); if (p && p.catch) p.catch(function () {}) }
     }
     tour.querySelectorAll('[data-lang]').forEach(function (b) {
-      b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), !play.hidden) })
-    })
-    play.addEventListener('click', function () {
-      video.controls = true
-      play.hidden = true
-      const p = video.play()
-      if (p && p.catch) p.catch(function () {})
-    })
-    video.addEventListener('ended', function () {
-      video.controls = false
-      play.hidden = false
-      setLang(lang, false)
+      // Switching language while it plays keeps playing (in the new language).
+      b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), !video.paused) })
     })
     // Visitors whose browser prefers Malayalam or Hindi hear that first.
     const pref = (navigator.languages || [navigator.language || '']).map(function (x) { return String(x).slice(0, 2) })

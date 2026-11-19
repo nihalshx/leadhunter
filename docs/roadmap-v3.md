@@ -10,4 +10,4 @@ owner tests, then the next. ₹0 running cost throughout.
 | 2 | **Proposal PDF** (branded one-pager from the lead's problems, services and your price list) · **deal value & revenue** (services sold, amount, monthly retainer; revenue and best niches/areas on Home) | built |
 | 3 | **Pipeline board** (drag leads between statuses) · **follow-up sequences** (day 1 WhatsApp → day 3 call → day 7 message; you press Send) | built |
 | 4 | **Competitor comparison** (a similar nearby business doing better, for the pitch) · **review insights** (complaints in recent Google reviews) | built |
-| 5 | **Weekly report** (Home + Telegram) · **scan-to-call QR** · **automatic daily backup** to a folder · **first-run setup guide** | built — owner testing |
+| 5 | **Weekly report** (Home + Telegram) · **scan-to-call QR** · **automatic daily backup** to a folder · **first-run setup guide** | built — released in 1.2.0 |
