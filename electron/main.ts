@@ -12,6 +12,7 @@ import { rescoreAll } from './db/crm'
 import { nominatimUserAgent } from './scrapers/geocode'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { migrateFromLeadHunter } from './migrateData'
+import { applyDesktopSettings, handleWindowClose, initDesktop, showWindow, startedHidden } from './desktop'
 
 registerMediaScheme()
 
@@ -24,11 +25,7 @@ const migrationNote = migrateFromLeadHunter()
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
-  })
+  app.on('second-instance', () => showWindow())
   app.whenReady().then(start).catch((err) => {
     log.error('Startup failed', err)
     app.quit()
@@ -63,17 +60,21 @@ async function start(): Promise<void> {
       log.error('Re-scoring failed', err)
     }
   }, 1500)
-  registerIpc(applyTheme)
+  registerIpc(() => {
+    applyTheme()
+    applyDesktopSettings()
+  })
   identifyMapTileRequests()
   buildMenu()
-  createMainWindow()
+  const hidden = startedHidden()
+  createMainWindow(!hidden)
+  initDesktop({ getWindow: () => mainWindow, createWindow: () => createMainWindow(true) })
+  if (hidden) log.info('Started at login: running in the tray')
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
-  })
+  app.on('activate', () => showWindow())
 }
 
-function createMainWindow(): void {
+function createMainWindow(visible = true): void {
   mainWindow = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -93,7 +94,10 @@ function createMainWindow(): void {
     }
   })
 
-  mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.once('ready-to-show', () => {
+    if (visible) mainWindow?.show()
+  })
+  mainWindow.on('close', (e) => mainWindow && handleWindowClose(mainWindow, e))
   mainWindow.on('closed', () => (mainWindow = null))
 
   // Links to websites open in the owner's normal browser, never inside the app.

@@ -40,6 +40,8 @@ export interface NextLeadApi {
   app: {
     info(): Promise<AppInfo>
     openFolder(kind: FolderKind): Promise<void>
+    /** The tray or a notification asks to open a screen, e.g. '/calls'. */
+    onNavigate(cb: (route: string) => void): () => void
   }
   settings: {
     get(): Promise<AppSettings>

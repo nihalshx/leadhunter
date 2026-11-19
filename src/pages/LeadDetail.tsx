@@ -20,7 +20,7 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
-import { FollowUpQuick, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useAiMode } from '@/lib/aiMode'
@@ -576,11 +576,12 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
               <option key={o}>{o}</option>
             ))}
           </Select>
-          <Textarea rows={2} placeholder="What happened? (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Textarea rows={2} placeholder="What happened? e.g. “call back next Thursday 4 pm”" value={note} onChange={(e) => setNote(e.target.value)} />
+          <NoteDateHint note={note} />
           <Button className="w-full" onClick={log} disabled={busy}>
             <Phone className="h-4 w-4" /> Save call
           </Button>
-          <p className="text-xs text-muted-foreground">Sets the status too. “No answer” → follow up tomorrow, “Call back” → in 2 days.</p>
+          <p className="text-xs text-muted-foreground">Sets the status too. A date in the note sets the follow-up; otherwise “No answer” → tomorrow, “Call back” → in 2 days.</p>
         </div>
         {lead.calls.length === 0 && <p className="text-sm text-muted-foreground">No calls yet.</p>}
         <ol className="relative space-y-3 border-l pl-4">

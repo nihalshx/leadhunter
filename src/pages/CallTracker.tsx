@@ -5,7 +5,7 @@ import type { CallOutcome, CallQueueRow } from '@shared/insights'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
-import { FollowUpQuick, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { FollowUpQuick, NoteDateHint, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
 
 /** Quick outcome buttons, with their keyboard keys. */
@@ -142,10 +142,11 @@ export function CallTrackerPage() {
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Input ref={noteRef} className="h-8 max-w-sm" placeholder="Note for this call (press n)" value={note} onChange={(e) => setNote(e.target.value)} />
+                <Input ref={noteRef} className="h-8 max-w-sm" placeholder="Note, e.g. “call back Monday” (press n)" value={note} onChange={(e) => setNote(e.target.value)} />
                 <span className="text-xs text-muted-foreground">Follow up:</span>
                 <FollowUpQuick onPick={(v) => setFollowUp(row, v)} />
               </div>
+              <NoteDateHint note={note} />
             </div>
           )}
         </div>

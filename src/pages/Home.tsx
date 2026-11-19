@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { CalendarClock, Handshake, Phone, PhoneCall, Search, Trophy, Users } from 'lucide-react'
-import type { DashboardData } from '@shared/insights'
+import { CalendarClock, Flame, Handshake, Phone, PhoneCall, Search, Sun, Trophy, Users } from 'lucide-react'
+import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
@@ -49,6 +49,7 @@ export function HomePage() {
           </>
         }
       />
+      {data && data.totals.leads > 0 && <TodayCard plan={data.today} />}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {CARDS.map(({ key, label, icon: Icon, to }) => (
           <Link key={key} to={to}>
@@ -165,6 +166,75 @@ function StatusChart({ data }: { data: DashboardData['byStatus'] }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </CardBody>
+    </Card>
+  )
+}
+
+/** The morning digest: what to do today, at the top of Home. */
+function TodayCard({ plan }: { plan: TodayPlan }) {
+  const due = plan.overdue + plan.dueToday
+  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'
+  return (
+    <Card className="mb-6 overflow-hidden">
+      <CardBody className="flex flex-wrap items-start gap-6">
+        <div className="min-w-56 flex-1">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Sun className="h-4 w-4" /> {greeting} — today's plan
+          </div>
+          <div className="mt-2 text-lg font-semibold">
+            {due || plan.hotNew ? (
+              <>
+                {due > 0 && (
+                  <span>
+                    {due} follow-up{due === 1 ? '' : 's'} to call
+                    {plan.overdue > 0 && <span className="text-danger"> ({plan.overdue} overdue)</span>}
+                  </span>
+                )}
+                {due > 0 && plan.hotNew > 0 && <span className="text-muted-foreground"> · </span>}
+                {plan.hotNew > 0 && (
+                  <span>
+                    {plan.hotNew} hot new lead{plan.hotNew === 1 ? '' : 's'}
+                  </span>
+                )}
+              </>
+            ) : (
+              'Nothing due today — a good day for a new search.'
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link to="/calls">
+              <Button size="sm">
+                <PhoneCall className="h-3.5 w-3.5" /> Start calling
+              </Button>
+            </Link>
+            {!due && !plan.hotNew && (
+              <Link to="/search">
+                <Button size="sm" variant="outline">
+                  <Search className="h-3.5 w-3.5" /> New search
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+        {plan.hotLeads.length > 0 && (
+          <div className="w-full max-w-md min-w-64 flex-1">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Flame className="h-3.5 w-3.5" /> Hot new leads (score 70+, not called yet)
+            </div>
+            <ul className="space-y-1.5">
+              {plan.hotLeads.map((l) => (
+                <li key={l.id}>
+                  <Link to={`/leads/${l.id}`} className="flex items-center gap-3 rounded-md px-1 py-0.5 hover:bg-muted">
+                    <ScoreBadge score={l.score} />
+                    <span className="min-w-0 truncate text-sm font-medium">{l.name}</span>
+                    {l.area && <span className="truncate text-xs text-muted-foreground">{l.area}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </CardBody>
     </Card>
   )

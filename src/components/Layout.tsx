@@ -1,5 +1,7 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
+import { api } from '@/lib/api'
 import {
   FileSpreadsheet,
   Home,
@@ -49,6 +51,9 @@ function NavItem({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
 export function Layout() {
   const { isDark, toggle } = useTheme()
   const location = useLocation()
+  const navigate = useNavigate()
+  // The tray menu and notifications open screens (e.g. Call Tracker).
+  useEffect(() => api.app.onNavigate((route) => navigate(route)), [navigate])
   return (
     <div className="flex h-full">
       <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar">

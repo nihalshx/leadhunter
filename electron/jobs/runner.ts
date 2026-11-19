@@ -4,6 +4,7 @@
 // cancelled, or resumed after the app is closed or crashes.
 
 import { BrowserWindow } from 'electron'
+import { jobAlert } from '../desktop'
 import { autoSyncSheets } from '../sheets'
 import { EMPTY_COUNTS, type JobAttention, type JobCounts, type JobLogLine, type JobStage, type JobView, type NewSearchInput, type SearchFilters } from '@shared/jobs'
 import {
@@ -189,6 +190,8 @@ async function run(id: number): Promise<void> {
     const c = getSearchRecord(id)!.counts
     jobLog(id, `Finished: ${c.kept} businesses saved${c.duplicates ? ` (${c.duplicates} were already in your list)` : ''}.`)
     void autoSyncSheets('search finished')
+    const rec = getSearchRecord(id)!
+    jobAlert('done', 'Search finished', `${rec.input.niche} — ${rec.input.locationText}: ${c.kept} businesses saved.`)
   } catch (err) {
     if (err instanceof PauseSignal) {
       updateSearch(id, { status: 'paused' })
@@ -199,6 +202,7 @@ async function run(id: number): Promise<void> {
     } else if (err instanceof AttentionPause) {
       updateSearch(id, { status: 'paused', attention: err.attention })
       jobLog(id, err.attention.message, 'warn')
+      jobAlert('attention', 'NextLead needs you', err.attention.message)
     } else {
       const message = err instanceof Error ? err.message : String(err)
       log.error(`Job ${id} failed`, err)

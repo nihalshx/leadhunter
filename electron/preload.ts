@@ -20,7 +20,8 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
 const api: NextLeadApi = {
   app: {
     info: () => invoke('app:info'),
-    openFolder: (kind) => invoke('app:openFolder', kind)
+    openFolder: (kind) => invoke('app:openFolder', kind),
+    onNavigate: (cb) => subscribe('app:navigate', cb)
   },
   settings: {
     get: () => invoke('settings:get'),

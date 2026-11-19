@@ -2,6 +2,8 @@
 
 import { cn } from '@/lib/utils'
 import { CRM_STATUSES } from '@shared/leads'
+import { followUpFromNote } from '@shared/followup'
+import { CalendarClock } from 'lucide-react'
 
 export function ScoreBadge({ score, className }: { score: number | null | undefined; className?: string }) {
   if (score == null) return <span className="text-xs text-muted-foreground">—</span>
@@ -90,4 +92,16 @@ export function statusTone(status: string): 'success' | 'warning' | 'danger' | '
   if (status === 'Call back' || status === 'No answer') return 'warning'
   if (status === 'Not interested' || status === 'Lost') return 'danger'
   return 'default'
+}
+
+/** "Follow-up: Thu 27 Nov (from “next Thursday”)" under a call-note box. */
+export function NoteDateHint({ note, className }: { note: string; className?: string }) {
+  const found = followUpFromNote(note)
+  if (!found) return null
+  return (
+    <p className={cn('flex items-center gap-1.5 text-xs text-warning', className)}>
+      <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+      Follow-up will be set to <b>{formatDate(found.date)}</b> (from “{found.text}”)
+    </p>
+  )
 }

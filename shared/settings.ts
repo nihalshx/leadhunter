@@ -69,6 +69,18 @@ export interface AppSettings {
     concurrency: number
   }
   scoring: ScoringWeights
+  desktop: {
+    /** Morning desktop notification: follow-ups due, overdue, hot new leads. */
+    dailyDigest: boolean
+    /** When to show it, "HH:MM" in local time. */
+    digestTime: string
+    /** Notify when a search finishes or needs you (only while the window is not in front). */
+    jobAlerts: boolean
+    /** Closing the window keeps NextLead running in the tray (searches and reminders continue). */
+    closeToTray: boolean
+    /** Open NextLead (in the tray) when the computer starts. */
+    startAtLogin: boolean
+  }
   sheets: {
     /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
     autoSync: boolean
@@ -170,6 +182,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
     concurrency: 1
   },
   scoring: { ...DEFAULT_SCORING },
+  desktop: {
+    dailyDigest: true,
+    digestTime: '09:00',
+    jobAlerts: true,
+    closeToTray: true,
+    startAtLogin: false
+  },
   sheets: {
     autoSync: true,
     skipClosed: false

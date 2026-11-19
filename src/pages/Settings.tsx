@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch } from '@/components/ui'
 
-const TABS = ['AI models', 'Instagram', 'Agency profile', 'Google Sheets', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+const TABS = ['AI models', 'Instagram', 'Agency profile', 'Google Sheets', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -133,6 +133,7 @@ export function SettingsPage() {
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}
+          {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
           {tab === 'Data' && <DataTab />}
@@ -655,6 +656,33 @@ function SheetsTab({ s, update }: { s: AppSettings; update: Updater }) {
         </CardBody>
       </Card>
     </>
+  )
+}
+
+function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const d = s.desktop
+  return (
+    <Card>
+      <CardHeader title="Reminders & startup" description="Click Save changes at the top after changing these." />
+      <CardBody className="space-y-5">
+        <div className="space-y-2">
+          <Switch checked={d.dailyDigest} onChange={(v) => update('desktop', { dailyDigest: v })} label="Morning reminder: follow-ups due, overdue calls and hot new leads" />
+          {d.dailyDigest && (
+            <Field label="Show it at" hint="Once a day. If the laptop was off, it shows when you open NextLead.">
+              <Input type="time" className="w-36" value={d.digestTime} onChange={(e) => update('desktop', { digestTime: e.target.value || '09:00' })} />
+            </Field>
+          )}
+        </div>
+        <Switch checked={d.jobAlerts} onChange={(v) => update('desktop', { jobAlerts: v })} label="Tell me when a search finishes or needs me (e.g. Google asks for a check)" />
+        <Switch
+          checked={d.closeToTray}
+          onChange={(v) => update('desktop', { closeToTray: v })}
+          label="Keep NextLead running in the tray when I close the window (searches and reminders continue)"
+        />
+        <Switch checked={d.startAtLogin} onChange={(v) => update('desktop', { startAtLogin: v })} label="Start NextLead in the tray when my computer starts" />
+        <p className="text-xs text-muted-foreground">To close NextLead completely, right-click its tray icon and choose Quit NextLead.</p>
+      </CardBody>
+    </Card>
   )
 }
 

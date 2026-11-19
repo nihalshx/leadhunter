@@ -1,6 +1,8 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
 import { getDb } from './index'
+import { todayPlan } from '../today'
+import { followUpFromNote } from '@shared/followup'
 import { normalisePhone } from '../phone'
 import { computeInsights, type LeadFacts } from '../scoring'
 import { getSettings } from '../settings'
@@ -174,6 +176,9 @@ export function logCall(businessId: number, input: LogCallInput): void {
   const db = getDb()
   const status = statusFor(input.outcome)
   let followUp: string | null | undefined = input.followUpDate
+  // A date in the note ("call back next Thursday") wins over the automatic one.
+  const fromNote = followUp === undefined && !CLOSED_STATUSES.includes(status) ? followUpFromNote(input.note) : null
+  if (fromNote) followUp = fromNote.date
   if (followUp === undefined) {
     if (input.outcome === 'No answer') followUp = todayLocal(1)
     else if (input.outcome === 'Call back') followUp = todayLocal(2)
@@ -304,6 +309,7 @@ export function dashboard(): DashboardData {
       status: r.status,
       problems: parse<Problem[]>(r.problems_json, []).slice(0, 2).map((p) => p.text)
     })),
+    today: todayPlan(),
     recentSearches: (
       db.prepare('SELECT id, niche, location_text, status, counts_json, created_at FROM searches ORDER BY id DESC LIMIT 5').all() as any[]
     ).map((r) => ({
