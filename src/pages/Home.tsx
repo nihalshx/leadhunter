@@ -9,6 +9,7 @@ import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
 import { ScoreBadge } from '@/components/Crm'
 import { StatusBadge } from '@/pages/Jobs'
 import { AiPendingButton } from '@/components/AiPending'
+import { MeetingsCard } from '@/components/Meetings'
 
 const CARDS: { key: keyof DashboardData['totals']; label: string; icon: typeof Users; to: string }[] = [
   { key: 'leads', label: 'Total leads', icon: Users, to: '/leads' },
@@ -50,6 +51,7 @@ export function HomePage() {
         }
       />
       {data && data.totals.leads > 0 && <TodayCard plan={data.today} />}
+      <MeetingsCard />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {CARDS.map(({ key, label, icon: Icon, to }) => (
           <Link key={key} to={to}>

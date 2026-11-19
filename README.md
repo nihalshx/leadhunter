@@ -14,6 +14,7 @@ Everything runs on your own laptop. Running cost: **₹0**.
 2. [First-time setup](#2-first-time-setup) — agency profile, free AI key, Instagram
 3. [Running a search](#running-a-search) → [Leads](#finding-the-right-leads-leads-screen) →
    [Score & pitch](#opportunity-score-and-pitch) → [Calling](#calling-workflow) → [Export](#exporting-to-excel--google-sheets)
+   · [Ask NextLead](#ask-nextlead-chat-with-your-leads) · [Calendar](#calendar-todays-meetings) · [AI apps (MCP)](#let-claude--chatgpt-apps-read-your-leads-mcp-optional)
 4. [Your data and backups](#where-your-data-lives) · [Updating](#updating-to-a-new-version) · [Troubleshooting](#troubleshooting)
 5. [For developers](#for-developers) — run from source, build installers
 
@@ -312,6 +313,34 @@ status changes, logged calls, and changes found by re-checks. In n8n: add a **We
 paste it, tick the events and **Save webhooks**. **Send test** sends a sample lead; **Send all
 leads once** fills a new CRM or sheet. Each request carries `X-NextLead-Signature: sha256=…`
 (HMAC of the body with the webhook's signing secret) if you want to check it.
+
+## Ask NextLead (chat with your leads)
+
+Click **Ask NextLead** in the sidebar and type a question in plain words, for example
+*"Dental clinics in Kakkanad with no website and a rating above 4"*, *"Who is interested but has no
+follow-up date?"* or *"How is my pipeline looking?"*. NextLead looks the leads up itself and shows
+them as a list — click a lead to open it. It works with any AI in **Settings → AI models**, including
+the free offline AI.
+
+You can also ask for changes: *"Set these to call back tomorrow"*. NextLead only **prepares** the
+change and shows **Proposed change … Confirm / Cancel** — nothing changes until you click Confirm.
+
+## Calendar (today's meetings)
+
+**Settings → Calendar & AI apps → Calendar.** Paste your calendar's private iCal address
+(Google Calendar on a computer: ⚙ Settings → your calendar → *Integrate calendar* →
+**Secret address in iCal format**). Home then shows today's meetings, with a **Join** link for
+Meet/Zoom/Teams, and links each meeting to the lead when the meeting has the lead's phone number,
+email or business name. NextLead only reads the calendar (every 10 minutes); it never changes it.
+On a lead, **Add to Google Calendar** (under the follow-up date) puts the follow-up in your calendar.
+
+## Let Claude / ChatGPT apps read your leads (MCP, optional)
+
+**Settings → Calendar & AI apps → AI apps on this laptop.** Off by default. When you turn it on,
+AI apps on this same laptop (Claude Desktop, Claude Code, Cursor, …) can **search and read** your
+leads — never change, delete or export them. Copy the ready-made setup for your app from that
+screen. Only this computer can connect, and every request needs the secret key shown there
+(**New key** cuts off old setups). NextLead must be open or in the tray.
 
 ## Where your data lives
 

@@ -126,6 +126,12 @@ export interface AppSettings {
     /** Check for new versions every few hours (Windows also downloads them). */
     auto: boolean
   }
+  mcp: {
+    /** Let AI apps on this laptop (Claude Desktop, Claude Code, Cursor) READ your leads. Off by default. */
+    enabled: boolean
+    /** Local port (only this computer can connect). */
+    port: number
+  }
   sheets: {
     /** Send leads to the connected Google Sheet after every search and every 30 minutes. */
     autoSync: boolean
@@ -255,6 +261,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   updates: {
     auto: true
   },
+  mcp: {
+    enabled: false,
+    port: 47817
+  },
   sheets: {
     autoSync: true,
     skipClosed: false
@@ -276,7 +286,9 @@ export const SECRET_KEYS = [
   'xaiApiKey',
   'togetherApiKey',
   'compatibleApiKey',
-  'telegramToken'
+  'telegramToken',
+  'calendarUrl',
+  'mcpToken'
 ] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 

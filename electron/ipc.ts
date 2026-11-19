@@ -10,6 +10,10 @@ import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setSchedul
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
 import { usageCsv, usageSummary } from './ai/usage'
+import { askNextLead, cancelAskAction, confirmAskAction } from './ai/ask'
+import type { AskTurn } from '@shared/ask'
+import { calendarStatus, connectCalendar, disconnectCalendar, todaysMeetings } from './calendar'
+import { applyMcpSettings, mcpStatus, newMcpToken } from './mcp'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
 import { DOWNLOAD_PAGE, checkForUpdates, installUpdate, updateStatus } from './updates'
@@ -98,6 +102,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
       if (!w.isDestroyed() && /^(file|http):/.test(w.webContents.getURL())) w.webContents.send('settings:changed', result)
     }
     if (patch && (patch.scoring || patch.agency)) rescoreAll()
+    if (patch?.mcp) void applyMcpSettings()
     onSettingsChanged()
     void refreshSessions()
     return result
@@ -251,6 +256,18 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('webhooks:test', (hook: WebhookConfig) => testWebhook(hook))
   handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
   handle('webhooks:deliveries', () => listDeliveries())
+
+  handle('ask:send', (history: AskTurn[], message: string) => askNextLead(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000)))
+  handle('ask:confirm', (id: string) => confirmAskAction(String(id)))
+  handle('ask:cancel', (id: string) => cancelAskAction(String(id)))
+
+  handle('calendar:status', () => calendarStatus())
+  handle('calendar:connect', (url: string) => connectCalendar(String(url ?? '')))
+  handle('calendar:disconnect', () => disconnectCalendar())
+  handle('calendar:meetings', (days?: number) => todaysMeetings(Math.min(14, Math.max(1, Number(days) || 1))))
+
+  handle('mcp:status', () => mcpStatus())
+  handle('mcp:newToken', () => newMcpToken())
 
   handle('localai:status', () => localStatus())
   handle('localai:download', (id: string) => {

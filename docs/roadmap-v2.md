@@ -12,5 +12,5 @@ After each phase: test, stop, owner tests, then the next phase. ₹0 running cos
 | 5 | **Auto-update.** Windows updates itself from `nextlead-releases`; Mac shows "new version" | Yogurt 2 | built — owner testing |
 | 6 | **Free offline AI.** Built-in model runner, picks a model for the laptop, checked download, unlimited free pitches | Yogurt 3 | built — owner testing |
 | 7 | **Voice call notes.** Speak after a call (Malayalam / Hindi / English), offline transcription, auto follow-up date | Yogurt 4 | built — owner testing |
-| 8 | **Ask NextLead.** Chat over your own leads (find, update, write) with links to sources · calendar link (today's meetings, linked to leads) · read-only access for Claude/ChatGPT on your laptop (MCP), off by default | Nod 10 · Yogurt 5 | |
+| 8 | **Ask NextLead.** Chat over your own leads (find, update, write) with links to sources · calendar link (today's meetings, linked to leads) · read-only access for Claude/ChatGPT on your laptop (MCP), off by default | Nod 10 · Yogurt 5 | built — owner testing |
 | 9 | **Meetings & browser.** Record and summarise client Zoom/Meet calls onto the lead · browser take-over panel inside the app | Yogurt 5 · Nod 11 | |

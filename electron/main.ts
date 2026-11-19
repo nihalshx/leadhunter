@@ -11,6 +11,7 @@ import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
 import { initTelegram } from './telegram'
+import { initMcp, stopMcp } from './mcp'
 import { initUpdates } from './updates'
 import { stopLocalAi } from './ai/local'
 import { rescoreAll } from './db/crm'
@@ -58,6 +59,7 @@ async function start(): Promise<void> {
   initSchedules()
   initWebhooks()
   initTelegram()
+  initMcp()
   initUpdates()
   // Support/diagnostics: NEXTLEAD_SELFTEST=localai checks the offline AI in the installed app and logs the result.
   if (process.env.NEXTLEAD_SELFTEST === 'localai') {
@@ -188,5 +190,6 @@ app.on('window-all-closed', () => {
 app.on('will-quit', () => {
   log.info('NextLead closing')
   stopLocalAi()
+  void stopMcp()
   closeDatabase()
 })

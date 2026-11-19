@@ -79,3 +79,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 
 The offline-AI models are downloaded by the user from Hugging Face and are not part of NextLead:
 Gemma 4 (Google) and Qwen3 (Alibaba Cloud), Apache-2.0.
+
+---
+
+## ical.js
+
+- Source: https://github.com/kewisch/ical.js
+- License: Mozilla Public License 2.0 (MPL-2.0) — used unmodified as an npm library to read
+  calendar (.ics) files. Its source code is available at the address above.
+

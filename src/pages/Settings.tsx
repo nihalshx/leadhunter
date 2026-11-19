@@ -18,6 +18,7 @@ import { AI_PROVIDERS, aiKeyError, providerInfo, type AiProviderId, type AiProvi
 import { useSearchParams } from 'react-router-dom'
 import { SheetsConnectCard } from '@/components/Sheets'
 import { TelegramCard, WebhooksCard } from '@/components/Integrations'
+import { CalendarCard, McpCard } from '@/components/CalendarMcp'
 import { AiUsageTab, VisionCard } from '@/components/AiUsage'
 import { AboutUpdatesTab } from '@/components/Updates'
 import { LocalAiCard } from '@/components/LocalAi'
@@ -27,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -54,7 +55,7 @@ export function SettingsPage() {
 
   // Theme is saved instantly by the theme toggle, so it is left out of this form.
   const withoutTheme = (x: AppSettings | null) =>
-    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, ai: { ...x.ai, enabled: undefined } } : x
+    x ? { ...x, theme: undefined, savedViews: undefined, webhooks: undefined, mcp: undefined, ai: { ...x.ai, enabled: undefined } } : x
   const dirty = useMemo(
     () => JSON.stringify(withoutTheme(saved)) !== JSON.stringify(withoutTheme(draft)),
     [saved, draft]
@@ -73,8 +74,8 @@ export function SettingsPage() {
     setSaving(true)
     try {
       // Theme and saved views are saved by their own screens.
-      // Webhooks are saved by their own screen too.
-      const { theme: _theme, savedViews: _views, webhooks: _hooks, ...rest } = draft
+      // Webhooks and AI-apps access are saved by their own cards too.
+      const { theme: _theme, savedViews: _views, webhooks: _hooks, mcp: _mcp, ...rest } = draft
       // The AI mode switch saves itself (sidebar / this page), so don't overwrite it from the form.
       rest.ai = { ...rest.ai, enabled: undefined as unknown as boolean }
       const result = await api.settings.save(rest)
@@ -152,6 +153,12 @@ export function SettingsPage() {
                 </div>
               </TelegramCard>
               <WebhooksCard />
+            </>
+          )}
+          {tab === 'Calendar & AI apps' && (
+            <>
+              <CalendarCard />
+              <McpCard />
             </>
           )}
           {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}

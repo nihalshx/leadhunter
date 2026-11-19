@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   Home,
   ListChecks,
+  MessageSquare,
   Moon,
   PhoneCall,
   Repeat,
@@ -23,6 +24,7 @@ import { Logo } from './Logo'
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
+  { to: '/ask', label: 'Ask NextLead', icon: MessageSquare },
   { to: '/search', label: 'New Search', icon: Search },
   { to: '/jobs', label: 'Jobs', icon: ListChecks },
   { to: '/schedules', label: 'Schedules', icon: Repeat },

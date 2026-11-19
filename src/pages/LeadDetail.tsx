@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  CalendarPlus,
   ArrowLeft,
   Sparkles,
   Check,
@@ -25,6 +26,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
+import { googleCalendarLink } from '@shared/calendar'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -537,6 +539,23 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
           <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
           <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
+          {lead.followUpDate && (
+            <a
+              className="inline-flex items-center gap-1 text-xs text-link hover:underline"
+              target="_blank"
+              rel="noreferrer"
+              href={googleCalendarLink({
+                title: `${lead.status === 'Meeting set' ? 'Meeting' : 'Call'}: ${lead.name}`,
+                date: lead.followUpDate,
+                location: lead.address ?? undefined,
+                details: [lead.phones[0] && `Phone: ${lead.phones[0].display}`, lead.notes && `Notes: ${lead.notes.slice(0, 500)}`, 'From NextLead']
+                  .filter(Boolean)
+                  .join('\n')
+              })}
+            >
+              <CalendarPlus className="h-3.5 w-3.5" /> Add to Google Calendar
+            </a>
+          )}
         </Field>
         <Field label="Tags" hint="Comma separated, e.g. hot, owner-is-doctor">
           <Input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => tags !== lead.tags && save({ tags })} />

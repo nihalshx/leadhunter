@@ -139,6 +139,21 @@ const api: NextLeadApi = {
     remove: (id) => invoke('localai:remove', id),
     onStatus: (cb) => subscribe('localai:status', cb)
   },
+  calendar: {
+    status: () => invoke('calendar:status'),
+    connect: (url) => invoke('calendar:connect', url),
+    disconnect: () => invoke('calendar:disconnect'),
+    meetings: (days) => invoke('calendar:meetings', days)
+  },
+  mcp: {
+    status: () => invoke('mcp:status'),
+    newToken: () => invoke('mcp:newToken')
+  },
+  ask: {
+    send: (history, message) => invoke('ask:send', history, message),
+    confirm: (id) => invoke('ask:confirm', id),
+    cancel: (id) => invoke('ask:cancel', id)
+  },
   export: {
     count: (opts) => invoke('export:count', opts),
     run: (opts) => invoke('export:run', opts),

@@ -10,8 +10,11 @@ import type { SheetsStatus, SheetsSyncResult } from './sheets'
 import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
 import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
 import type { AiUsageSummary } from './aiUsage'
+import type { CalendarMeeting, CalendarStatus } from './calendar'
+import type { McpStatus } from './mcp'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
+import type { AskReply, AskTurn } from './ask'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -190,5 +193,21 @@ export interface NextLeadApi {
     cancel(id: string): Promise<void>
     remove(id: string): Promise<void>
     onStatus(cb: (s: LocalAiStatus) => void): () => void
+  }
+  ask: {
+    send(history: AskTurn[], message: string): Promise<AskReply>
+    confirm(actionId: string): Promise<{ ok: boolean; changed: number; message: string }>
+    cancel(actionId: string): Promise<void>
+  }
+  calendar: {
+    status(): Promise<CalendarStatus>
+    connect(url: string): Promise<CalendarStatus>
+    disconnect(): Promise<CalendarStatus>
+    /** Meetings from the start of today for `days` days (default 1). */
+    meetings(days?: number): Promise<CalendarMeeting[]>
+  }
+  mcp: {
+    status(): Promise<McpStatus>
+    newToken(): Promise<McpStatus>
   }
 }
