@@ -217,5 +217,21 @@ export const MIGRATIONS: string[] = [
     status  INTEGER,
     error   TEXT
   );
+  `,
+
+  /* v6: every AI request, for the usage & cost screen and the monthly budget */ `
+  CREATE TABLE ai_usage (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    provider      TEXT NOT NULL,
+    model         TEXT NOT NULL,
+    purpose       TEXT NOT NULL,                 -- text | vision | test
+    label         TEXT NOT NULL,
+    input_tokens  INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    ok            INTEGER NOT NULL,
+    error         TEXT
+  );
+  CREATE INDEX idx_ai_usage_at ON ai_usage(at);
   `
 ]

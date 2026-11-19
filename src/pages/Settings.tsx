@@ -18,12 +18,13 @@ import { AI_PROVIDERS, aiKeyError, providerInfo, type AiProviderId, type AiProvi
 import { useSearchParams } from 'react-router-dom'
 import { SheetsConnectCard } from '@/components/Sheets'
 import { TelegramCard, WebhooksCard } from '@/components/Integrations'
+import { AiUsageTab, VisionCard } from '@/components/AiUsage'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Google Sheets', 'Telegram & webhooks', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -132,6 +133,7 @@ export function SettingsPage() {
               }}
             />
           )}
+          {tab === 'AI usage & budget' && <AiUsageTab s={draft} update={update} />}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}
@@ -359,6 +361,8 @@ function ApiKeysTab({ s, update, dirty, onSaved }: { s: AppSettings; update: Upd
           <AiKeyTools hasKey={ready} dirty={dirty} provider={p} onPickModel={(m) => update('ai', { model: m })} />
         </CardBody>
       </Card>
+
+      <VisionCard s={s} update={update} dirty={dirty} />
 
       <Card>
         <CardHeader
@@ -640,6 +644,12 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
             <Plus className="h-3.5 w-3.5" /> Add service
           </Button>
         </div>
+        <Field label="Rules for every AI pitch (one per line)" hint="e.g. Never mention price on the first call · Always offer a free website audit · We don't build mobile apps">
+          <Textarea rows={4} value={a.pitchRules} onChange={(e) => update('agency', { pitchRules: e.target.value })} placeholder={'Never mention price on the first call\nAlways offer a free website audit'} />
+        </Field>
+        <Field label="Your tone — paste 1–3 of your own best messages (optional)" hint="The AI copies their tone and length, not their content. Templates (without AI) don't use this.">
+          <Textarea rows={5} value={a.styleExamples} onChange={(e) => update('agency', { styleExamples: e.target.value })} placeholder="Hi Doctor 🙂 This is Rahul from Codifykit…" />
+        </Field>
       </CardBody>
     </Card>
   )

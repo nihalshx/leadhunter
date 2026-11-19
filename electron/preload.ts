@@ -80,7 +80,9 @@ const api: NextLeadApi = {
     auditLead: (id) => invoke('instagram:auditLead', id)
   },
   ai: {
-    testKey: () => invoke('ai:testKey'),
+    testKey: (purpose) => invoke('ai:testKey', purpose),
+    usageSummary: () => invoke('ai:usageSummary'),
+    exportUsage: () => invoke('ai:exportUsage'),
     usage: () => invoke('ai:usage'),
     runPending: () => invoke('ai:runPending'),
     stopPending: () => invoke('ai:stopPending'),

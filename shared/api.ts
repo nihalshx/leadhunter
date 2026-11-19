@@ -9,6 +9,7 @@ import type { ExportOptions, ExportResult } from './export'
 import type { SheetsStatus, SheetsSyncResult } from './sheets'
 import type { LeadChange, ScheduleInput, ScheduleView } from './schedules'
 import type { TelegramStatus, WebhookConfig, WebhookDelivery } from './integrations'
+import type { AiUsageSummary } from './aiUsage'
 import type { InstagramLoginStatus } from './instagram'
 
 export interface AppInfo {
@@ -109,7 +110,11 @@ export interface NextLeadApi {
   }
   ai: {
     /** Test the saved Gemini key; also lists Flash models the key can use. */
-    testKey(): Promise<{ ok: boolean; message: string; models: string[] }>
+    testKey(purpose?: 'text' | 'vision'): Promise<{ ok: boolean; message: string; models: string[] }>
+    /** This month's AI requests, tokens and estimated cost. */
+    usageSummary(): Promise<AiUsageSummary>
+    /** Save all AI requests as a CSV file (asks where). Returns the path, or null if cancelled. */
+    exportUsage(): Promise<string | null>
     usage(): Promise<{ used: number; limit: number; exhausted: boolean; waiting: number; hasKey: boolean; enabled: boolean; pending: number }>
     runPending(): Promise<AiRunState>
     stopPending(): Promise<void>

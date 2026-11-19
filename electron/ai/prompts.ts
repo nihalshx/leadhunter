@@ -127,6 +127,20 @@ export interface PitchFacts {
   instagramSummary: string | null
 }
 
+/** The agency owner's own rules and example messages (Settings → Agency profile). */
+function ownerRules(a: AppSettings['agency']): string {
+  const rules = (a.pitchRules ?? '')
+    .split('\n')
+    .map((r) => r.replace(/^[-*•\d.)\s]+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 15)
+  const examples = (a.styleExamples ?? '').trim().slice(0, 1500)
+  let out = ''
+  if (rules.length) out += `The agency owner's rules — always follow them:\n${rules.map((r) => `- ${r}`).join('\n')}\n`
+  if (examples) out += `Examples of the owner's own messages. Copy their tone, length and style (not their content):\n---\n${examples}\n---\n`
+  return out ? out + '\n' : ''
+}
+
 export function pitchPrompt(f: PitchFacts, settings: AppSettings): string {
   const a = settings.agency
   const services = a.services
@@ -150,7 +164,7 @@ Google rating: ${f.rating ?? 'unknown'} (${f.reviewCount ?? 0} reviews)
 Problems we found:
 ${f.problems.length ? f.problems.map((p) => `- ${clean(p, 200)}`).join('\n') : '- none obvious'}
 
-Write in ${language}${language !== 'English' ? ' (natural, conversational; keep brand names and "WhatsApp", "Instagram", "Google" in English)' : ''}.
+${ownerRules(a)}Write in ${language}${language !== 'English' ? ' (natural, conversational; keep brand names and "WhatsApp", "Instagram", "Google" in English)' : ''}.
 Rules: friendly, specific to this business, honest, never insulting or exaggerated about their business. Mention at most the 2 most important problems as opportunities. Do not invent facts or prices that are not given. Use the caller's and agency's names if given.
 - pitch_call: 2–3 sentences to say on the phone, ending with a soft question asking for a short meeting or call.
 - pitch_whatsapp: a short WhatsApp message (2–3 lines, max one emoji).

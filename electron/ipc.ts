@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 // IPC handlers: the only way the UI can ask the main process to do things.
 // Channel names match the shape of `NextLeadApi` in shared/api.ts.
 
@@ -8,6 +9,7 @@ import type { ExportOptions } from '@shared/export'
 import { deleteSchedule, listSchedules, runScheduleNow, saveSchedule, setScheduleEnabled } from './schedules'
 import { listChanges, markChangesSeen } from './changes'
 import type { ScheduleInput } from '@shared/schedules'
+import { usageCsv, usageSummary } from './ai/usage'
 import { connectTelegram, disconnectTelegram, newPairingCode, telegramStatus, testTelegram } from './telegram'
 import { listDeliveries, newWebhook, saveWebhooks, sendAllLeads, testWebhook } from './webhooks'
 import type { WebhookConfig } from '@shared/integrations'
@@ -202,7 +204,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
     return { lead: getLeadDetail(leadId), message }
   })
 
-  handle('ai:testKey', () => testKey())
+  handle('ai:testKey', (purpose?: 'text' | 'vision') => testKey(purpose === 'vision' ? 'vision' : 'text'))
+  handle('ai:usageSummary', () => usageSummary())
+  handle('ai:exportUsage', async () => {
+    const win = BrowserWindow.getFocusedWindow()
+    const opts = { defaultPath: path.join(app.getPath('documents'), `NextLead_AI-usage_${new Date().toISOString().slice(0, 10)}.csv`), filters: [{ name: 'CSV', extensions: ['csv'] }] }
+    const choice = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+    if (choice.canceled || !choice.filePath) return null
+    fs.writeFileSync(choice.filePath, '\ufeff' + usageCsv(), 'utf8')
+    return choice.filePath
+  })
   handle('ai:usage', async () => ({ ...usageToday(), hasKey: await hasKey(), enabled: aiEnabled(), pending: pendingAiLeads().length }))
   handle('ai:runPending', () => startPendingRun())
   handle('ai:stopPending', () => stopPendingRun())

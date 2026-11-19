@@ -167,6 +167,19 @@ a different provider), click **Test connection** and pick a model from the list.
 per use; the "Max AI requests per day" setting also caps your spend. Providers marked *Text only*
 still write pitches, but skip the website-design and Instagram-poster picture reviews.
 
+### Pitch rules, picture-review model, AI usage and budget
+
+- **Settings → Agency profile:** *Rules for every AI pitch* (one per line, e.g. "Never mention price
+  on the first call") and *Your tone* (paste 1–3 of your own best messages). Every AI pitch follows
+  them.
+- **Settings → AI models → Picture reviews:** use a different AI for looking at website screenshots
+  and Instagram posts than for writing pitches (e.g. a cheap text model for pitches + free Gemini for
+  pictures).
+- **Settings → AI usage & budget:** every AI request this month with its tokens, an estimated cost
+  in ₹ (enter your provider's prices per million tokens; free providers count as ₹0), a daily chart,
+  a CSV export, and a **monthly budget**: when it's reached, paid AI pauses until next month and new
+  leads get template pitches marked "AI pending". Free models keep working.
+
 ## Instagram audit (spare account)
 
 NextLead checks the Instagram profiles it finds on businesses' websites: followers, posts,

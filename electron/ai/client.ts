@@ -10,6 +10,8 @@ import { getSecret, getSettings } from '../settings'
 import { log } from '../logger'
 import { acquire, DailyLimitError, markDailyQuotaExhausted } from './limiter'
 import { providerInfo, type AiProviderInfo } from '@shared/aiProviders'
+import { BudgetError, checkBudget, recordUsage } from './usage'
+import { notifyAlways } from '../desktop'
 
 export class AiKeyError extends Error {}
 export class AiError extends Error {}
@@ -32,8 +34,21 @@ export function imagePart(file: string): Part | null {
 
 // ---------- Which provider ----------
 
+export type AiPurpose = 'text' | 'vision'
+
+/** Pitches and other text use the main provider; picture reviews can use another one. */
+export function providerFor(purpose: AiPurpose = 'text'): { p: AiProviderInfo; model: string } {
+  const ai = getSettings().ai
+  if (purpose === 'vision' && ai.visionProvider && ai.visionProvider !== 'same') {
+    const p = providerInfo(ai.visionProvider)
+    return { p, model: ai.visionModel.trim() || p.defaultModel }
+  }
+  const p = providerInfo(ai.provider)
+  return { p, model: ai.model.trim() || p.defaultModel }
+}
+
 export function currentProvider(): AiProviderInfo {
-  return providerInfo(getSettings().ai.provider)
+  return providerFor('text').p
 }
 
 function baseUrl(p: AiProviderInfo): string {
@@ -49,8 +64,8 @@ async function providerKey(p: AiProviderInfo): Promise<string | null> {
 }
 
 /** Ready to use: a key saved (or no key needed for a local / custom server with an address). */
-export async function hasKey(): Promise<boolean> {
-  const p = currentProvider()
+export async function hasKey(purpose: AiPurpose = 'text'): Promise<boolean> {
+  const p = providerFor(purpose).p
   if (p.id === 'ollama') return true
   if (p.id === 'compatible') return !!getSettings().ai.customUrl.trim()
   return !!(await providerKey(p))
@@ -66,9 +81,9 @@ export async function aiActive(): Promise<boolean> {
   return aiEnabled() && (await hasKey())
 }
 
-/** The chosen model can read images (website screenshots, Instagram grids). */
-export function visionAvailable(): boolean {
-  return currentProvider().vision
+/** The model for picture reviews can read images and is ready (website screenshots, Instagram grids). */
+export async function visionReady(): Promise<boolean> {
+  return providerFor('vision').p.vision && (await hasKey('vision'))
 }
 
 // ---------- Errors ----------
@@ -156,14 +171,21 @@ function geminiClient(apiKey: string): GoogleGenAI {
   })
 }
 
-async function generate(p: AiProviderInfo, key: string | null, req: Request): Promise<string> {
+interface Generated {
+  text: string
+  inputTokens: number
+  outputTokens: number
+}
+
+async function generate(p: AiProviderInfo, key: string | null, req: Request): Promise<Generated> {
   if (p.api === 'gemini') {
     const res = await geminiClient(key ?? '').models.generateContent({
       model: req.model,
       contents: [{ role: 'user', parts: req.parts }],
       config: { responseMimeType: 'application/json', ...(req.jsonSchema ? { responseJsonSchema: req.jsonSchema } : {}), temperature: req.temperature }
     })
-    return res.text ?? ''
+    const u = res.usageMetadata
+    return { text: res.text ?? '', inputTokens: u?.promptTokenCount ?? 0, outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0) }
   }
 
   if (p.api === 'anthropic') {
@@ -177,7 +199,11 @@ async function generate(p: AiProviderInfo, key: string | null, req: Request): Pr
       headers: { 'content-type': 'application/json', 'x-api-key': key ?? '', 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: req.model, max_tokens: 2000, temperature: req.temperature, system: JSON_ONLY, messages: [{ role: 'user', content }] })
     })
-    return (data?.content ?? []).filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('')
+    return {
+      text: (data?.content ?? []).filter((c: any) => c?.type === 'text').map((c: any) => c.text).join(''),
+      inputTokens: data?.usage?.input_tokens ?? 0,
+      outputTokens: data?.usage?.output_tokens ?? 0
+    }
   }
 
   // OpenAI-style /chat/completions (OpenAI, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Ollama, …)
@@ -215,7 +241,11 @@ async function generate(p: AiProviderInfo, key: string | null, req: Request): Pr
     } else throw err
   }
   const msg = data?.choices?.[0]?.message?.content
-  return typeof msg === 'string' ? msg : Array.isArray(msg) ? msg.map((m: any) => m?.text ?? '').join('') : ''
+  return {
+    text: typeof msg === 'string' ? msg : Array.isArray(msg) ? msg.map((m: any) => m?.text ?? '').join('') : '',
+    inputTokens: data?.usage?.prompt_tokens ?? 0,
+    outputTokens: data?.usage?.completion_tokens ?? 0
+  }
 }
 
 async function listModels(p: AiProviderInfo, key: string | null): Promise<string[]> {
@@ -235,10 +265,24 @@ async function listModels(p: AiProviderInfo, key: string | null): Promise<string
   return [...new Set(ids)].sort().slice(0, 400)
 }
 
+// ---------- Budget ----------
+
+let budgetToldMonth = ''
+function budgetReachedOnce(err: BudgetError): void {
+  if (!(err instanceof BudgetError)) return
+  const month = new Date().toISOString().slice(0, 7)
+  if (budgetToldMonth === month) return
+  budgetToldMonth = month
+  log.warn(err.message)
+  notifyAlways('AI budget reached', `This month's AI budget (₹${err.budgetInr}) is used up. New leads get template pitches until next month, or raise the budget in Settings.`, '/settings?tab=AI%20usage%20%26%20budget')
+}
+
 // ---------- Public API ----------
 
 export interface JsonCall<T> {
   label: string
+  /** 'vision' = a picture review (can use its own provider/model). */
+  purpose?: AiPurpose
   parts: Part[]
   schema: ZodType<T>
   jsonSchema: object
@@ -253,19 +297,28 @@ export interface JsonCall<T> {
  */
 export async function callJson<T>(call: JsonCall<T>): Promise<T> {
   if (!aiEnabled()) throw new AiOffError('AI mode is off')
-  const p = currentProvider()
+  const purpose = call.purpose ?? 'text'
+  const { p, model } = providerFor(purpose)
   const key = await providerKey(p)
-  if (!(await hasKey())) throw new AiKeyError(`No ${p.name} key set`)
-  const model = getSettings().ai.model.trim() || p.defaultModel
+  if (!(await hasKey(purpose))) throw new AiKeyError(`No ${p.name} key set`)
   if (!model) throw new AiKeyError(`Choose a model for ${p.name} in Settings → AI models.`)
+  try {
+    checkBudget(p.id, model)
+  } catch (err) {
+    budgetReachedOnce(err as BudgetError)
+    throw err
+  }
   let badJson = 0
   let rateLimited = 0
   for (;;) {
     await acquire(call.shouldStop)
     let text: string
     try {
-      text = await generate(p, key, { model, parts: call.parts, jsonSchema: call.jsonSchema, temperature: 0.4 })
+      const g = await generate(p, key, { model, parts: call.parts, jsonSchema: call.jsonSchema, temperature: 0.4 })
+      text = g.text
+      recordUsage({ provider: p.id, model, purpose, label: call.label, inputTokens: g.inputTokens, outputTokens: g.outputTokens, ok: true })
     } catch (err) {
+      recordUsage({ provider: p.id, model, purpose, label: call.label, ok: false, error: errorText(err) })
       if (err instanceof AiError) throw err
       const kind = classify(err)
       if (kind === 'daily') {
@@ -298,13 +351,12 @@ export async function callJson<T>(call: JsonCall<T>): Promise<T> {
 }
 
 /** Settings → "Test": a tiny request, plus the list of models this key can use. */
-export async function testKey(): Promise<{ ok: boolean; message: string; models: string[] }> {
-  const p = currentProvider()
+export async function testKey(purpose: AiPurpose = 'text'): Promise<{ ok: boolean; message: string; models: string[] }> {
+  const { p, model } = providerFor(purpose)
   const key = await providerKey(p)
-  if (!(await hasKey())) {
+  if (!(await hasKey(purpose))) {
     return { ok: false, message: p.id === 'compatible' ? 'Enter the server address first.' : 'No key saved yet.', models: [] }
   }
-  const model = getSettings().ai.model.trim() || p.defaultModel
   let models: string[] = []
   try {
     models = await listModels(p, key)
@@ -318,7 +370,9 @@ export async function testKey(): Promise<{ ok: boolean; message: string; models:
   if (!model) return { ok: models.length > 0, message: 'Connected. Now pick a model from the list below.', models }
   try {
     await acquire()
-    const text = await generate(p, key, { model, parts: [{ text: 'Reply with this JSON only: {"ok": true}' }], temperature: 0 })
+    const g = await generate(p, key, { model, parts: [{ text: 'Reply with this JSON only: {"ok": true}' }], temperature: 0 })
+    recordUsage({ provider: p.id, model, purpose: 'test', label: 'Test connection', inputTokens: g.inputTokens, outputTokens: g.outputTokens, ok: true })
+    const text = g.text
     const ok = /"ok"\s*:\s*true/.test(text)
     return { ok, message: ok ? `Connected to ${p.name} with ${model}.` : `Connected, but ${model} gave an unexpected answer.`, models }
   } catch (err) {

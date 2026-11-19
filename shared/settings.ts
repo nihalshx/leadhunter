@@ -30,6 +30,15 @@ export interface ScoringWeights {
   lowReputation: number
 }
 
+export interface AiPrice {
+  provider: string
+  model: string
+  /** US$ per 1 million input tokens. */
+  input: number
+  /** US$ per 1 million output tokens. */
+  output: number
+}
+
 export interface AppSettings {
   theme: ThemeMode
   /** Named filter sets on the Leads screen. */
@@ -45,6 +54,16 @@ export interface AppSettings {
     ollamaUrl: string
     /** Address for "Other (OpenAI-compatible)", e.g. http://localhost:1234/v1 for LM Studio. */
     customUrl: string
+    /** Picture reviews (website screenshots, Instagram grids): 'same' or another provider. */
+    visionProvider: AiProviderId | 'same'
+    /** Model for picture reviews ('' = that provider's suggested model). */
+    visionModel: string
+    /** Your prices in US$ per 1 million tokens (input / output), to estimate cost. */
+    prices: AiPrice[]
+    /** Stop AI for the month once the estimated cost reaches this many rupees (0 = no limit). */
+    monthlyBudgetInr: number
+    /** Rupees per US dollar, for showing costs in ₹. */
+    usdToInr: number
     requestsPerMinute: number
     requestsPerDay: number
     usePageSpeed: boolean
@@ -60,6 +79,10 @@ export interface AppSettings {
     ownerName: string
     services: AgencyService[]
     pitchLanguage: string
+    /** Rules every AI pitch follows, one per line ("never mention price first"). */
+    pitchRules: string
+    /** 1–3 of your own best messages; the AI copies their tone. */
+    styleExamples: string
   }
   scraping: {
     minDelaySec: number
@@ -161,6 +184,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     model: 'gemini-flash-lite-latest',
     ollamaUrl: 'http://localhost:11434/v1',
     customUrl: '',
+    visionProvider: 'same',
+    visionModel: '',
+    prices: [],
+    monthlyBudgetInr: 0,
+    usdToInr: 88,
     requestsPerMinute: 8,
     requestsPerDay: 200,
     usePageSpeed: false
@@ -181,7 +209,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
       { name: 'Meta / Google Ads', startingPrice: '' },
       { name: 'WhatsApp / automation', startingPrice: '' }
     ],
-    pitchLanguage: 'English'
+    pitchLanguage: 'English',
+    pitchRules: '',
+    styleExamples: ''
   },
   scraping: {
     minDelaySec: 2,
