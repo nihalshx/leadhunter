@@ -280,5 +280,28 @@ export const MIGRATIONS: string[] = [
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   CREATE INDEX idx_proposals_business ON proposals(business_id);
+  `,
+
+  /* v9: follow-up sequences (day 1 WhatsApp → day 3 call → …) and which leads are on one */ `
+  CREATE TABLE sequences (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL,
+    steps_json TEXT NOT NULL,                  -- [{ day, kind: whatsapp|call, text }]
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE TABLE sequence_runs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    sequence_id INTEGER NOT NULL REFERENCES sequences(id) ON DELETE CASCADE,
+    start_date  TEXT NOT NULL,                 -- YYYY-MM-DD = day 1
+    step        INTEGER NOT NULL DEFAULT 0,    -- index of the next step to do
+    status      TEXT NOT NULL DEFAULT 'active', -- active | done | stopped
+    stop_reason TEXT,
+    history_json TEXT NOT NULL DEFAULT '[]',   -- [{ step, at, result: done|skipped }]
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX idx_sequence_runs_business ON sequence_runs(business_id, status);
+  INSERT INTO sequences (name, steps_json) VALUES ('Standard follow-up', '[{"day":1,"kind":"whatsapp","text":"{pitch}"},{"day":3,"kind":"call","text":"Call and ask if they saw your WhatsApp message."},{"day":7,"kind":"whatsapp","text":"Hi, just following up on my message about {name}. Would a quick 10-minute chat this week work? — {owner}, {agency}"}]');
   `
 ]

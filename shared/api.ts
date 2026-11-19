@@ -15,6 +15,8 @@ import type { McpStatus } from './mcp'
 import type { LiveBrowserFrame, LiveBrowserInput, LiveBrowserWhich } from './liveBrowser'
 import type { MeetingView, StartMeetingInput } from './meetings'
 import type { ActivityData } from './activity'
+import type { PipelineColumn, PipelineQuery } from './pipeline'
+import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
 import type { UpdateStatus } from './updates'
 import type { LocalAiStatus } from './localAi'
@@ -213,6 +215,22 @@ export interface NextLeadApi {
   activity: {
     /** Calls and meetings per day for the last `weeks` weeks (default 53), with streaks. */
     get(weeks?: number): Promise<ActivityData>
+  }
+  pipeline: {
+    get(q?: PipelineQuery): Promise<PipelineColumn[]>
+  }
+  sequences: {
+    list(): Promise<Sequence[]>
+    save(input: { id?: number | null; name: string; steps: SequenceStep[] }): Promise<Sequence[]>
+    remove(id: number): Promise<Sequence[]>
+    /** Starts today; closed leads are skipped. */
+    start(businessIds: number[], sequenceId: number): Promise<{ started: number; skipped: number }>
+    stop(businessId: number): Promise<void>
+    /** The lead's current (or last) sequence. */
+    run(businessId: number): Promise<SequenceRunView | null>
+    /** Steps due today or earlier. */
+    tasks(): Promise<SequenceTask[]>
+    complete(runId: number, result?: 'done' | 'skipped'): Promise<SequenceRunView | null>
   }
   deals: {
     get(businessId: number): Promise<Deal | null>

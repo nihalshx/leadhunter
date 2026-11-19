@@ -30,6 +30,7 @@ import type { LeadChange } from '@shared/schedules'
 import { googleCalendarLink } from '@shared/calendar'
 import { LeadMeetingsPanel } from '@/components/MeetingRecording'
 import { DealPanel, ProposalsPanel } from '@/components/Deals'
+import { LeadSequencePanel } from '@/components/Sequences'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -215,6 +216,7 @@ export function LeadDetailPage() {
           <LeadChangesPanel leadId={lead.id} />
           <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
           <DealPanel lead={lead} onChange={setLead} />
+          <LeadSequencePanel leadId={lead.id} status={lead.status} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>

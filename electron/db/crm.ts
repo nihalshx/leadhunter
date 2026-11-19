@@ -278,7 +278,8 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
     .all(today, ...CLOSED_STATUSES)
     .map(toQueueRow)
   const fresh = db
-    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?) ORDER BY score DESC, b.id LIMIT 100`)
+    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
+        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') ORDER BY score DESC, b.id LIMIT 100`)
     .all(today)
     .map(toQueueRow)
   return { due, fresh, today }

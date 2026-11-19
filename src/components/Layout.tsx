@@ -18,7 +18,8 @@ import {
   Sparkles,
   Sun,
   Users,
-  Flame
+  Flame,
+  Kanban
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
@@ -49,6 +50,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Work',
     items: [
       { to: '/leads', label: 'Leads', icon: Users },
+      { to: '/pipeline', label: 'Pipeline', icon: Kanban },
       { to: '/meetings', label: 'Meetings', icon: Mic },
       { to: '/export', label: 'Export', icon: FileSpreadsheet }
     ]
@@ -86,7 +88,9 @@ function useDueCount() {
   useEffect(() => {
     let alive = true
     const load = () =>
-      void api.dashboard.get().then((d) => alive && setDue({ n: d.today.overdue + d.today.dueToday, overdue: d.today.overdue > 0 }))
+      void Promise.all([api.dashboard.get(), api.sequences.tasks()]).then(
+        ([d, tasks]) => alive && setDue({ n: d.today.overdue + d.today.dueToday + tasks.length, overdue: d.today.overdue > 0 })
+      )
     load()
     window.addEventListener('nextlead:activity', load)
     window.addEventListener('focus', load)
@@ -159,7 +163,7 @@ export function Layout() {
       <main className="min-w-0 flex-1 overflow-y-auto">
         <RecordingBar />
         <UpdateBanner />
-        <div className="mx-auto max-w-[1360px] px-8 py-8">
+        <div className={cn('mx-auto px-8 py-8', location.pathname === '/pipeline' ? 'max-w-none' : 'max-w-[1360px]')}>
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />
           </ErrorBoundary>

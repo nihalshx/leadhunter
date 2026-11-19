@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
+import { SequenceTasksCard } from '@/components/Sequences'
+import type { SequenceTask } from '@shared/sequences'
 
 /** Quick outcome buttons, with their keyboard keys. */
 const QUICK: { outcome: CallOutcome; key: string; tone: string }[] = [
@@ -29,7 +31,15 @@ export function CallTrackerPage() {
   const [note, setNote] = useState('')
   const noteRef = useRef<HTMLInputElement>(null)
 
-  const refresh = useCallback(() => api.crm.queue().then(setQueue), [])
+  const [tasks, setTasks] = useState<SequenceTask[]>([])
+  const refresh = useCallback(
+    () =>
+      Promise.all([api.crm.queue(), api.sequences.tasks()]).then(([q, t]) => {
+        setQueue(q)
+        setTasks(t)
+      }),
+    []
+  )
   useEffect(() => {
     void refresh()
   }, [refresh])
@@ -87,7 +97,7 @@ export function CallTrackerPage() {
   }, [selected])
 
   if (!queue) return null
-  if (!rows.length) {
+  if (!rows.length && !tasks.length) {
     return (
       <>
         <PageHeader title="Call Tracker" description="Today's follow-ups and the best new leads to call." />
@@ -185,6 +195,7 @@ export function CallTrackerPage() {
         </span>
       </div>
       <div className="space-y-6">
+        <SequenceTasksCard tasks={tasks} onChange={() => void refresh()} />
         <Card className="overflow-hidden">
           <CardHeader
             title={

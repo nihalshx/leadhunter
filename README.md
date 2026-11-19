@@ -269,6 +269,25 @@ empty = ongoing), and save. Home then shows a **Revenue** card: money this month
 recurring** (retainers running now), total earned so far, a 6-month chart, and which business
 types and areas convert best for you.
 
+### Pipeline board
+
+**Pipeline** (sidebar) shows every lead in a column per status: New, No answer, Call back,
+Interested, Meeting set, Won (**Show closed** adds Not interested and Lost). Drag a card to
+another column to change its status, or hover a card and use its **Move to…** menu. Cards show the
+score, the follow-up date (red when overdue), the deal or proposal value, and whether the lead is on
+a follow-up sequence. Column headers show how many leads and how much money sit in each stage.
+
+### Follow-up sequences
+
+A sequence is a short plan of touches, e.g. **Day 1 WhatsApp → Day 3 call → Day 7 WhatsApp**.
+Start one from a lead's page (**Follow-up sequence → Start**) or for many leads at once (select
+them in **Leads → Start follow-up sequence…**). Each day the due steps appear at the top of the
+**Call Tracker**: press **Open WhatsApp** (the message is filled in, you press Send), then **I sent
+it**; or call and log the call (that ticks off a call step). **Skip** moves on. NextLead never sends
+anything by itself. A sequence stops on its own when the lead becomes Interested, Meeting set, Won,
+Not interested or Lost. Edit or add sequences in **Settings → Follow-up sequences**; messages can
+use {name}, {area}, {owner}, {agency} and {pitch} (the lead's own opening message).
+
 ### Voice call notes
 
 After a call, press **Voice note** (lead page) or **V** (Call Tracker), speak, then press **Stop**. The

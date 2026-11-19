@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import type { Sequence } from '@shared/sequences'
 import {
   createColumnHelper,
   flexRender,
@@ -209,8 +210,10 @@ export function LeadsPage() {
   const [filters, setFilters] = useState<LeadFilters>(() => ({
     ...EMPTY_FILTERS,
     searchId: params.get('search') ? Number(params.get('search')) : null,
-    newOnly: params.get('new') === '1'
+    newOnly: params.get('new') === '1',
+    status: params.get('status') ?? EMPTY_FILTERS.status
   }))
+  const [sequences, setSequences] = useState<Sequence[]>([])
   const [views, setViews] = useState<SavedView[]>([])
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
@@ -223,6 +226,7 @@ export function LeadsPage() {
     void reload()
     api.jobs.list().then(setJobs)
     api.settings.get().then((s) => setViews(s.savedViews as unknown as SavedView[]))
+    api.sequences.list().then(setSequences)
     // Refresh while a search is running.
     const off = api.jobs.onUpdate(() => void reload())
     return off
@@ -311,6 +315,13 @@ export function LeadsPage() {
     toast(`${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} set to “${status}”`)
     await reload()
   }
+  async function bulkSequence(id: number) {
+    if (!id) return
+    const r = await api.sequences.start(selectedIds, id)
+    toast(`${r.started} lead${r.started === 1 ? '' : 's'} put on “${sequences.find((x) => x.id === id)?.name}”${r.skipped ? ` · ${r.skipped} skipped (already closed)` : ''}`)
+    void reload()
+  }
+
   async function bulkDelete() {
     if (!window.confirm(`Delete ${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} for good? Their notes, call logs and screenshots are deleted too. This can't be undone.`)) return
     const n = await api.leads.remove(selectedIds)
@@ -476,6 +487,16 @@ export function LeadsPage() {
               <option key={st}>{st}</option>
             ))}
           </Select>
+          {sequences.length > 0 && (
+            <Select className="h-8 w-52" value="" onChange={(e) => bulkSequence(Number(e.target.value))}>
+              <option value="">Start follow-up sequence…</option>
+              {sequences.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.name}
+                </option>
+              ))}
+            </Select>
+          )}
           <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
             <Download className="h-3.5 w-3.5" /> Export selected
           </Button>

@@ -26,9 +26,10 @@ import { VoiceSettingsTab } from '@/components/VoiceSettings'
 import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
+import { SequencesSettings } from '@/components/Sequences'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Agency profile', 'Follow-up sequences', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -143,6 +144,7 @@ export function SettingsPage() {
           {tab === 'Voice notes' && <VoiceSettingsTab s={draft} update={update} dirty={dirty} />}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
+          {tab === 'Follow-up sequences' && <SequencesSettings />}
           {tab === 'Google Sheets' && <SheetsTab s={draft} update={update} />}
           {tab === 'Telegram & webhooks' && (
             <>

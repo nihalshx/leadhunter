@@ -148,6 +148,19 @@ const api: NextLeadApi = {
   activity: {
     get: (weeks) => invoke('activity:get', weeks)
   },
+  pipeline: {
+    get: (q) => invoke('pipeline:get', q ?? {})
+  },
+  sequences: {
+    list: () => invoke('sequences:list'),
+    save: (input) => invoke('sequences:save', input),
+    remove: (id) => invoke('sequences:delete', id),
+    start: (ids, sequenceId) => invoke('sequences:start', ids, sequenceId),
+    stop: (businessId) => invoke('sequences:stop', businessId),
+    run: (businessId) => invoke('sequences:run', businessId),
+    tasks: () => invoke('sequences:tasks'),
+    complete: (runId, result) => invoke('sequences:complete', runId, result)
+  },
   deals: {
     get: (id) => invoke('deals:get', id),
     save: (d) => invoke('deals:save', d),

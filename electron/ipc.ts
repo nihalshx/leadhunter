@@ -35,6 +35,8 @@ import {
 import type { StartMeetingInput } from '@shared/meetings'
 import { getActivity } from './activity'
 import { deleteDeal, getDeal, revenueSummary, saveDeal } from './deals'
+import { pipeline } from './pipeline'
+import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
 import { createProposal, deleteProposal, importLogo, listProposals, logoPreview, openProposal, proposalDraft, showProposal } from './proposal'
 import { transcribeWithGemini } from './ai/client'
 import { cancelDownload, deleteModel, downloadModel, localStatus } from './ai/local'
@@ -166,7 +168,9 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('leads:setStatus', (ids: number[], status: string) => {
     if (!(CRM_STATUSES as readonly string[]).includes(status)) throw new Error(`Unknown status: ${status}`)
-    setStatusForLeads((Array.isArray(ids) ? ids : []).map(Number), status)
+    const list = (Array.isArray(ids) ? ids : []).map(Number)
+    setStatusForLeads(list, status)
+    stopForStatus(list, status)
   })
 
   handle('data:sizes', () => dataSizes())
@@ -185,10 +189,12 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('crm:update', (id: number, patch) => {
     updateCrm(Number(id), patch ?? {})
+    if (patch?.status) stopForStatus([Number(id)], patch.status)
     return getLeadDetail(Number(id))
   })
   handle('crm:logCall', (id: number, input) => {
     logCall(Number(id), input)
+    afterCallLogged(Number(id))
     return getLeadDetail(Number(id))
   })
   handle('crm:deleteCall', (callId: number, leadId: number) => {
@@ -290,6 +296,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
 
   handle('mcp:status', () => mcpStatus())
 
+  listenForSequenceEvents()
+  handle('pipeline:get', (q) => pipeline(q ?? {}))
+  handle('sequences:list', () => listSequences())
+  handle('sequences:save', (input) => saveSequence(input))
+  handle('sequences:delete', (id: number) => deleteSequence(Number(id)))
+  handle('sequences:start', (ids: number[], sequenceId: number) => startSequence((Array.isArray(ids) ? ids : []).map(Number), Number(sequenceId)))
+  handle('sequences:stop', (businessId: number) => stopSequence(Number(businessId)))
+  handle('sequences:run', (businessId: number) => getRun(Number(businessId)))
+  handle('sequences:tasks', () => tasksDue())
+  handle('sequences:complete', (runId: number, result?: 'done' | 'skipped') => completeStep(Number(runId), result === 'skipped' ? 'skipped' : 'done'))
   handle('deals:get', (id: number) => getDeal(Number(id)))
   handle('deals:save', (d) => saveDeal(d))
   handle('deals:delete', (id: number) => deleteDeal(Number(id)))
