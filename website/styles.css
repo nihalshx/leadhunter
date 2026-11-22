@@ -1714,3 +1714,8 @@ body::after {
     background: var(--card);
   }
 }
+
+/* The hero rings are decorative: never let them make the page scroll sideways. */
+html {
+  overflow-x: clip;
+}
