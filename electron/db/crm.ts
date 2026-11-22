@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { updateRecentlyOpened } from '../radar'
 import { freezeAtFirstCall } from '../review'
 import { log } from '../logger'
 import { computeEstimate, estimatePitchLine } from '../estimate'
@@ -47,7 +48,7 @@ export function todayLocal(offsetDays = 0): string {
 function gatherFacts(businessId: number): LeadFacts | null {
   const db = getDb()
   const b = db
-    .prepare('SELECT name, category, area, city, rating, review_count, website_url, updated_at FROM businesses WHERE id = ?')
+    .prepare('SELECT name, category, area, city, rating, review_count, website_url, updated_at, radar_kind FROM businesses WHERE id = ?')
     .get(businessId) as any
   if (!b) return null
   const wa = db.prepare('SELECT data_json, ai_score FROM website_audits WHERE business_id = ?').get(businessId) as any
@@ -95,13 +96,19 @@ function gatherFacts(businessId: number): LeadFacts | null {
     adLibrary: adCheck('adlibrary'),
     adsTransparency: adCheck('adstransparency'),
     mapsCheckedAt: b.updated_at ? String(b.updated_at).replace(' ', 'T') + (String(b.updated_at).endsWith('Z') ? '' : 'Z') : null,
-    reviewsCheckedAt: rvRow?.checked_at ?? null
+    reviewsCheckedAt: rvRow?.checked_at ?? null,
+    recentlyOpened: b.radar_kind === 'recently_opened'
   }
 }
 
 /** Recalculate one lead's score, problems, services and (rules) pitch. */
 export function scoreBusiness(businessId: number): LeadInsights | null {
   recomputeExclusion(businessId)
+  try {
+    updateRecentlyOpened(businessId)
+  } catch (err) {
+    log.warn('Radar flag failed', err)
+  }
   const facts = gatherFacts(businessId)
   if (!facts) return null
   try {

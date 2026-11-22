@@ -180,6 +180,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
     if (f.mobileOnly && l.phoneType !== 'mobile') return false
     if (f.callableOnly && !l.callable) return false
     if (!f.showExcluded && l.excludedReason) return false
+    if (f.recentlyOpened && !l.radarKind) return false
     if (text) {
       const hay = `${l.name} ${l.category ?? ''} ${l.area ?? ''} ${l.city ?? ''} ${l.phoneDisplay ?? ''} ${l.phoneE164 ?? ''} ${l.address ?? ''}`.toLowerCase()
       if (!hay.includes(text)) return false
@@ -216,6 +217,7 @@ const CHECKS: [keyof LeadFilters, string][] = [
   ['hasEmail', 'Has email'],
   ['mobileOnly', 'Mobile only'],
   ['callableOnly', 'Callable only'],
+  ['recentlyOpened', 'New businesses (radar)'],
   ['showExcluded', 'Show excluded']
 ]
 

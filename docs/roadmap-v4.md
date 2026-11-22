@@ -33,7 +33,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 9 | Feature 5: rival alerts as a daily Telegram digest | built |
 | 10 | Feature 6: review screen + learning score (R8) | built |
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | built |
-| 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | |
+| 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | built |
 | 13 | Feature 8: template detection (off by default) | |
 | 14 | Simple CRM upgrade (Part C) | |
 | 15 | Callback date + time (D1) | |
@@ -41,6 +41,29 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 12 — Feature 7: new-business radar (built)
+
+- Migration v19: `businesses.first_seen_at`, `lead_source`; `watched_domains`; `ct_keywords` (last cert id per market +
+  keyword). `radar_kind` came with v18.
+- **7a Recently opened** (on by default): Maps "Opened recently / New business / Opening soon" label (texts in
+  `selectors.json`, read by the place-page reader), first review < 180 days (only when every review was read), or
+  ≤ 10 reviews and not found by an earlier search of the same area. Score bonus `recentlyOpened` (15, editable),
+  first in Review, Leads filter **New businesses (radar)**, a one-time "Recently opened" alert in the digest.
+- **7b New websites** (off for India by default, note when turned on — R7): Settings → **Radar**, one list per
+  market (keywords + endings). `ct_poll` tasks (source `crtsh`, 30 s timeout, retries/backoff, circuit breaker,
+  every 6 h per keyword, only cert IDs above the last seen, ≤ 500 rows). `parseCrtsh` (pure, fixture test):
+  whole-token keywords (end-of-word only for ≥ 5 letters), allowed endings, no hosting/service subdomains, no ID-like
+  names. `domain_audit` tasks: parked / for sale / coming soon → again in 14 days; else phones/emails, match by
+  website host or E.164, or a new lead (source "New domain", country from the ending). Hit rate shown;
+  < 2 % over 30 days → suggests turning it off. crt.sh was down (502) during the build; the fixture is hand-made in its
+  JSON format.
+- **7c Ads** (off by default; hot leads only, 14-day cache): Meta Ad Library by Facebook page handle (else name) in
+  the lead's country, and Google Ads Transparency by website domain, both in the hidden `persist:web` window under the
+  browser lock with caps 100/day. Texts checked live 22 Nov ("~990 results" / "No ads match…", "~2K ads" / "0 ads").
+  Login/check pages pause the source. Results → `ad_checks` → three-state ads, "No ads found" confidence, snapshots
+  (`adlib_active_ads`), `started_ads` / `stopped_ads` alerts, rival `rival_started_ads`. Lead detail **Check ads now**.
+  Self-test adds an Ad Library check when ad checks are on.
 
 ## Step 11 — R6: start with the computer, catch up, stay awake while working (built)
 

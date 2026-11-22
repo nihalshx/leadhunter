@@ -42,6 +42,8 @@ export interface LeadRow {
   adsState: AdsState
   /** Low end of the money estimate (only when it may be shown: high confidence, not hidden). */
   estimateLow: number | null
+  /** Radar: recently_opened | new_domain | null */
+  radarKind: string | null
   estimateCurrency: string | null
   emailCount: number
   socialCount: number
@@ -68,6 +70,7 @@ export interface LeadPhone {
 
 export interface LeadDetail {
   id: number
+  radarKind: string | null
   /** On the never-pitch list (null = may be pitched). */
   excludedReason: string | null
   name: string
@@ -121,6 +124,7 @@ export interface LeadFilters {
   callableOnly: boolean
   /** Also show leads on the never-pitch list (hidden by default). */
   showExcluded?: boolean
+  recentlyOpened?: boolean
 }
 
 export const EMPTY_FILTERS: LeadFilters = {

@@ -107,7 +107,7 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
 export function applyPlaceDetails(
   searchId: number,
   businessId: number,
-  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null },
+  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null; newLabel?: boolean },
   region: string
 ): void {
   const db = getDb()
@@ -122,6 +122,7 @@ export function applyPlaceDetails(
        WHERE id = ?`
     ).run(d.name, d.name, d.category, d.address, areaCityFromAddress(d.address).area, areaCityFromAddress(d.address).city, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
     addPhone(businessId, d.phone, region, 'maps')
+    if (d.newLabel) db.prepare("UPDATE businesses SET radar_kind = COALESCE(radar_kind, 'recently_opened') WHERE id = ?").run(businessId)
     markDetailsDone(searchId, businessId)
   })()
 }
@@ -177,6 +178,7 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  radar_kind: string | null
   est_low: number | null
   est_cur: string | null
   est_conf: string | null
@@ -222,7 +224,7 @@ export function listLeads(): LeadRow[] {
   const rows = getDb()
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
-         b.maps_url, b.created_at, b.excluded_reason, c.status,
+         b.maps_url, b.created_at, b.excluded_reason, b.radar_kind, c.status,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
          le.low AS est_low, le.currency AS est_cur, le.confidence AS est_conf,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
@@ -260,6 +262,7 @@ export function listLeads(): LeadRow[] {
     return {
       websiteStatus,
       excludedReason: r.excluded_reason ?? null,
+      radarKind: r.radar_kind ?? null,
       estimateLow: r.est_conf === 'high' && r.est_low != null && !hidden(r.category) ? r.est_low : null,
       estimateCurrency: r.est_cur ?? null,
       mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,

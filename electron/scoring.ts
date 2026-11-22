@@ -38,6 +38,8 @@ export interface LeadFacts {
   /** When Maps data (rating, reviews, website link) was last read. */
   mapsCheckedAt?: string | null
   reviewsCheckedAt?: string | null
+  /** Radar: opened recently (Feature 7a). */
+  recentlyOpened?: boolean
   /** Optional estimate line for the call opener (high confidence, low end only). */
   estimateLine?: string | null
 }
@@ -246,6 +248,15 @@ const RULES: Rule[] = [
     text: (f) => ((f.rating ?? 5) < 4 ? `Google rating only ${f.rating?.toFixed(1)}` : `Only ${f.reviewCount ?? 0} Google reviews`),
     spoken: (f) => ((f.rating ?? 5) < 4 ? 'your Google rating could be stronger' : 'you have only a few Google reviews so far'),
     services: ['Meta / Google Ads', 'SEO']
+  },
+  {
+    key: 'recentlyOpened',
+    weight: 'recentlyOpened',
+    source: 'maps',
+    applies: (f) => !!f.recentlyOpened,
+    text: () => 'Recently opened — new businesses need a website, Google profile and social media all at once',
+    spoken: () => 'you have recently opened, which is usually when a good website and social media help the most',
+    services: ['Website', 'Social media management / poster design', 'Meta / Google Ads']
   },
   {
     key: 'reviewComplaints',

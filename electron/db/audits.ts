@@ -89,6 +89,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
   return {
     id: b.id,
     excludedReason: b.excluded_reason ?? null,
+    radarKind: b.radar_kind ?? null,
     name: b.name,
     category: b.category,
     address: b.address,

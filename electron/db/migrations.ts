@@ -494,5 +494,29 @@ export const MIGRATIONS: string[] = [
   -- Leads that existed before the Review screen stay in the calling lists.
   INSERT INTO lead_decisions (business_id, decision, score_then, features_json, source)
     SELECT b.id, 'approve', li.opportunity_score, '[]', 'migration' FROM businesses b LEFT JOIN lead_insights li ON li.business_id = b.id;
+  `,
+
+  /* v19: new-business radar (Feature 7) */ `
+  ALTER TABLE businesses ADD COLUMN first_seen_at TEXT;
+  UPDATE businesses SET first_seen_at = created_at;
+  ALTER TABLE businesses ADD COLUMN lead_source TEXT;       -- NULL = Google Maps; 'new_domain'
+  CREATE TABLE watched_domains (
+    domain        TEXT PRIMARY KEY,
+    keyword       TEXT,
+    market        TEXT,
+    cert_id       INTEGER,
+    cert_seen_at  TEXT,
+    first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+    checked_at    TEXT,
+    status        TEXT NOT NULL DEFAULT 'new',               -- new | checked | parked | lead | matched | ignored | error
+    business_id   INTEGER REFERENCES businesses(id) ON DELETE SET NULL
+  );
+  CREATE TABLE ct_keywords (
+    market         TEXT NOT NULL,
+    keyword        TEXT NOT NULL,
+    last_cert_id   INTEGER NOT NULL DEFAULT 0,
+    last_polled_at TEXT,
+    PRIMARY KEY (market, keyword)
+  );
   `
 ]

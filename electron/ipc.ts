@@ -40,6 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { checkAdsNow, domainWatchStats, planAdChecks, planDomainWatch } from './radar'
 import { applyStarterWeights, applySuggested, decide, learningStatus, reviewQueue, rollbackWeights, undoDecision, weightHistory, type Decision } from './review'
 import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
 import { SCAN_LANGS, type ScanLang } from './reports/scanHtml'
@@ -323,6 +324,9 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('radar:stats', () => domainWatchStats())
+  handle('radar:pollNow', () => planDomainWatch() + planAdChecks())
+  handle('radar:checkAds', (id: number) => checkAdsNow(Number(id)))
   handle('review:queue', () => reviewQueue())
   handle('review:decide', (id: number, d: Decision) => {
     if (!['approve', 'skip', 'exclude'].includes(d)) throw new Error('Unknown decision')

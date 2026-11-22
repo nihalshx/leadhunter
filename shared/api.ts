@@ -270,6 +270,20 @@ export interface NextLeadApi {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
   }
+  /** New-business radar: domain watch, ad checks. */
+  radar: {
+    stats(): Promise<{
+      found30: number
+      leads30: number
+      hitRate: number | null
+      suggestOff: boolean
+      recent: { domain: string; keyword: string | null; market: string | null; status: string; businessId: number | null; firstSeenAt: string }[]
+    }>
+    /** Queue a domain-watch poll and ad checks for hot leads now. Returns how many tasks were added. */
+    pollNow(): Promise<number>
+    /** Check the Ad Library / Ads Transparency for one lead now (in the background). */
+    checkAds(businessId: number): Promise<number>
+  }
   /** Review screen: approve / skip / exclude new leads (A / S / X). */
   review: {
     queue(): Promise<ReviewQueue>

@@ -31,6 +31,8 @@ export interface ScoringWeights {
   weakPosters: number
   lowReputation: number
   reviewComplaints: number
+  /** Recently opened on Google Maps (radar, Feature 7a). */
+  recentlyOpened: number
 }
 
 export interface AiPrice {
@@ -88,6 +90,15 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** New-business radar (Feature 7). */
+  radar: {
+    /** Flag businesses that opened recently (new on Maps, first review < 6 months, few reviews in a new area). */
+    recentlyOpened: boolean
+    /** Check the Meta Ad Library and Google Ads Transparency for hot leads. */
+    adChecks: boolean
+    /** New websites from certificate logs, one list per market. Off for India by default (R7). */
+    domainWatch: { market: string; enabled: boolean; keywords: string[]; endings: string[] }[]
   }
   /** Review screen (Feature 6): approve / skip new leads before they reach the call lists. */
   review: {
@@ -247,7 +258,8 @@ export const DEFAULT_SCORING: ScoringWeights = {
   poorPosters: 12,
   weakPosters: 6,
   lowReputation: 5,
-  reviewComplaints: 6
+  reviewComplaints: 6,
+  recentlyOpened: 15
 }
 
 export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
@@ -266,7 +278,8 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   poorPosters: 'AI poster score 4 or below',
   weakPosters: 'AI poster score 5–6',
   lowReputation: 'Rating under 4.0 or under 20 reviews',
-  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)'
+  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)',
+  recentlyOpened: 'Recently opened (new on Google Maps)'
 }
 
 export const PITCH_LANGUAGES = [
@@ -310,6 +323,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }] },
   review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
   estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },
   evidence: { staleDays: 30 },

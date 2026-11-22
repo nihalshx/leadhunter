@@ -27,7 +27,8 @@ function build(p: SelectorPack) {
     MAPS_FIELDS: { ...p.mapsFields },
     MAPS_URL: { dataId: re(p.mapsUrl.dataId), latLng: re(p.mapsUrl.latLng), placeId: re(p.mapsUrl.placeId) },
     INSTAGRAM: { ...p.instagram, dataResponse: re(p.instagram.dataResponse), challengeUrl: re(p.instagram.challengeUrl), loginUrl: re(p.instagram.loginUrl) },
-    REVIEWS: { ...p.reviews, tabText: re(p.reviews.tabText), newestText: re(p.reviews.newestText), ownerReplyText: re(p.reviews.ownerReplyText) }
+    REVIEWS: { ...p.reviews, tabText: re(p.reviews.tabText), newestText: re(p.reviews.newestText), ownerReplyText: re(p.reviews.ownerReplyText) },
+    ADS: { ...p.ads }
   }
 }
 
@@ -54,6 +55,7 @@ export function applySelectorPack(p: SelectorPack): void {
   Object.assign(MAPS_URL, next.MAPS_URL)
   Object.assign(INSTAGRAM, next.INSTAGRAM, { base: INSTAGRAM.base })
   Object.assign(REVIEWS, next.REVIEWS)
+  Object.assign(ADS, next.ADS)
   selectorsVersion = p.version
 }
 
@@ -112,6 +114,7 @@ export function placeDomScript(): string {
     reviewCount,
     hours: Object.keys(hours).length ? hours : null,
     url: location.href,
+    newLabel: (() => { const m = q('div[role="main"]'); const t = m ? m.innerText : ''; return (${JSON.stringify(MAPS.newTexts)}).some((x) => t.includes(x)); })(),
     foundBy
   };
 })()`
@@ -133,6 +136,8 @@ export const INSTAGRAM = {
 // opens the Reviews tab, sorts by Newest and reads the review cards. No reviewer names are kept.
 
 export const REVIEWS = initial.REVIEWS
+/** Meta Ad Library / Google Ads Transparency pages (Feature 7c). */
+export const ADS = initial.ADS
 
 /** Runs in the place page after the Reviews tab is open: reads the review cards. */
 export const REVIEWS_DOM_SCRIPT = `(() => {

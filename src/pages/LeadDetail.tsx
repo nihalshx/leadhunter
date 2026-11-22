@@ -146,6 +146,7 @@ export function LeadDetailPage() {
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
+              {lead.radarKind && <Badge tone="primary">{lead.radarKind === 'recently_opened' ? 'Recently opened' : lead.radarKind === 'new_domain' ? 'New website' : lead.radarKind}</Badge>}
               <ExcludeControl lead={lead} onChange={() => void api.leads.get(lead.id).then(setLead)} />
             </div>
             </div>
@@ -513,6 +514,14 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         <div>
           <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Problems found</h4>
           <ProblemList problems={ins.problems} staleDays={staleDays} onRecheck={onRecheck} />
+          <button
+            type="button"
+            className="mt-2 text-xs text-link hover:underline"
+            title="Looks in the Meta Ad Library and Google Ads Transparency (in the background, a minute or two)"
+            onClick={() => void api.radar.checkAds(lead.id).then((n) => toast(n ? 'Checking ads in the background — the problems update when done' : 'Already queued'))}
+          >
+            Check ads now
+          </button>
         </div>
         {ins.services.length > 0 && (
           <div>

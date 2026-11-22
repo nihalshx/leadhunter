@@ -163,6 +163,11 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  radar: {
+    stats: () => invoke('radar:stats'),
+    pollNow: () => invoke('radar:pollNow'),
+    checkAds: (id) => invoke('radar:checkAds', id)
+  },
   review: {
     queue: () => invoke('review:queue'),
     decide: (id, d) => invoke('review:decide', id, d),

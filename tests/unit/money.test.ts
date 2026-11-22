@@ -47,7 +47,7 @@ describe('R5: no hard-coded country or currency', () => {
     expect(bad.map((f) => path.relative(root, f))).toEqual([])
   })
   it("no 'IN' outside settings defaults, money and migrations", () => {
-    const allowed = ['shared/settings.ts', 'shared/money.ts', 'shared/estimate.ts', 'electron/db/migrations.ts'].map((p) => path.join(root, p))
+    const allowed = ['shared/settings.ts', 'shared/money.ts', 'shared/estimate.ts', 'shared/radar.ts', 'electron/db/migrations.ts'].map((p) => path.join(root, p))
     const bad = code.filter((f) => !allowed.includes(f) && /['"]IN['"]/.test(stripComments(fs.readFileSync(f, 'utf8'))))
     expect(bad.map((f) => path.relative(root, f))).toEqual([])
   })

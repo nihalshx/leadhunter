@@ -48,7 +48,7 @@ export function checkPack(jsonText: string, signatureB64: string, appVersion: st
   } catch {
     return { ok: false, reason: 'not valid JSON' }
   }
-  if (typeof pack.version !== 'number' || !pack.maps?.place || !pack.mapsFields || !pack.mapsUrl || !pack.instagram || !pack.reviews)
+  if (typeof pack.version !== 'number' || !pack.maps?.place || !pack.mapsFields || !pack.mapsUrl || !pack.instagram || !pack.reviews || !pack.ads)
     return { ok: false, reason: 'missing parts' }
   if (pack.version <= currentVersion) return { ok: false, reason: `not newer (v${pack.version})` }
   if (pack.minAppVersion && !versionAtLeast(appVersion, pack.minAppVersion)) return { ok: false, reason: `needs NextLead ${pack.minAppVersion}` }

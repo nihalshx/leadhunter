@@ -259,6 +259,18 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### New-business radar
+
+**Settings → Radar** finds businesses just as they open or start spending:
+
+- **Recently opened**: businesses that Google Maps marks as new, whose first review is recent, or that newly appear
+  in a repeated search. They get extra points, go first in Review, and you get a note in the morning message.
+- **Ad checks** (switch it on): for your hot leads, NextLead looks in the Meta Ad Library and Google Ads Transparency,
+  a few a day. Only then can it honestly say "No ads found". Any lead: **Check ads now** on its page.
+- **New websites**: add words (your kind of business and place names) and NextLead watches public certificate logs for
+  new websites, checks each one and turns real ones into leads. It is off for India by default because few small
+  businesses there buy a website; turn it on any time.
+
 ### Review new leads (and a score that learns)
 
 New leads from a search wait on the **Review** page, one at a time, with their problems, screenshots and pitch.

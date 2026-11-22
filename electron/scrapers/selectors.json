@@ -39,7 +39,14 @@
       "reviewsAria": "div[role=\"main\"] [aria-label$=\"reviews\"], div[role=\"main\"] [aria-label*=\" reviews\"]",
       "ratingBox": "div.F7nice",
       "hours": "[aria-label*=\"Copy open hours\"]"
-    }
+    },
+    "newTexts": [
+      "Opened recently",
+      "Recently opened",
+      "New business",
+      "Opening soon",
+      "Newly opened"
+    ]
   },
   "mapsFields": {
     "title": [
@@ -173,5 +180,18 @@
       "flags": "i"
     },
     "headerCount": "div.F7nice"
+  },
+  "ads": {
+    "adLibraryUrl": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={country}&q={query}&search_type=keyword_unordered&media_type=all",
+    "transparencyUrl": "https://adstransparency.google.com/?region={country}&domain={domain}",
+    "checkTexts": [
+      "log in to continue",
+      "you must log in",
+      "confirm you're human",
+      "unusual traffic",
+      "security check",
+      "checkpoint"
+    ],
+    "waitMs": 8000
   }
 }

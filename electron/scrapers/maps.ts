@@ -520,6 +520,8 @@ export interface PlaceDetails {
   reviewCount: number | null
   hours: Record<string, string[]> | null
   url: string
+  /** Maps marks the place as new ("Opened recently"). */
+  newLabel?: boolean
 }
 
 /** Open one place page and read its details from the page (backup path). */

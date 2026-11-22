@@ -5,6 +5,7 @@ import { jobAlert } from '../desktop'
 import { log } from '../logger'
 import { compactSnapshots } from '../snapshots'
 import { startRefreshPlanner } from '../refresh'
+import { startRadar } from '../radar'
 import { makeScanReport } from '../reports/scanReport'
 import { isExcluded } from '../exclusions'
 import { SCAN_LANGS, type ScanLang } from '../reports/scanHtml'
@@ -77,6 +78,7 @@ export function initBackgroundWork(): void {
   planSelfTest()
   setInterval(planSelfTest, 3 * 3600_000)
   startRefreshPlanner()
+  startRadar()
   startTaskQueue({ isSearchRunning: isJobRunning, onChange: broadcast })
   try {
     const n = compactSnapshots()

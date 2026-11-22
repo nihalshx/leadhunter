@@ -37,9 +37,12 @@ export const TASK_KIND_LABELS: Record<string, string> = {
   rival_refresh: 'Refresh rival ratings',
   review_count: 'Read review counts',
   area_refresh: 'Refresh ratings in an area (list only)',
-  ad_check: 'Check if running ads',
+  ad_check: 'Meta Ad Library',
   domain_age: 'Website age',
   recheck_lead: 'Re-check a lead',
   selftest: 'Daily self-test',
-  scan_report: 'Make scan report'
+  scan_report: 'Make scan report',
+  ads_transparency_check: 'Google Ads Transparency',
+  ct_poll: 'New websites (certificate logs)',
+  domain_audit: 'Check a new website'
 }
