@@ -29,6 +29,7 @@ import {
   savePlace,
   unlinkFromSearch
 } from '../db/leads'
+import { holdAwake, releaseAwake } from '../tasks/awake'
 import { autoDecide } from '../review'
 import { takeSnapshot } from '../snapshots'
 import { PRIORITY, runWithPriority } from '../tasks/lock'
@@ -230,6 +231,7 @@ function prepareRecheck(job: Running): void {
 async function run(id: number): Promise<void> {
   const job: Running = { id, pause: false, cancel: false }
   running = job
+  holdAwake('search')
   updateSearch(id, { status: 'running', attention: null, error: null })
   emit(id)
   try {
@@ -281,6 +283,7 @@ async function run(id: number): Promise<void> {
     }
   } finally {
     running = null
+    releaseAwake('search')
     emit(id)
     setTimeout(kick, 500)
   }

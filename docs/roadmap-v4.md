@@ -32,7 +32,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 8 | Feature 4: scan report (PDF + phone image) | built |
 | 9 | Feature 5: rival alerts as a daily Telegram digest | built |
 | 10 | Feature 6: review screen + learning score (R8) | built |
-| 11 | Start with the computer, catch-up, stay awake while working (R6) | |
+| 11 | Start with the computer, catch-up, stay awake while working (R6) | built |
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | |
 | 13 | Feature 8: template detection (off by default) | |
 | 14 | Simple CRM upgrade (Part C) | |
@@ -41,6 +41,16 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 11 — R6: start with the computer, catch up, stay awake while working (built)
+
+- "Start NextLead in the tray when my computer starts" is **on by default for new installs** (existing settings keep
+  their choice), with an explanation in Settings → Reminders & startup.
+- Catch-up: schedules already run a missed run on start; background tasks whose `run_after` passed run at once; the
+  morning digest is sent on the first start after its time and covers everything since the last digest.
+- `electron/tasks/awake.ts`: `powerSaveBlocker('prevent-app-suspension')` held only while a search or background work
+  runs, released as soon as it ends. Setting **Keep the computer awake while working** (default on).
+- Wording: alerts are a daily digest, not "real-time".
 
 ## Step 10 — Feature 6: Review screen + learning score (built)
 

@@ -147,3 +147,15 @@ describe('daytime only, spread out (R1)', () => {
     expect(spreadMinutes('maps_reviews')).toBe(24)
   })
 })
+
+describe('keep awake only while working (R6)', () => {
+  it('holds while a task runs and releases when the queue is empty', async () => {
+    const { isKeepingAwake } = await import('../../electron/tasks/awake')
+    let during = false
+    registerTask('t', { source: null, run: async () => void (during = isKeepingAwake()) })
+    enqueue('t')
+    await drain()
+    expect(during).toBe(true)
+    expect(isKeepingAwake()).toBe(false)
+  })
+})

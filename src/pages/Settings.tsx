@@ -795,6 +795,10 @@ function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
           label="Keep NextLead running in the tray when I close the window (searches and reminders continue)"
         />
         <Switch checked={d.startAtLogin} onChange={(v) => update('desktop', { startAtLogin: v })} label="Start NextLead in the tray when my computer starts" />
+        <p className="-mt-1 text-xs text-muted-foreground">
+          NextLead only works while it is open: the morning plan, rival checks and background work need it running. It starts quietly in the tray and uses almost nothing while idle.
+        </p>
+        <Switch checked={d.keepAwake} onChange={(v) => update('desktop', { keepAwake: v })} label="Keep the computer awake while a search or background work is running (it can sleep again as soon as the work is done)" />
         <p className="text-xs text-muted-foreground">To close NextLead completely, right-click its tray icon and choose Quit NextLead.</p>
       </CardBody>
     </Card>

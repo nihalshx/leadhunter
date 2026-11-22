@@ -11,6 +11,7 @@ import { getDb } from '../db'
 import { log } from '../logger'
 import { getSettings } from '../settings'
 import { PRIORITY, runWithPriority } from './lock'
+import { holdAwake, releaseAwake } from './awake'
 import { isOpen, openUntil, recordCheck, recordFailure, recordSuccess } from './health'
 import type { TaskSource } from '@shared/settings'
 
@@ -279,6 +280,7 @@ export async function drain(max = Infinity): Promise<number> {
     while (n < max && canRun()) {
       const t = claimNext()
       if (!t) break
+      holdAwake('background work')
       onChange()
       await runTask(t)
       n++
@@ -286,6 +288,7 @@ export async function drain(max = Infinity): Promise<number> {
     }
   } finally {
     busy = false
+    releaseAwake('background work')
   }
   return n
 }

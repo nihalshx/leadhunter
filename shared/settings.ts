@@ -176,6 +176,8 @@ export interface AppSettings {
     closeToTray: boolean
     /** Open NextLead (in the tray) when the computer starts. */
     startAtLogin: boolean
+    /** Stop the computer sleeping while a search or background work is running (released when done). */
+    keepAwake: boolean
     /** Monday-morning note with last week's report. */
     weeklyReport: boolean
   }
@@ -358,7 +360,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     digestTime: '09:00',
     jobAlerts: true,
     closeToTray: true,
-    startAtLogin: false,
+    // R6: on for new installs, so morning digests and background checks happen; explained in Settings.
+    startAtLogin: true,
+    keepAwake: true,
     weeklyReport: true
   },
   backup: {

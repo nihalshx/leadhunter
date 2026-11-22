@@ -34,4 +34,11 @@ export const net = {}
 export const protocol = {}
 export const nativeImage = {}
 export class Notification {}
-export default { app, safeStorage, BrowserWindow, session, shell, dialog, net, protocol, nativeImage, Notification }
+let blockId = 0
+const started = new Set<number>()
+export const powerSaveBlocker = {
+  start: () => (started.add(++blockId), blockId),
+  stop: (id: number) => void started.delete(id),
+  isStarted: (id: number) => started.has(id)
+}
+export default { app, safeStorage, BrowserWindow, session, shell, dialog, net, protocol, nativeImage, Notification, powerSaveBlocker }
