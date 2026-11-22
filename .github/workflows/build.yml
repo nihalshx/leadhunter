@@ -104,7 +104,9 @@ jobs:
             release/*.blockmap
             release/latest*.yml
           if-no-files-found: error
-          retention-days: 30
+          # Installers are ~300 MB per build; GitHub's free artifact storage fills up fast.
+          # Releases are copied to the releases repo, so a few days here is enough.
+          retention-days: 5
 
   release:
     name: Publish GitHub Release
