@@ -96,6 +96,12 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** AI agent (D5). */
+  agent: {
+    /** Read replies aloud: off, the computer's own voices (free, offline), or ElevenLabs (needs a key, costs money beyond its small free tier). */
+    speakReplies: 'off' | 'system' | 'elevenlabs'
+    elevenVoiceId: string
+  }
   /** Lead chat (D4). */
   chat: {
     /** Keep the audio of voice notes (stored on this computer) so you can listen again. */
@@ -367,6 +373,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  agent: { speakReplies: 'off', elevenVoiceId: '' },
   chat: { keepAudio: false },
   followUp: { morning: '10:00', afternoon: '15:00', evening: '18:00', night: '20:00', remindMinutes: 10, telegram: false, festivals: INDIA_FESTIVALS },
   crm: { requireNextStep: true, attemptLimit: 6, attemptDays: 14, unreachableDays: 60, proposalStaleDays: 5, renewalDays: 30 },
@@ -477,7 +484,8 @@ export const SECRET_KEYS = [
   'compatibleApiKey',
   'telegramToken',
   'calendarUrl',
-  'mcpToken'
+  'mcpToken',
+  'elevenlabsApiKey'
 ] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 

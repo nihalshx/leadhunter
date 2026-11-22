@@ -40,7 +40,29 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 16 | Calendar page (D2) | built |
 | 17 | Notes and to-dos (D3) | built |
 | 18 | Lead chat (D4) | built |
-| 19 | AI agent (D5) | |
+| 19 | AI agent (D5) | built |
+
+## Step 19 — D5: AI agent (built)
+
+- `electron/ai/agent.ts`: tools with zod args and a risk level — **read** (find leads, lead details, pipeline, today,
+  calendar, search notes, search chats, weekly report, jobs, prepare WhatsApp messages, open a screen) run at once;
+  **change** (status, follow-up date/time, tag, log call, lead note, to-do, note page, exclude, sequence, website
+  re-check, scan report, start a search) become an approval card; **big** (> 20 leads, apply learned weights) need a
+  typed "yes". No tool exists to send WhatsApp/SMS/email, delete data, change keys or get past CAPTCHAs — messages are
+  prepared as wa.me links the owner opens and sends.
+- Plan → Approve all / step by step / Cancel → results per step with Retry. Names are resolved safely: several matches
+  → "which one?" with the choices; never guessed. Bad tool calls are explained back to the model (zod errors) so it
+  can fix them. Today's date, time, time zone, agency profile and the current screen go into every prompt; lead and web
+  text is wrapped as data (existing DATA_RULE).
+- Migration v25 `agent_actions` with how to undo each change; **Undo** for the last 20 (chat → Recent actions).
+- Agent screen (sidebar, replaces Ask NextLead; the old page stays at /ask-classic) and a floating button on every
+  page. Mic + F8. Spoken replies (Settings → Voice notes): computer voices (free, offline) or ElevenLabs with the
+  owner's key + voice ID. Saying "yes, approve" approves normal changes only, never big ones. Offline AI shows
+  "simple commands work best".
+- `tests/agent-evals.json`: 50 owner commands (English, Malayalam in script and romanised, Hindi in script and
+  romanised) with expected tools; `npm run eval` runs them against the chosen model (nothing is approved) and writes
+  `agent-eval.txt` in the data folder. Scripted-model tests cover the owner tests (read-only, approve + undo, two Ravis,
+  "send WhatsApp to all", big change, bad call recovery).
 
 ## Step 18 — D4: lead chat (built)
 

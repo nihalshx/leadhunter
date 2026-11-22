@@ -19,7 +19,8 @@
     "dist:mac": "electron-vite build && electron-builder --mac --x64 --arm64 --publish never",
     "postinstall": "node scripts/patch-node-llama-cpp.cjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "electron-vite build && electron . --run-evals"
   },
   "dependencies": {
     "@fontsource/noto-sans-arabic": "^5.3.0",
@@ -69,7 +70,7 @@
   "build": {
     "appId": "com.codifykit.nextlead",
     "productName": "NextLead",
-    "copyright": "© Codifykit",
+    "copyright": "\u00a9 Codifykit",
     "directories": {
       "output": "release",
       "buildResources": "build"

@@ -634,5 +634,18 @@ export const MIGRATIONS: string[] = [
   CREATE TRIGGER lead_messages_ad AFTER DELETE ON lead_messages BEGIN
     INSERT INTO lead_messages_fts(lead_messages_fts, rowid, text) VALUES ('delete', old.id, old.text);
   END;
+  `,
+
+  /* v25: AI agent action log, for Undo (D5) */ `
+  CREATE TABLE agent_actions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    tool        TEXT NOT NULL,
+    summary     TEXT NOT NULL,
+    before_json TEXT NOT NULL DEFAULT '{}',
+    after_json  TEXT NOT NULL DEFAULT '{}',
+    undo_json   TEXT,                           -- how to undo (NULL = cannot)
+    undone      INTEGER NOT NULL DEFAULT 0
+  );
   `
 ]

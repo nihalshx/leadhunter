@@ -41,6 +41,9 @@ import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoB
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
 import { imageFlags, setImageFlag } from './images'
+import { agentReply, approvePlan, cancelPlan, chooseLead, listAgentActions, undoAgentAction } from './ai/agent'
+import { elevenLabsSpeak } from './ai/speech'
+import type { AgentContext, AgentTurn } from '@shared/agent'
 import { addChatNote, applySuggestion, importWhatsApp, leadTimeline, searchChats } from './leadChat'
 import type { Suggestion } from '@shared/leadChat'
 import { addTodo, createNote, deleteNote, getNote, listNotes, listTemplates, moveNote, noteVersions, notesMentioning, pinNote, restoreVersion, saveNote, saveNoteImage, searchNotes } from './notes'
@@ -306,6 +309,15 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
   handle('webhooks:deliveries', () => listDeliveries())
 
+  handle('agent:send', (history: AgentTurn[], message: string, ctx?: AgentContext) =>
+    agentReply(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000), { route: typeof ctx?.route === 'string' ? ctx.route.slice(0, 80) : undefined })
+  )
+  handle('agent:approve', (planId: string, stepIds?: string[], confirmText?: string) => approvePlan(String(planId), Array.isArray(stepIds) ? stepIds.map(String) : undefined, confirmText ? String(confirmText) : undefined))
+  handle('agent:cancel', (planId: string, stepIds?: string[]) => cancelPlan(String(planId), Array.isArray(stepIds) ? stepIds.map(String) : undefined))
+  handle('agent:choose', (planId: string, stepId: string, leadId: number) => chooseLead(String(planId), String(stepId), Number(leadId)))
+  handle('agent:actions', () => listAgentActions())
+  handle('agent:undo', (id: number) => undoAgentAction(Number(id)))
+  handle('agent:speak', (text: string) => elevenLabsSpeak(String(text ?? '').slice(0, 1500)))
   handle('ask:send', (history: AskTurn[], message: string) => askNextLead(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000)))
   handle('ask:confirm', (id: string) => confirmAskAction(String(id)))
   handle('ask:cancel', (id: string) => cancelAskAction(String(id)))

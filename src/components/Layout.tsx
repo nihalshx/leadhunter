@@ -1,3 +1,4 @@
+import { AgentButton } from '@/pages/Agent'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -39,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
       { to: '/calendar', label: 'Calendar', icon: CalendarDays },
       { to: '/notes', label: 'Notes', icon: NotebookPen },
-      { to: '/ask', label: 'Ask NextLead', icon: MessageSquare }
+      { to: '/ask', label: 'Agent', icon: MessageSquare }
     ]
   },
   {
@@ -176,6 +177,7 @@ export function Layout() {
       <RecordMeetingDialog />
       <ReviewRunPill />
       <FirstRunGuide />
+      {location.pathname !== '/ask' && <AgentButton />}
     </div>
   )
 }

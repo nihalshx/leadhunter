@@ -1,3 +1,4 @@
+import { AgentPage } from './pages/Agent'
 import { NotesPage } from './pages/Notes'
 import { CalendarPage } from './pages/CalendarPage'
 import { ReviewPage } from './pages/Review'
@@ -38,7 +39,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="search" element={<NewSearchPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="schedules" element={<SchedulesPage />} />
-              <Route path="ask" element={<AskPage />} />
+              <Route path="ask" element={<AgentPage />} />
+              <Route path="ask-classic" element={<AskPage />} />
               <Route path="leads" element={<LeadsPage />} />
               <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="pipeline" element={<PipelinePage />} />

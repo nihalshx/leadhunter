@@ -161,6 +161,7 @@ export function SettingsPage() {
                   <Switch checked={draft.chat.keepAudio} onChange={(v) => update('chat', { keepAudio: v })} label="Keep the recording of voice notes in a lead's chat (stored only on this computer) so you can listen again" />
                 </CardBody>
               </Card>
+              <AgentVoiceCard s={draft} update={update} />
             </>
           )}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
@@ -1229,5 +1230,31 @@ function CallbackSettings({ s, update }: { s: AppSettings; update: Updater }) {
         }
       />
     </div>
+  )
+}
+
+/** D5: spoken agent replies — the computer's voices (free) or ElevenLabs (own key). */
+function AgentVoiceCard({ s, update }: { s: AppSettings; update: Updater }) {
+  const [status, setStatus] = useState<Record<SecretKey, SecretStatus>>()
+  useEffect(() => void api.secrets.status().then(setStatus), [])
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Agent voice replies" description="The agent can read its answers aloud. The computer's own voices are free and work offline. ElevenLabs sounds more natural but needs your own key; its free tier is small and heavier use costs money." />
+      <CardBody className="space-y-3">
+        <Select value={s.agent.speakReplies} onChange={(e) => update('agent', { speakReplies: e.target.value as AppSettings['agent']['speakReplies'] })}>
+          <option value="off">Off</option>
+          <option value="system">Computer voice (free)</option>
+          <option value="elevenlabs">ElevenLabs (your key)</option>
+        </Select>
+        {s.agent.speakReplies === 'elevenlabs' && (
+          <>
+            <SecretField secretKey="elevenlabsApiKey" label="ElevenLabs API key" placeholder="Paste your key" status={status?.elevenlabsApiKey} onChange={setStatus} />
+            <Field label="Voice ID (from your ElevenLabs Voices page)">
+              <Input value={s.agent.elevenVoiceId} onChange={(e) => update('agent', { elevenVoiceId: e.target.value.trim() })} />
+            </Field>
+          </>
+        )}
+      </CardBody>
+    </Card>
   )
 }

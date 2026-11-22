@@ -271,6 +271,19 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Agent (talk or type)
+
+Open **Agent** in the sidebar, or the round button at the bottom right of any page. Type or talk (mic or **F8**):
+*"Set follow-up for Smile Dental tomorrow 4 pm and add a note: send price list"*, *"Find 20 dental clinics in
+Kakkanad"*, *"Prepare WhatsApp messages for my hot leads"*.
+
+- Questions are answered straight away. Anything that changes your data shows a **plan** first: press
+  **Approve all**, approve one step, or **Cancel**. Changes to more than 20 leads need you to type **yes**.
+- If a name matches more than one lead ("call Ravi tomorrow"), it asks which one.
+- It never sends WhatsApp, SMS or email: it prepares the messages and you press Send.
+- **Recent actions → Undo** reverses any of the last 20 changes.
+- Optional: hear the answers (Settings → Voice notes → Agent voice replies).
+
 ### Lead chat
 
 Each lead's page has a **Chat**: your notes, calls, status changes, meetings, proposals and WhatsApp messages in one

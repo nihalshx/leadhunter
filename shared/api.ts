@@ -27,6 +27,7 @@ import type { Suggestion } from './learn'
 import type { CalItem } from './agenda'
 import type { Note, NoteDoc, NoteListItem } from './notes'
 import type { ChatItem, Suggestion as ChatSuggestion } from './leadChat'
+import type { AgentActionLog, AgentContext, AgentPlan, AgentReply, AgentTurn } from './agent'
 
 export interface ImageFlagView {
   kind: 'templateImage' | 'repetitiveFeed'
@@ -282,6 +283,19 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** AI agent (D5): plans, shows what it will do, changes things only after you approve. */
+  agent: {
+    send(history: AgentTurn[], message: string, ctx?: AgentContext): Promise<AgentReply>
+    /** Run approved steps (all, or some). Big changes need confirmText "yes". */
+    approve(planId: string, stepIds?: string[], confirmText?: string): Promise<AgentPlan>
+    cancel(planId: string, stepIds?: string[]): Promise<AgentPlan | null>
+    /** Pick which lead was meant ("which Ravi?"). */
+    choose(planId: string, stepId: string, leadId: number): Promise<AgentPlan>
+    actions(): Promise<AgentActionLog[]>
+    undo(actionId: number): Promise<string>
+    /** ElevenLabs voice (only with a key in Settings); audio as a data URL. */
+    speak(text: string): Promise<string | null>
   }
   /** Lead chat (D4): one timeline per lead; suggestions are only applied when you tap them. */
   chat: {

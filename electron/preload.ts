@@ -163,6 +163,15 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  agent: {
+    send: (history, message, ctx) => invoke('agent:send', history, message, ctx),
+    approve: (planId, stepIds, confirmText) => invoke('agent:approve', planId, stepIds, confirmText),
+    cancel: (planId, stepIds) => invoke('agent:cancel', planId, stepIds),
+    choose: (planId, stepId, leadId) => invoke('agent:choose', planId, stepId, leadId),
+    actions: () => invoke('agent:actions'),
+    undo: (id) => invoke('agent:undo', id),
+    speak: (text) => invoke('agent:speak', text)
+  },
   chat: {
     timeline: (id) => invoke('chat:timeline', id),
     add: (id, text, audio) => invoke('chat:add', id, text, audio),
