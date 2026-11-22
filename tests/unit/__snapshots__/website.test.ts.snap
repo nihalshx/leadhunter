@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`readPage — WordPress site with Meta Pixel and Google tags > finds social profiles in the links 1`] = `
+[
+  "facebook:smilelinekochi",
+  "instagram:smileline.kochi",
+  "whatsapp:919847011205",
+  "youtube:@smileline",
+]
+`;

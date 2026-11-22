@@ -80,14 +80,42 @@ async function sendTo(chatId: number, html: string): Promise<void> {
 
 // ---------- Messages ----------
 
-function todayText(): string {
+/** Rival alerts not yet sent, grouped per lead (one block per lead), newest first. */
+function rivalDigest(markSent: boolean): string[] {
+  const db = getDb()
+  const rows = db
+    .prepare(
+      `SELECT lc.id, lc.business_id, b.name, lc.text, lc.opener FROM lead_changes lc JOIN businesses b ON b.id = lc.business_id
+       LEFT JOIN crm c ON c.business_id = b.id LEFT JOIN lead_insights li ON li.business_id = b.id
+       WHERE lc.dedupe_key IS NOT NULL AND lc.digested_at IS NULL AND b.excluded_reason IS NULL AND COALESCE(c.status, 'New') NOT IN ('Won', 'Lost')
+       ORDER BY COALESCE(li.opportunity_score, 0) DESC, lc.id`
+    )
+    .all() as { id: number; business_id: number; name: string; text: string; opener: string | null }[]
+  if (!rows.length) return []
+  const byLead = new Map<number, typeof rows>()
+  for (const r of rows) byLead.set(r.business_id, [...(byLead.get(r.business_id) ?? []), r])
+  const lines = ['', '<b>Fresh reasons to call</b>']
+  for (const list of [...byLead.values()].slice(0, 10)) {
+    lines.push(`• <b>${esc(list[0].name)}</b>: ${list.map((r) => esc(r.text)).join('; ')}`)
+    if (list[0].opener) lines.push(`  <i>${esc(list[0].opener)}</i>`)
+  }
+  if (markSent) {
+    const mark = db.prepare("UPDATE lead_changes SET digested_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?")
+    db.transaction(() => rows.forEach((r) => mark.run(r.id)))()
+  }
+  return lines
+}
+
+function todayText(markSent = false): string {
   const plan = todayPlan()
   const lines = [`<b>Your NextLead day</b>`, esc(todaySentence(plan) ?? 'Nothing due today — a good day for a new search.')]
   if (plan.hotLeads.length) {
     lines.push('', '<b>Hot new leads</b>')
     for (const l of plan.hotLeads) lines.push(`• ${esc(l.name)}${l.area ? ` (${esc(l.area)})` : ''} — score ${l.score}`)
   }
-  if (plan.recentChanges.length) {
+  const rival = rivalDigest(markSent)
+  if (rival.length) lines.push(...rival)
+  else if (plan.recentChanges.length) {
     lines.push('', '<b>Changed since last check</b>')
     for (const c of plan.recentChanges) lines.push(`• ${esc(c.name)}: ${esc(c.text)}`)
   }
@@ -258,15 +286,16 @@ export async function testTelegram(): Promise<{ ok: boolean; message: string }> 
   }
 }
 
-export type TelegramAlertKind = 'digest' | 'schedule' | 'search' | 'weekly'
+export type TelegramAlertKind = 'digest' | 'schedule' | 'search' | 'weekly' | 'reminder'
 
 /** Send an alert if Telegram is paired and that kind is switched on. Never throws. */
 export function telegramAlert(kind: TelegramAlertKind, title: string, body: string): void {
   const st = readState()
   if (!st.chatId) return
   const t = getSettings().telegram
+  if (kind === 'reminder' && !getSettings().followUp.telegram) return
   if ((kind === 'weekly' && !t.weekly) || (kind === 'digest' && !t.digest) || (kind === 'schedule' && !t.scheduleResults) || (kind === 'search' && !t.searchAlerts)) return
-  const html = kind === 'digest' ? todayText() : `<b>${esc(title)}</b>\n${esc(body)}`
+  const html = kind === 'digest' ? todayText(true) : `<b>${esc(title)}</b>\n${esc(body)}`
   void sendTo(st.chatId, html).catch((err) => log.warn(`Telegram alert failed: ${(err as Error).message}`))
 }
 

@@ -2,6 +2,7 @@
 // Anything that fails keeps the rules-based score and template pitch, and is marked
 // "AI pending" so it can be retried later ("Run pending AI reviews").
 
+import { pitchable } from '../evidence'
 import { getDb } from '../db'
 import { getInsights, scoreBusiness } from '../db/crm'
 import { mediaPath } from '../media'
@@ -182,7 +183,8 @@ export async function aiReviewLead(businessId: number, opts: ReviewOptions = {})
               rating: b.rating,
               reviewCount: b.review_count,
               websiteUrl: b.website_url,
-              problems: insights.problems.map((p) => p.text),
+              // Same filter as the rules pitch: only sure, up-to-date problems.
+              problems: insights.problems.filter((p) => pitchable(p, getSettings().evidence?.staleDays ?? 30)).map((p) => p.text),
               websiteSummary: b.ai_summary,
               instagramSummary: b.ig_summary
             },

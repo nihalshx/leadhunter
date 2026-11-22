@@ -1,5 +1,6 @@
 // Saving Instagram audits and reading them for a lead.
 
+import { queueImageHash } from '../images'
 import { getDb } from './index'
 import { previousInstagram, recordInstagramChanges } from '../changes'
 import type { InstagramProfile, InstagramStatus, LeadInstagram } from '@shared/instagram'
@@ -26,6 +27,7 @@ export function saveInstagram(
 ): void {
   const db = getDb()
   const data = profile ? { ...profile, message } : { message }
+  if (status === 'checked' && profile?.images?.length) setImmediate(() => queueImageHash(businessId, 'ig'))
   recordInstagramChanges(businessId, previousInstagram(businessId), { status, inactive: profile?.inactive ?? undefined, followers: profile?.followers })
   if (opts.keepAiReview && status === 'checked') {
     db.prepare(

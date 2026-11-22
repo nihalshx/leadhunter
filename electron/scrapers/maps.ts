@@ -3,8 +3,10 @@
 
 import type { BrowserWindow, Debugger } from 'electron'
 import type { BBox } from '@shared/jobs'
-import { MAPS, MAPS_FIELDS, MAPS_URL, PLACE_DOM_SCRIPT } from './selectors'
+import { MAPS, MAPS_FIELDS, MAPS_URL, placeDomScript } from './selectors'
 import { getWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
+import { bumpUsage } from '../tasks/queue'
 
 export interface MapsPlace {
   placeId: string | null
@@ -361,7 +363,12 @@ async function newGoogleSession(win: BrowserWindow): Promise<void> {
   await win.webContents.session.cookies.flushStore()
 }
 
-export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
+export function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
+  bumpUsage('maps')
+  return withPartition('persist:maps', () => searchTileInner(niche, tile, cb, allowFresh), 'Maps search')
+}
+
+async function searchTileInner(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh: boolean): Promise<{ end: SearchEnd; seen: number }> {
   const win = await getWindow('persist:maps')
   await setConsentCookies(win)
   const dbg = await attachDebugger(win)
@@ -513,19 +520,26 @@ export interface PlaceDetails {
   reviewCount: number | null
   hours: Record<string, string[]> | null
   url: string
+  /** Maps marks the place as new ("Opened recently"). */
+  newLabel?: boolean
 }
 
 /** Open one place page and read its details from the page (backup path). */
-export async function readPlacePage(url: string): Promise<PlaceDetails | null> {
+export function readPlacePage(url: string): Promise<PlaceDetails | null> {
+  bumpUsage('maps')
+  return withPartition('persist:maps', () => readPlacePageInner(url), 'Maps place')
+}
+
+async function readPlacePageInner(url: string): Promise<PlaceDetails | null> {
   const win = await getWindow('persist:maps')
   await setConsentCookies(win)
   await load(win, url.includes('hl=') ? url : url + (url.includes('?') ? '&' : '?') + 'hl=en')
   await checkBlocked(win)
   for (let i = 0; i < 20; i++) {
-    const d = await js<PlaceDetails>(win, PLACE_DOM_SCRIPT)
+    const d = await js<PlaceDetails>(win, placeDomScript())
     if (d && d.name) {
       await sleep(1200) // let phone/website rows finish rendering
-      return (await js<PlaceDetails>(win, PLACE_DOM_SCRIPT)) ?? d
+      return (await js<PlaceDetails>(win, placeDomScript())) ?? d
     }
     await sleep(500)
   }

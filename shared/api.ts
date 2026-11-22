@@ -1,7 +1,7 @@
 // The typed bridge between the UI (renderer) and the main process.
 // The preload script exposes an object of this shape as `window.api`.
 
-import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settings'
+import type { AppSettings, DeepPartial, ScoringWeights, SecretKey, SecretStatus } from './settings'
 import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
@@ -20,6 +20,51 @@ import type { CompetitorComparison } from './competitors'
 import type { WeeklyReport } from './report'
 import type { AutoBackupStatus } from './backup'
 import type { OnboardingStatus } from './onboarding'
+import type { BackgroundState } from './tasks'
+import type { ExclusionKind, ExclusionRule } from './exclusions'
+import type { EstimateResult } from './estimate'
+import type { Suggestion } from './learn'
+import type { CalItem } from './agenda'
+import type { Note, NoteDoc, NoteListItem } from './notes'
+import type { ChatItem, Suggestion as ChatSuggestion } from './leadChat'
+import type { AgentActionLog, AgentContext, AgentPlan, AgentReply, AgentTurn } from './agent'
+
+export interface ImageFlagView {
+  kind: 'templateImage' | 'repetitiveFeed'
+  status: 'possible' | 'confirmed'
+  file: string | null
+  others: number
+  sim: number | null
+  otherFiles: string[]
+  distance: number | null
+}
+
+export interface ReviewQueue {
+  total: number
+  cards: { id: number; name: string; category: string | null; area: string | null; score: number | null; estimateLow: number | null; estimateCurrency: string | null; radar: string | null }[]
+}
+export type LearningStatus = Suggestion & { current: ScoringWeights }
+
+export interface ScanReportInfo {
+  id: number
+  businessId: number
+  pdfFile: string | null
+  pngFile: string | null
+  lang: string
+  createdAt: string
+  sentAt: string | null
+  exists: boolean
+}
+
+export interface EstimateView {
+  result: EstimateResult | null
+  computedAt: string | null
+  money: boolean
+  lowText: string | null
+  rangeText: string | null
+  comparison: string | null
+  calibratedFrom: number
+}
 import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
@@ -238,6 +283,138 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** AI agent (D5): plans, shows what it will do, changes things only after you approve. */
+  agent: {
+    send(history: AgentTurn[], message: string, ctx?: AgentContext): Promise<AgentReply>
+    /** Run approved steps (all, or some). Big changes need confirmText "yes". */
+    approve(planId: string, stepIds?: string[], confirmText?: string): Promise<AgentPlan>
+    cancel(planId: string, stepIds?: string[]): Promise<AgentPlan | null>
+    /** Pick which lead was meant ("which Ravi?"). */
+    choose(planId: string, stepId: string, leadId: number): Promise<AgentPlan>
+    actions(): Promise<AgentActionLog[]>
+    undo(actionId: number): Promise<string>
+    /** ElevenLabs voice (only with a key in Settings); audio as a data URL. */
+    speak(text: string): Promise<string | null>
+  }
+  /** My mascot: draw a shape with AI (no AI → a plain message). */
+  mascot: {
+    draw(description: string): Promise<{ ok: true; definition: import('open-bot-avatar').AvatarDefinition } | { ok: false; error: string }>
+  }
+  /** Lead chat (D4): one timeline per lead; suggestions are only applied when you tap them. */
+  chat: {
+    timeline(businessId: number): Promise<ChatItem[]>
+    /** Save a typed / spoken note (audio as a data URL, kept only if Settings say so) and get suggestions. */
+    add(businessId: number, text: string, audio?: string | null): Promise<{ timeline: ChatItem[]; suggestions: ChatSuggestion[] }>
+    apply(businessId: number, s: ChatSuggestion): Promise<LeadDetail | null>
+    /** WhatsApp's own "Export chat" (.txt, without media). */
+    importWhatsApp(businessId: number, text: string, fileName?: string): Promise<{ added: number; skipped: number; warning: string | null }>
+    search(q: string, businessId?: number | null): Promise<{ businessId: number; name: string; at: string; text: string }[]>
+  }
+  /** Notes and to-dos (D3). */
+  notes: {
+    list(): Promise<NoteListItem[]>
+    get(id: number): Promise<Note | null>
+    create(input?: { parentId?: number | null; title?: string; templateId?: number | null }): Promise<Note>
+    /** Autosave. */
+    save(id: number, title: string, doc: NoteDoc): Promise<Note>
+    remove(id: number): Promise<void>
+    pin(id: number, pinned: boolean): Promise<void>
+    move(id: number, parentId: number | null): Promise<void>
+    search(q: string): Promise<{ id: number; title: string; snippet: string }[]>
+    versions(id: number): Promise<{ id: number; title: string; savedAt: string }[]>
+    restore(versionId: number): Promise<Note>
+    templates(): Promise<{ id: number; title: string }[]>
+    addTodo(text: string, due: string | null, businessId?: number | null): Promise<number>
+    mentioning(businessId: number): Promise<{ id: number; title: string }[]>
+    /** Saves a pasted image; returns its media path. */
+    saveImage(dataUrl: string): Promise<string>
+  }
+  /** Calendar page (D2): callbacks, meetings, sequence steps, renewals, to-dos, your calendar. */
+  agenda: {
+    items(from: string, to: string): Promise<CalItem[]>
+    /** Reschedule (lead follow-up or to-do). Returns what Undo needs. */
+    move(id: string, date: string, time: string | null): Promise<{ undo: { id: string; date: string; time: string | null } }>
+    todoDone(todoId: number, done: boolean): Promise<void>
+  }
+  /** Template / stock-photo matches (Feature 8): Confirm before they are ever pitched. */
+  images: {
+    flags(businessId: number): Promise<ImageFlagView[]>
+    verdict(businessId: number, kind: string, v: 'confirm' | 'reject'): Promise<ImageFlagView[]>
+  }
+  /** New-business radar: domain watch, ad checks. */
+  radar: {
+    stats(): Promise<{
+      found30: number
+      leads30: number
+      hitRate: number | null
+      suggestOff: boolean
+      recent: { domain: string; keyword: string | null; market: string | null; status: string; businessId: number | null; firstSeenAt: string }[]
+    }>
+    /** Queue a domain-watch poll and ad checks for hot leads now. Returns how many tasks were added. */
+    pollNow(): Promise<number>
+    /** Check the Ad Library / Ads Transparency for one lead now (in the background). */
+    checkAds(businessId: number): Promise<number>
+  }
+  /** Review screen: approve / skip / exclude new leads (A / S / X). */
+  review: {
+    queue(): Promise<ReviewQueue>
+    decide(businessId: number, decision: 'approve' | 'skip' | 'exclude'): Promise<ReviewQueue>
+    undo(businessId: number): Promise<ReviewQueue>
+  }
+  /** Self-learning score: suggestions only; the owner applies or ignores. */
+  learning: {
+    status(): Promise<LearningStatus>
+    apply(): Promise<ScoringWeights>
+    starter(niche: string): Promise<ScoringWeights>
+    rollback(versionId: number): Promise<ScoringWeights>
+    history(): Promise<{ id: number; weights: ScoringWeights; source: string; metrics: unknown; appliedAt: string }[]>
+  }
+  /** Free scan report (PDF + phone image). Nothing is sent automatically. */
+  scan: {
+    latest(businessId: number): Promise<ScanReportInfo | null>
+    /** Makes (or reuses, if nothing changed) the PDF and PNG. lang: en | hi | ml | ta | ar. */
+    make(businessId: number, lang?: string): Promise<ScanReportInfo>
+    /** Opens WhatsApp / SMS / email with a message ready and shows the file to attach. */
+    send(businessId: number, channel: 'whatsapp' | 'sms' | 'email'): Promise<ScanReportInfo>
+    open(reportId: number, which: 'pdf' | 'png'): Promise<void>
+    /** Queue reports for many leads (made one at a time in the background). Returns how many were queued. */
+    bulk(businessIds: number[], lang?: string): Promise<number>
+  }
+  /** "Money left on the table" estimate (comparison first; money only at high confidence). */
+  estimate: {
+    get(businessId: number): Promise<EstimateView>
+    recompute(businessId: number): Promise<EstimateView>
+    /** After the inputs changed. Returns how many leads have an estimate. */
+    recomputeAll(): Promise<number>
+    testList(): Promise<{ id: number; name: string; area: string | null; view: EstimateView }[]>
+    verdict(businessId: number, v: 'too_high' | 'ok' | 'too_low'): Promise<{ id: number; name: string; area: string | null; view: EstimateView }[]>
+    /** A client told you about how many customers they get a month. */
+    calibrate(businessId: number, customersPerMonth: number): Promise<{ saved: boolean; niche: string | null; answers: number }>
+  }
+  /** Never-pitch list: clients, chains, do-not-call numbers. Excluding hides; it never deletes. */
+  exclusions: {
+    list(search?: string): Promise<ExclusionRule[]>
+    add(kind: ExclusionKind, value: string, reason?: string | null): Promise<{ added: boolean; excludedLeads: number }>
+    remove(id: number): Promise<number>
+    /** A CSV or list of phone numbers / websites (do-not-call list). */
+    import(text: string, reason?: string): Promise<{ phones: number; domains: number; skipped: number; excludedLeads: number }>
+    /** Returns the lead's exclusion reason afterwards. */
+    excludeLead(id: number, by?: 'business' | 'client' | 'phone' | 'domain', reason?: string | null): Promise<string | null>
+    /** Undo: removes every rule that matches this lead. */
+    unexcludeLead(id: number): Promise<number>
+    counts(): Promise<{ rules: number; excludedLeads: number }>
+  }
+  /** Background work: re-checks and refreshes that run between searches. */
+  tasks: {
+    state(): Promise<BackgroundState>
+    setPaused(paused: boolean): Promise<BackgroundState>
+    retryFailed(): Promise<BackgroundState>
+    /** Clear a paused source so it is tried again now. */
+    testSource(source: string): Promise<BackgroundState>
+    /** Read one well-known place now to check that NextLead can still read Google Maps. */
+    runSelfTest(): Promise<BackgroundState>
+    onState(cb: (s: BackgroundState) => void): () => void
   }
   reviews: {
     get(businessId: number): Promise<LeadReviews>

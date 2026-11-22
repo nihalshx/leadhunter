@@ -62,7 +62,7 @@ function matches(l: LeadRow, q: LeadQuery, today: string): boolean {
   if (q.noWebsite && l.websiteStatus !== 'none') return false
   if (q.websiteDown && l.websiteStatus !== 'down') return false
   if (q.notMobileFriendly && l.mobileFriendly !== false) return false
-  if (q.notRunningAds && l.runningAds !== false) return false
+  if (q.notRunningAds && l.adsState !== 'none_found') return false
   if (q.noInstagram && l.instagramStatus !== 'none') return false
   if (q.instagramInactive && l.instagramStatus !== 'inactive') return false
   if (q.hasEmail && !l.emailCount) return false
@@ -110,7 +110,7 @@ function brief(l: LeadRow, problems: string[]): LeadBrief {
 
 export function findLeads(q: LeadQuery): { total: number; leads: LeadBrief[] } {
   const today = todayLocal()
-  const all = listLeads().filter((l) => matches(l, q, today))
+  const all = listLeads().filter((l) => !l.excludedReason && matches(l, q, today))
   const sorters: Record<string, (a: LeadRow, b: LeadRow) => number> = {
     score: (a, b) => (b.score ?? 0) - (a.score ?? 0),
     rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
@@ -126,7 +126,7 @@ export function findLeads(q: LeadQuery): { total: number; leads: LeadBrief[] } {
 
 /** Leads per status, and the numbers that matter today. */
 export function pipelineSummary(): { total: number; byStatus: Record<string, number>; followUpsDue: number; callable: number } {
-  const all = listLeads()
+  const all = listLeads().filter((l) => !l.excludedReason)
   const today = todayLocal()
   const byStatus: Record<string, number> = Object.fromEntries(CRM_STATUSES.map((s) => [s, 0]))
   for (const l of all) byStatus[l.status] = (byStatus[l.status] ?? 0) + 1
@@ -142,7 +142,7 @@ export function pipelineSummary(): { total: number; byStatus: Record<string, num
 export function leadDetails(id: number): Record<string, unknown> | null {
   const db = getDb()
   const l = listLeads().find((x) => x.id === id)
-  if (!l) return null
+  if (!l || l.excludedReason) return null
   const ins = db.prepare('SELECT services_json, pitch_call, pitch_whatsapp FROM lead_insights WHERE business_id = ?').get(id) as any
   const crm = db.prepare('SELECT notes, tags, attempts FROM crm WHERE business_id = ?').get(id) as any
   const calls = db.prepare('SELECT at, outcome, note FROM call_logs WHERE business_id = ? ORDER BY id DESC LIMIT 5').all(id)

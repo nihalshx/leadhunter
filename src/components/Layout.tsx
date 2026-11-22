@@ -1,3 +1,4 @@
+import { AgentButton } from '@/pages/Agent'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -21,8 +22,7 @@ import {
   Sun,
   Users,
   Flame,
-  Kanban
-} from 'lucide-react'
+  Kanban, ClipboardCheck, CalendarDays, NotebookPen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
 import { useAiMode } from '@/lib/aiMode'
@@ -36,8 +36,11 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Today',
     items: [
       { to: '/', label: 'Home', icon: Home, end: true },
+      { to: '/review', label: 'Review', icon: ClipboardCheck },
       { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
-      { to: '/ask', label: 'Ask NextLead', icon: MessageSquare }
+      { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+      { to: '/notes', label: 'Notes', icon: NotebookPen },
+      { to: '/ask', label: 'Agent', icon: MessageSquare }
     ]
   },
   {
@@ -174,6 +177,7 @@ export function Layout() {
       <RecordMeetingDialog />
       <ReviewRunPill />
       <FirstRunGuide />
+      {location.pathname !== '/ask' && <AgentButton />}
     </div>
   )
 }

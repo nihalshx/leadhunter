@@ -251,6 +251,170 @@ your **current streak** (days in a row with at least one call), your **longest s
 and it stays alive until the end of today, so one call today keeps it going. The red number on
 **Call Tracker** in the sidebar is how many follow-ups are due (red when some are overdue).
 
+### Automatic tests (for whoever changes the code)
+
+`npm test` runs about 80 quick checks that lock in how NextLead behaves today: phone numbers, the
+opportunity score and pitch, reading websites, "what changed" alerts, database upgrades from every older
+version (no lead, note or call may be lost) and the Excel export. The GitHub build runs them before making
+installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
+is being built next.
+
+### New-business radar
+
+**Settings → Radar** finds businesses just as they open or start spending:
+
+- **Recently opened**: businesses that Google Maps marks as new, whose first review is recent, or that newly appear
+  in a repeated search. They get extra points, go first in Review, and you get a note in the morning message.
+- **Ad checks** (switch it on): for your hot leads, NextLead looks in the Meta Ad Library and Google Ads Transparency,
+  a few a day. Only then can it honestly say "No ads found". Any lead: **Check ads now** on its page.
+- **New websites**: add words (your kind of business and place names) and NextLead watches public certificate logs for
+  new websites, checks each one and turns real ones into leads. It is off for India by default because few small
+  businesses there buy a website; turn it on any time.
+
+### Agent (talk or type)
+
+Open **Agent** in the sidebar, or the round button at the bottom right of any page. Type or talk (mic or **F8**):
+*"Set follow-up for Smile Dental tomorrow 4 pm and add a note: send price list"*, *"Find 20 dental clinics in
+Kakkanad"*, *"Prepare WhatsApp messages for my hot leads"*.
+
+- Questions are answered straight away. Anything that changes your data shows a **plan** first: press
+  **Approve all**, approve one step, or **Cancel**. Changes to more than 20 leads need you to type **yes**.
+- If a name matches more than one lead ("call Ravi tomorrow"), it asks which one.
+- It never sends WhatsApp, SMS or email: it prepares the messages and you press Send.
+- **Recent actions → Undo** reverses any of the last 20 changes.
+- Optional: hear the answers (Settings → Voice notes → Agent voice replies).
+
+### Lead chat
+
+Each lead's page has a **Chat**: your notes, calls, status changes, meetings, proposals and WhatsApp messages in one
+timeline. Type a note, or press the mic (or **F9**) and just talk — in any language. NextLead then suggests things like
+*Follow-up Mon 11:00*, *Interested* or *Budget ₹40,000* as **Apply** buttons; nothing changes until you tap one.
+To bring in a WhatsApp conversation: in WhatsApp open the chat → More → **Export chat** → *Without media*, then press
+**WhatsApp** in the lead's Chat and pick the file.
+
+### Calendar
+
+**Calendar** (sidebar) shows your week: callbacks, meetings, "not now" dates, sequence steps, renewals, your to-dos and
+your own Google / Outlook calendar. Drag a callback or to-do to another day or time to move it (**Undo move** if you
+slip), click to open, double-click an empty spot to add a to-do. Switch between Day, Week, Month and Agenda.
+
+### Notes and to-dos
+
+**Notes** (sidebar) is for your own plans: "Monday plan", "Diwali campaign ideas". Type `/` for headings, lists,
+to-dos, quotes and dividers; paste pictures; press the mic to speak. On a to-do, add a date like `@tomorrow 4pm` and it
+appears on the Calendar and on Home. Type `@` and a lead's name to link the lead. Notes save themselves every 2 seconds,
+and the clock button brings back earlier versions. Start from a template (Daily plan, Meeting notes, Campaign plan) —
+the templates are pages you can edit.
+
+### Callback times
+
+When you log a call, tap **Today evening**, **Tomorrow 11 am**, **3 days**, **1 week**, or pick a date and time — or
+just type or say it: *"call him after Diwali evening"* or *"15 January at 4 pm"*. NextLead always shows what it
+understood (for example *Thu, 14 Jan 2027, 4:00 pm*) before saving. A reminder pops up 10 minutes before, with
+**Call**, **WhatsApp**, **Snooze 1 h** and **Tomorrow** (optional Telegram reminder). Festival dates for "after …"
+live in Settings → Reminders & startup — check them once a year.
+
+### Simpler sales steps
+
+- New statuses: **Proposal sent** (set automatically when you make a proposal), **Not now** (pick when to come back —
+  the lead returns on that date as *Re-engage*), and **Unreachable** (offered after 6 unanswered calls in 2 weeks; it
+  comes back after 60 days for one more try).
+- When a lead says no or "not now", tap the reason (price, already has an agency, …). The weekly report shows the top
+  reasons.
+- Every open lead should have a next step: if it has no follow-up date, the lead page asks *Tomorrow / 3 days / 1 week*,
+  and Home lists leads with no next step.
+- **Wrong number** switches to the lead's next phone number automatically.
+- Home → **Today's tasks** also reminds you to follow up on proposals with no reply and to call clients whose retainer
+  ends soon.
+
+### Stock photos and templates (optional)
+
+Switch on **Settings → Radar → Spot stock photos and templates** to compare Instagram and website images between
+businesses. If the same picture is used by 3 or more unrelated businesses in different areas, the lead shows an
+**Image matches** card side by side. A business's own branches never count. Nothing is pitched until you press
+**Confirm**; **Not a match** makes NextLead ignore those images from then on.
+
+### Review new leads (and a score that learns)
+
+New leads from a search wait on the **Review** page, one at a time, with their problems, screenshots and pitch.
+Press **A** to approve (it goes to *New leads to call*), **S** to skip, **X** to never pitch, **Enter** to open the
+lead, **U** to undo. Leads with a score of 70+ are approved automatically, and leads without a phone are skipped
+(change this in Settings → Scoring).
+
+NextLead learns from what happens next (approved/skipped, answered, Interested, Won, Lost). After about 80 results,
+**Settings → Scoring → Learn from your results** may suggest better weights and shows how much better they would have
+done. Press **Apply** or **Ignore**; every change can be rolled back. You can also start with weights made for your
+kind of business (dental, salon, gym, restaurant, real estate).
+
+### Fresh reasons to call (rival alerts)
+
+For your hot leads, NextLead keeps an eye on their 3 closest competitors and tells you when something changes, for
+example *"Smile Dental got 14 new reviews recently; Pearl Dental got 1"* or *"their Google rating dropped from 4.4 to
+4.2"*. Each alert comes with a friendly opening line you can copy.
+
+- Alerts appear on **Home → Fresh reasons to call** and in the **morning Telegram message** (one message a day, grouped
+  by lead). Each alert is sent only once.
+- Leads marked Won or Lost, and excluded leads, never get alerts.
+
+### Free scan report
+
+A one-page report you can send a lead: their score, the problems with proof, how nearby competitors compare, and what
+you'd fix first, with your contact details and a QR code to your WhatsApp.
+
+- On a lead's page, **Free scan report** → pick a language (English, Malayalam, Hindi, Tamil, Arabic) → **Make report**.
+  You get a PDF (for email) and a phone image (for WhatsApp), saved in *Documents → NextLead scan reports*.
+- **Send on WhatsApp / SMS / Email** opens the chat with a short message ready and shows the file. Attach it and press
+  Send yourself; NextLead never sends anything on its own.
+- In **Leads**, select several and press **Make scan reports** (made one by one in the background). A follow-up sequence
+  can include a **Send scan report** step.
+
+### Customers going to rivals (estimate)
+
+On a lead's page, **Customers going to rivals** compares how fast the lead gets new Google reviews with the busiest
+similar businesses nearby, for example *"Rivals nearby get about 3× more new reviews a month (14 vs 4)"*.
+
+- Money (for example *about ₹40,000–₹90,000 a month*) is shown only when NextLead is confident. That needs reviews read
+  for the lead and 3 rivals, **and** 3 of your own clients' real numbers. When you mark a lead **Won**, NextLead asks
+  "about how many customers do they get per month?". Answering makes every estimate more honest.
+- Pitches only ever use the low end ("could be at least ₹40,000 a month") and offer to show the working. Press
+  **How is this worked out?** to see every number.
+- **Settings → Estimate inputs**: the value of one customer for each kind of business, switches to hide money, and
+  **Test on businesses you know** to say whether estimates feel too high or too low.
+
+### Proof for every problem
+
+Each problem on a lead's page now shows **how sure** NextLead is (green = sure, amber = fairly sure, grey = unsure),
+**when** it was checked, and the **proof**: a small picture of the page on a phone, a link, or the exact text found.
+
+- **Unsure** problems are listed separately and are never used in call or WhatsApp openers.
+- Facts older than 30 days (change it in Settings → Scoring) show *may be outdated — Check again*.
+- **Ads** have three states: *Running ads*, *No ads found* (only after the Meta Ad Library or Google Ads Transparency
+  was checked) and *unknown*. A missing pixel on the website alone is never pitched as "not running ads".
+
+### Never pitch (exclusion list)
+
+Some businesses should never get a sales call: your current clients, big chains, or numbers on a do-not-call list.
+
+- On a lead's page, use **Exclude…** → *Never pitch this lead*, *Mark as client*, *Block this phone number* or
+  *Block this website*. In **Leads**, select several and press **Exclude**.
+- When you set a lead to **Won**, NextLead offers to mark it as a client so it is never pitched again.
+- **Settings → Exclusion list**: add a word (for example *Apollo* hides "Apollo Dental" but not "Apollonia"), a phone
+  number or a website, or **Import do-not-call list…** (a CSV or text file with phone numbers and/or websites).
+- Excluded leads disappear from Leads, the Call tracker, sequences, Telegram/webhook alerts, exports, Google Sheets and
+  AI apps. Nothing is deleted: tick **Show excluded** in Leads, or press **Undo** on the lead, to bring them back.
+
+### Background work (Jobs page)
+
+Some small checks run slowly in the background between searches (for example, refreshing a rival's rating).
+Open **Jobs** and scroll to **Background work** to see them:
+
+- **Waiting / done today / failed**: press **Retry failed** to try failed ones again.
+- **Today's use of outside sources**: NextLead keeps a daily limit for each site so it never asks too much.
+  When a limit is reached, the rest waits until tomorrow.
+- **Paused sources**: if a site keeps failing or shows a "verify it's you" page, NextLead leaves it alone for
+  6 hours (longer if it happens again) and tells you. Press **Test now** to try straight away.
+- Searches always go first. Turn the switch off to stop background work completely.
+
 ### Proposals (PDF)
 
 First fill in **Settings → Agency profile**: agency name, phone, email, website, your logo, and a
@@ -424,6 +588,23 @@ the free offline AI.
 
 You can also ask for changes: *"Set these to call back tomorrow"*. NextLead only **prepares** the
 change and shows **Proposed change … Confirm / Cancel** — nothing changes until you click Confirm.
+
+## My mascot (your own animated buddy)
+
+NextLead has a small animated character that lives in the bottom-right corner. **You choose it.**
+
+- **Settings → Appearance → My mascot.** Give it a name (for example "Kuttan"), pick one of 16 shapes
+  (tooth, ghost, heart, cat, rocket, shop, phone, plant…), or **upload your own SVG outline**, or type a
+  description and press **Draw with AI** (needs an AI model; without one, pick a shape or upload).
+- Change everything: body colour, eye colour, thickness, turn and tilt, calm or happy mood, size.
+  Make several and press **Use this one** on your favourite. Save one to a file to share with your team.
+- **Play with it:** poke it and it bounces (three quick pokes and it spins), drag it to move it around
+  the screen, drag it in the Agent or the studio to turn it round. Leave the computer and it looks
+  around, then dozes off; it wakes up with a hop.
+- **It shows what is happening:** thinking while the Agent plans, a badge when a plan waits for your
+  approval, working while a search runs (Jobs page), a nod when you log a call, a celebration when a
+  lead is **Won**, and a little bob while the Agent talks. Desktop reminders use its name.
+- Click it to chat with the Agent. Do not want it? Switch **Show my mascot** off.
 
 ## Recording client meetings
 

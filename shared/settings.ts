@@ -5,6 +5,10 @@
 import type { AiProviderId } from './aiProviders'
 import type { WebhookConfig } from './integrations'
 
+import { INDIA_STARTER_INPUTS, type EstimateInput } from './estimate'
+import { INDIA_FESTIVALS, type Festival } from './followup'
+import { DEFAULT_MASCOTS, type MascotSettings } from './mascot'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface AgencyService {
@@ -29,6 +33,12 @@ export interface ScoringWeights {
   weakPosters: number
   lowReputation: number
   reviewComplaints: number
+  /** Recently opened on Google Maps (radar, Feature 7a). */
+  recentlyOpened: number
+  /** Same stock photo / template as unrelated businesses (Feature 8, confirmed only). */
+  templateImage: number
+  /** Instagram feed full of near-identical posts (Feature 8). */
+  repetitiveFeed: number
 }
 
 export interface AiPrice {
@@ -38,6 +48,18 @@ export interface AiPrice {
   input: number
   /** US$ per 1 million output tokens. */
   output: number
+}
+
+/** Outside sources background work talks to; each has a daily cap and a health record. */
+export const TASK_SOURCES = ['maps', 'maps_reviews', 'adlibrary', 'adstransparency', 'crtsh', 'website'] as const
+export type TaskSource = (typeof TASK_SOURCES)[number]
+export const TASK_SOURCE_LABELS: Record<TaskSource, string> = {
+  maps: 'Google Maps',
+  maps_reviews: 'Google reviews (signed in)',
+  adlibrary: 'Meta Ad Library',
+  adstransparency: 'Google Ads Transparency',
+  crtsh: 'Website age (crt.sh)',
+  website: 'Websites'
 }
 
 export interface AppSettings {
@@ -63,7 +85,7 @@ export interface AppSettings {
     prices: AiPrice[]
     /** Stop AI for the month once the estimated cost reaches this many rupees (0 = no limit). */
     monthlyBudgetInr: number
-    /** Rupees per US dollar, for showing costs in ₹. */
+    /** Your currency per US dollar (AI providers price in dollars). Kept under its old name. */
     usdToInr: number
     requestsPerMinute: number
     requestsPerDay: number
@@ -74,6 +96,101 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** The user's own animated mascot for the Agent. */
+  mascot: MascotSettings
+  /** AI agent (D5). */
+  agent: {
+    /** Read replies aloud: off, the computer's own voices (free, offline), or ElevenLabs (needs a key, costs money beyond its small free tier). */
+    speakReplies: 'off' | 'system' | 'elevenlabs'
+    elevenVoiceId: string
+  }
+  /** Lead chat (D4). */
+  chat: {
+    /** Keep the audio of voice notes (stored on this computer) so you can listen again. */
+    keepAudio: boolean
+  }
+  /** Callback times and reminders (D1). */
+  followUp: {
+    morning: string
+    afternoon: string
+    evening: string
+    night: string
+    /** Remind this many minutes before a callback with a time. */
+    remindMinutes: number
+    /** Also send the reminder to Telegram. */
+    telegram: boolean
+    /** "after Diwali" etc.: names and dates (one per year). */
+    festivals: Festival[]
+  }
+  /** Simple CRM rules (Part C). */
+  crm: {
+    /** Logging a call on an open lead asks for a next step (off = only suggested). */
+    requireNextStep: boolean
+    /** Offer "Unreachable" after this many unanswered calls … */
+    attemptLimit: number
+    /** … within this many days. */
+    attemptDays: number
+    /** Unreachable leads come back for one more try after this many days. */
+    unreachableDays: number
+    /** "Follow up on proposal" when Proposal sent has had no reply for this many days. */
+    proposalStaleDays: number
+    /** "Renewal / upsell call" this many days before a retainer ends. */
+    renewalDays: number
+  }
+  /** New-business radar (Feature 7). */
+  radar: {
+    /** Flag businesses that opened recently (new on Maps, first review < 6 months, few reviews in a new area). */
+    recentlyOpened: boolean
+    /** Check the Meta Ad Library and Google Ads Transparency for hot leads. */
+    adChecks: boolean
+    /** New websites from certificate logs, one list per market. Off for India by default (R7). */
+    domainWatch: { market: string; enabled: boolean; keywords: string[]; endings: string[] }[]
+    /** Template / stock-photo detection (Feature 8). Off by default (R9). */
+    imageMatch: boolean
+  }
+  /** Review screen (Feature 6): approve / skip new leads before they reach the call lists. */
+  review: {
+    enabled: boolean
+    /** New leads with at least this score skip the Review screen (0 = never). */
+    autoApproveMin: number
+    /** New leads without a phone number are skipped automatically. */
+    autoSkipNoPhone: boolean
+  }
+  /** "Money left on the table" estimate (Feature 3, R2). */
+  estimate: {
+    enabled: boolean
+    /** Never show money anywhere (only the review comparison). */
+    hideMoney: boolean
+    /** Niches (words) where money is never shown. */
+    hiddenNiches: string[]
+    /** Add "could be missing at least …" to template pitches (high confidence only). */
+    pitchLine: boolean
+    /** Average customer value and review rate per niche × country. */
+    inputs: EstimateInput[]
+  }
+  /** Proof shown with problems (Feature 2). */
+  evidence: {
+    /** Facts older than this many days show "may be outdated — Check again" and are left out of pitches. */
+    staleDays: number
+  }
+  privacy: {
+    /** Send an anonymous note (source name, versions, time — nothing else) when a source breaks. Off by default. */
+    healthReports: boolean
+  }
+  /** Background work (re-checks, rival refreshes, ad checks) that runs between searches. */
+  tasks: {
+    /** Stop all background work. */
+    paused: boolean
+    /** Hold background work while a search is running (searches are faster that way). */
+    pauseDuringSearch: boolean
+    /** Most requests per day to each outside source. */
+    caps: Record<TaskSource, number>
+    /** Outside checks only run between these hours (your computer's time), spread out over the day. */
+    activeFrom: number
+    activeTo: number
+    /** Refresh hot leads (and their 3 nearest rivals) in the background. */
+    hotRefresh: boolean
   }
   /** Reading Google reviews (needs a Google login in Settings). */
   reviews: {
@@ -90,6 +207,8 @@ export interface AppSettings {
     website: string
     /** Logo for proposals (a file inside the app's data folder), or ''. */
     logoFile: string
+    /** Currency of your prices, deals and revenue (ISO code, e.g. INR, AED, USD). */
+    currency: string
     services: AgencyService[]
     pitchLanguage: string
     /** Rules every AI pitch follows, one per line ("never mention price first"). */
@@ -117,6 +236,8 @@ export interface AppSettings {
     closeToTray: boolean
     /** Open NextLead (in the tray) when the computer starts. */
     startAtLogin: boolean
+    /** Stop the computer sleeping while a search or background work is running (released when done). */
+    keepAwake: boolean
     /** Monday-morning note with last week's report. */
     weeklyReport: boolean
   }
@@ -186,7 +307,10 @@ export const DEFAULT_SCORING: ScoringWeights = {
   poorPosters: 12,
   weakPosters: 6,
   lowReputation: 5,
-  reviewComplaints: 6
+  reviewComplaints: 6,
+  recentlyOpened: 15,
+  templateImage: 8,
+  repetitiveFeed: 6
 }
 
 export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
@@ -196,7 +320,7 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   slowSite: 'Slow website (over 3 s)',
   missingSeoBasics: 'Missing title / meta description',
   brokenLinks: 'Broken links found',
-  notRunningAds: 'Not running ads (no Meta Pixel / Google Ads)',
+  notRunningAds: 'No ads found (Ad Library / Ads Transparency checked)',
   noContactOrWhatsApp: 'No contact form / WhatsApp button',
   poorWebsiteDesign: 'AI website design score 4 or below',
   weakWebsiteDesign: 'AI website design score 5–6',
@@ -205,7 +329,10 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   poorPosters: 'AI poster score 4 or below',
   weakPosters: 'AI poster score 5–6',
   lowReputation: 'Rating under 4.0 or under 20 reviews',
-  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)'
+  reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)',
+  recentlyOpened: 'Recently opened (new on Google Maps)',
+  templateImage: 'Stock photo / template used by other businesses (confirmed)',
+  repetitiveFeed: 'Instagram feed of near-identical posts'
 }
 
 export const PITCH_LANGUAGES = [
@@ -249,6 +376,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  mascot: DEFAULT_MASCOTS,
+  agent: { speakReplies: 'off', elevenVoiceId: '' },
+  chat: { keepAudio: false },
+  followUp: { morning: '10:00', afternoon: '15:00', evening: '18:00', night: '20:00', remindMinutes: 10, telegram: false, festivals: INDIA_FESTIVALS },
+  crm: { requireNextStep: true, attemptLimit: 6, attemptDays: 14, unreachableDays: 60, proposalStaleDays: 5, renewalDays: 30 },
+  radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }], imageMatch: false },
+  review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
+  estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },
+  evidence: { staleDays: 30 },
+  privacy: { healthReports: false },
+  tasks: {
+    paused: false,
+    pauseDuringSearch: true,
+    caps: { maps: 300, maps_reviews: 60, adlibrary: 100, adstransparency: 100, crtsh: 50, website: 500 },
+    activeFrom: 9,
+    activeTo: 20,
+    hotRefresh: true
+  },
   reviews: {
     dailyCap: 60,
     minDelaySec: 8,
@@ -261,6 +406,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     email: '',
     website: '',
     logoFile: '',
+    currency: 'INR',
     services: [
       { name: 'Website design', startingPrice: '' },
       { name: 'SEO', startingPrice: '' },
@@ -286,7 +432,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     digestTime: '09:00',
     jobAlerts: true,
     closeToTray: true,
-    startAtLogin: false,
+    // R6: on for new installs, so morning digests and background checks happen; explained in Settings.
+    startAtLogin: true,
+    keepAwake: true,
     weeklyReport: true
   },
   backup: {
@@ -340,7 +488,8 @@ export const SECRET_KEYS = [
   'compatibleApiKey',
   'telegramToken',
   'calendarUrl',
-  'mcpToken'
+  'mcpToken',
+  'elevenlabsApiKey'
 ] as const
 export type SecretKey = (typeof SECRET_KEYS)[number]
 

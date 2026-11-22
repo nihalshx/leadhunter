@@ -8,6 +8,9 @@ import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
+import { initBackgroundWork } from './tasks'
+import { startReminders } from './reminders'
+import { initRemoteSelectors } from './scrapers/remoteSelectors'
 import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
@@ -57,7 +60,10 @@ async function start(): Promise<void> {
   handleMediaProtocol()
   recoverMeetings()
   applyTheme()
+  initRemoteSelectors()
   initJobs()
+  initBackgroundWork()
+  startReminders()
   startSheetsTimer()
   initSchedules()
   initWebhooks()
@@ -65,6 +71,15 @@ async function start(): Promise<void> {
   initAutoBackup()
   initMcp()
   initUpdates()
+  // `npm run eval`: score the agent against tests/agent-evals.json with the chosen model, then quit.
+  if (process.argv.includes('--run-evals')) {
+    void import('./ai/evals').then(({ runAgentEvals }) =>
+      runAgentEvals()
+        .then((r) => console.log(r))
+        .catch((e) => console.error(e))
+        .finally(() => app.quit())
+    )
+  }
   // Support/diagnostics: NEXTLEAD_SELFTEST=localai checks the offline AI in the installed app and logs the result.
   if (process.env.NEXTLEAD_SELFTEST === 'localai') {
     void import('./ai/client').then(({ testKey }) => testKey().then((r) => log.info(`Self-test offline AI: ${r.ok ? 'OK' : 'FAILED'} — ${r.message}`)))

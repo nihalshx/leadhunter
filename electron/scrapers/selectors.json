@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "minAppVersion": "1.2.0",
+  "updated": "2026-11-22",
+  "maps": {
+    "batchUrl": {
+      "re": "^https:\\/\\/www\\.google\\.[a-z.]+\\/search\\?.*tbm=map",
+      "flags": ""
+    },
+    "batchEntries": [
+      64
+    ],
+    "entryPlace": [
+      1
+    ],
+    "feed": "div[role=\"feed\"]",
+    "feedPlaceLinks": "div[role=\"feed\"] a[href*=\"/maps/place/\"]",
+    "feedEndClass": "HlvSq",
+    "feedEndTexts": [
+      "You've reached the end of the list",
+      "reached the end"
+    ],
+    "blockedUrlPart": "/sorry/",
+    "blockedTexts": [
+      "unusual traffic",
+      "not a robot",
+      "I'm not a robot"
+    ],
+    "consentHost": "consent.google",
+    "place": {
+      "nameMeta": "meta[property=\"og:title\"], meta[itemprop=\"name\"]",
+      "nameAria": "div[role=\"main\"][aria-label]",
+      "name": "h1.DUwDvf, div[role=\"main\"] h1",
+      "category": "button[jsaction*=\"category\"]",
+      "address": "button[data-item-id=\"address\"]",
+      "phone": "button[data-item-id^=\"phone:tel:\"]",
+      "website": "a[data-item-id=\"authority\"]",
+      "ratingAria": "div[role=\"main\"] span[role=\"img\"][aria-label*=\"star\"]",
+      "reviewsAria": "div[role=\"main\"] [aria-label$=\"reviews\"], div[role=\"main\"] [aria-label*=\" reviews\"]",
+      "ratingBox": "div.F7nice",
+      "hours": "[aria-label*=\"Copy open hours\"]"
+    },
+    "newTexts": [
+      "Opened recently",
+      "Recently opened",
+      "New business",
+      "Opening soon",
+      "Newly opened"
+    ]
+  },
+  "mapsFields": {
+    "title": [
+      11
+    ],
+    "category": [
+      13,
+      0
+    ],
+    "address": [
+      18
+    ],
+    "website": [
+      7,
+      0
+    ],
+    "phone": [
+      178,
+      0,
+      0
+    ],
+    "rating": [
+      4,
+      7
+    ],
+    "reviewCount": [
+      4,
+      8
+    ],
+    "lat": [
+      9,
+      2
+    ],
+    "lng": [
+      9,
+      3
+    ],
+    "placeId": [
+      78
+    ],
+    "dataId": [
+      10
+    ],
+    "hours": [
+      203,
+      0
+    ],
+    "addressParts": [
+      183,
+      1
+    ],
+    "addressPartsAlt": [
+      82
+    ],
+    "areaText": [
+      14
+    ]
+  },
+  "mapsUrl": {
+    "dataId": {
+      "re": "!1s(0x[0-9a-f]+:0x[0-9a-f]+)",
+      "flags": "i"
+    },
+    "latLng": {
+      "re": "!3d(-?\\d+\\.\\d+)!4d(-?\\d+\\.\\d+)",
+      "flags": ""
+    },
+    "placeId": {
+      "re": "!19s(ChIJ[\\w-]+)",
+      "flags": ""
+    }
+  },
+  "instagram": {
+    "dataResponse": {
+      "re": "\\/api\\/v1\\/users\\/web_profile_info|\\/graphql\\/query|\\/api\\/graphql|\\/api\\/v1\\/feed\\/user\\/",
+      "flags": ""
+    },
+    "sessionCookie": "sessionid",
+    "challengeUrl": {
+      "re": "\\/challenge\\/|\\/accounts\\/suspended|\\/accounts\\/disabled|\\/checkpoint\\/",
+      "flags": ""
+    },
+    "loginUrl": {
+      "re": "\\/accounts\\/login",
+      "flags": ""
+    },
+    "challengeTexts": [
+      "suspicious activity",
+      "confirm it's you",
+      "confirm it’s you",
+      "we suspect automated behavior",
+      "try again later",
+      "help us confirm",
+      "your account has been suspended",
+      "please wait a few minutes"
+    ],
+    "notFoundTexts": [
+      "sorry, this page isn't available",
+      "sorry, this page isn’t available",
+      "page not found"
+    ],
+    "metaDescription": "meta[property=\"og:description\"], meta[name=\"description\"]",
+    "postImages": "a[href*=\"/p/\"] img, a[href*=\"/reel/\"] img"
+  },
+  "reviews": {
+    "loginUrl": "https://accounts.google.com/ServiceLogin?hl=en&continue=https%3A%2F%2Fwww.google.com%2Fmaps%3Fhl%3Den",
+    "sessionCookies": [
+      "SID",
+      "__Secure-1PSID",
+      "__Secure-3PSID"
+    ],
+    "tab": "button[role=\"tab\"]",
+    "tabText": {
+      "re": "^reviews\\b",
+      "flags": "i"
+    },
+    "sortButton": "button[aria-label=\"Sort reviews\"], button[aria-label*=\"Sort\"], button[data-value=\"Sort\"]",
+    "sortMenuItem": "div[role=\"menuitemradio\"], li[role=\"menuitemradio\"]",
+    "newestText": {
+      "re": "newest",
+      "flags": "i"
+    },
+    "card": "div[data-review-id]",
+    "stars": "span[role=\"img\"][aria-label*=\"star\"], span[aria-label*=\"star\"]",
+    "text": ".wiI7pd, span[jsname=\"bN97Pc\"], div[jsname=\"fbQN7e\"]",
+    "date": ".rsqaWe, .xRkPPb",
+    "more": "button.w8nwRe, button[aria-label=\"See more\"], button[jsaction*=\"expandReview\"]",
+    "ownerReply": ".CDe7pd",
+    "ownerReplyText": {
+      "re": "response from the owner",
+      "flags": "i"
+    },
+    "headerCount": "div.F7nice"
+  },
+  "ads": {
+    "adLibraryUrl": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={country}&q={query}&search_type=keyword_unordered&media_type=all",
+    "transparencyUrl": "https://adstransparency.google.com/?region={country}&domain={domain}",
+    "checkTexts": [
+      "log in to continue",
+      "you must log in",
+      "confirm you're human",
+      "unusual traffic",
+      "security check",
+      "checkpoint"
+    ],
+    "waitMs": 8000
+  }
+}

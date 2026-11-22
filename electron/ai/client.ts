@@ -2,6 +2,7 @@
 // validation, rate limiting and quota handling. Google Gemini (free tier) is the default.
 // Every AI feature has a template/rules fallback, so the app works without any AI.
 
+import { formatMoney } from '@shared/money'
 import fs from 'node:fs'
 import { net } from 'electron'
 import { GoogleGenAI, ApiError } from '@google/genai'
@@ -282,7 +283,7 @@ function budgetReachedOnce(err: BudgetError): void {
   if (budgetToldMonth === month) return
   budgetToldMonth = month
   log.warn(err.message)
-  notifyAlways('AI budget reached', `This month's AI budget (₹${err.budgetInr}) is used up. New leads get template pitches until next month, or raise the budget in Settings.`, '/settings?tab=AI%20usage%20%26%20budget')
+  notifyAlways('AI budget reached', `This month's AI budget (${formatMoney(err.budgetInr, getSettings().agency.currency)}) is used up. New leads get template pitches until next month, or raise the budget in Settings.`, '/settings?tab=AI%20usage%20%26%20budget')
 }
 
 // ---------- Voice notes with Gemini ----------

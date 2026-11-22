@@ -1,3 +1,7 @@
+import { AgentPage } from './pages/Agent'
+import { NotesPage } from './pages/Notes'
+import { CalendarPage } from './pages/CalendarPage'
+import { ReviewPage } from './pages/Review'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
@@ -35,11 +39,15 @@ createRoot(document.getElementById('root')!).render(
               <Route path="search" element={<NewSearchPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="schedules" element={<SchedulesPage />} />
-              <Route path="ask" element={<AskPage />} />
+              <Route path="ask" element={<AgentPage />} />
+              <Route path="ask-classic" element={<AskPage />} />
               <Route path="leads" element={<LeadsPage />} />
               <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="pipeline" element={<PipelinePage />} />
               <Route path="calls" element={<CallTrackerPage />} />
+              <Route path="review" element={<ReviewPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="notes" element={<NotesPage />} />
               <Route path="meetings" element={<MeetingsPage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<SettingsPage />} />

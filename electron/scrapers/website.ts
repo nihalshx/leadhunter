@@ -7,11 +7,14 @@
 //     add their pixels, links and text with JavaScript).
 
 import fs from 'node:fs'
-import { session, type BrowserWindow } from 'electron'
+import path from 'node:path'
+import { nativeImage, session, type BrowserWindow } from 'electron'
 import * as cheerio from 'cheerio'
 import type { BrokenLink, TrackingFlags, WebsiteAudit } from '@shared/website'
 import { extractSocials } from './social'
 import { defaultUserAgent, getWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
+import { bumpUsage } from '../tasks/queue'
 import { mediaPath } from '../media'
 import { getSettings, getSecret } from '../settings'
 import { log } from '../logger'
@@ -122,6 +125,7 @@ export interface PageFacts {
   whatsappButton: boolean
   clickToCall: boolean
   copyrightYear: number | null
+  copyrightText: string | null
   emails: string[]
   hrefs: string[]
   telNumbers: string[]
@@ -229,9 +233,13 @@ export function readPage(html: string, pageUrl: string): PageFacts {
   let copyrightYear: number | null = null
   const thisYear = new Date().getFullYear()
   const yearRe = /(?:©|&copy;|copyright)\s*(?:[a-z.,\s]{0,40}?)?((?:19|20)\d{2})(?:\s*[-–—]\s*((?:19|20)\d{2}))?/gi
+  let copyrightText: string | null = null
   for (const m of bodyText.matchAll(yearRe)) {
     const y = Number(m[2] ?? m[1])
-    if (y <= thisYear + 1 && (copyrightYear == null || y > copyrightYear)) copyrightYear = y
+    if (y <= thisYear + 1 && (copyrightYear == null || y > copyrightYear)) {
+      copyrightYear = y
+      copyrightText = bodyText.slice(m.index ?? 0, (m.index ?? 0) + 120).replace(/\s+/g, ' ').trim().slice(0, 200)
+    }
   }
 
   const contactForm = $('form')
@@ -258,6 +266,7 @@ export function readPage(html: string, pageUrl: string): PageFacts {
     whatsappButton: /wa\.me\/|api\.whatsapp\.com\/send|web\.whatsapp\.com\/send|whatsapp:\/\/send/i.test(allHtml),
     clickToCall: telNumbers.length > 0,
     copyrightYear,
+    copyrightText,
     emails: [...emails],
     hrefs,
     telNumbers,
@@ -282,6 +291,7 @@ function mergeFacts(a: PageFacts, b: PageFacts): PageFacts {
     whatsappButton: a.whatsappButton || b.whatsappButton,
     clickToCall: a.clickToCall || b.clickToCall,
     copyrightYear: Math.max(a.copyrightYear ?? 0, b.copyrightYear ?? 0) || null,
+    copyrightText: (b.copyrightYear ?? 0) > (a.copyrightYear ?? 0) ? b.copyrightText : a.copyrightText,
     emails: uniq([...a.emails, ...b.emails]),
     hrefs: uniq([...a.hrefs, ...b.hrefs]),
     telNumbers: uniq([...a.telNumbers, ...b.telNumbers]),
@@ -315,13 +325,9 @@ async function checkLinks(links: string[]): Promise<{ checked: number; broken: B
 
 // ---------------- Render pass ----------------
 
-let webLock: Promise<unknown> = Promise.resolve()
-/** Only one audit uses the website browser at a time. */
+/** Only one audit uses the website browser at a time (shared lock, searches go first). */
 function withWebWindow<T>(fn: (win: BrowserWindow) => Promise<T>): Promise<T> {
-  const run = async () => fn(await getWindow('persist:web'))
-  const next = webLock.then(run, run)
-  webLock = next.catch(() => undefined)
-  return next
+  return withPartition('persist:web', async () => fn(await getWindow('persist:web')), 'Website')
 }
 
 /** Load a page; never throws. Returns false only if the browser ended on an error page. */
@@ -369,12 +375,30 @@ interface RenderResult {
   url: string | null
   desktopShot: string | null
   mobileShot: string | null
+  mobileOverflow: boolean | null
+  mobileTop: string | null
   error: string | null
+}
+
+/** Proof picture: the top of the phone screenshot (what a visitor sees first). */
+function cropTop(from: string, to: string): string | null {
+  try {
+    const img = nativeImage.createFromPath(mediaPath(from))
+    if (img.isEmpty()) return null
+    const { width, height } = img.getSize()
+    const crop = img.crop({ x: 0, y: 0, width, height: Math.min(height, Math.round(width * 1.3)) })
+    fs.mkdirSync(path.dirname(mediaPath(to)), { recursive: true })
+    fs.writeFileSync(mediaPath(to), crop.toJPEG(75))
+    return to
+  } catch (err) {
+    log.warn('Could not crop the proof picture', err)
+    return null
+  }
 }
 
 async function renderPass(url: string, businessId: number): Promise<RenderResult> {
   return withWebWindow(async (win) => {
-    const out: RenderResult = { html: null, url: null, desktopShot: null, mobileShot: null, error: null }
+    const out: RenderResult = { html: null, url: null, desktopShot: null, mobileShot: null, mobileOverflow: null, mobileTop: null, error: null }
     const dbg = win.webContents.debugger
     if (!dbg.isAttached()) dbg.attach('1.3')
     const cdp = (method: string, params?: object) => withTimeout(dbg.sendCommand(method, params), 5000, method)
@@ -397,8 +421,16 @@ async function renderPass(url: string, businessId: number): Promise<RenderResult
       await cdp('Emulation.setUserAgentOverride', { userAgent: MOBILE_UA })
       if (!(await loadWithTimeout(win, out.url && /^https?:/.test(out.url) ? out.url : url))) throw new Error('The mobile page did not load')
       await sleep(2500)
+      out.mobileOverflow = await withTimeout(
+        win.webContents.executeJavaScript('document.documentElement.scrollWidth > window.innerWidth + 8', true),
+        5000,
+        'Measuring width'
+      ).catch(() => null)
       const mobile = `${dir}/mobile.jpg`
-      if (await screenshot(win, mediaPath(mobile))) out.mobileShot = mobile
+      if (await screenshot(win, mediaPath(mobile))) {
+        out.mobileShot = mobile
+        out.mobileTop = cropTop(mobile, `evidence/${businessId}/mobile-top.jpg`)
+      }
     } catch (err: any) {
       out.error = String(err?.message ?? err)
       log.warn(`Render pass failed for ${url}: ${out.error}`)
@@ -491,6 +523,7 @@ export async function auditWebsite(rawUrl: string, businessId: number, logLine: 
 }
 
 async function auditWebsiteInner(rawUrl: string, businessId: number, logLine: (m: string) => void): Promise<WebsiteAudit> {
+  bumpUsage('website')
   const inputUrl = normaliseInputUrl(rawUrl)
   const audit = emptyAudit(inputUrl, true)
 
@@ -526,6 +559,9 @@ async function auditWebsiteInner(rawUrl: string, businessId: number, logLine: (m
     const render = await renderPass(home.status != null ? home.url : inputUrl, businessId)
     audit.desktopShot = render.desktopShot
     audit.mobileShot = render.mobileShot
+    audit.mobileOverflow = render.mobileOverflow
+    audit.renderFailed = !!render.error && !render.mobileShot
+    audit.evidence = { mobileTop: render.mobileTop }
     if (render.html && render.url && /^https?:/.test(render.url)) {
       const rendered = readPage(render.html, render.url)
       const littleContent = !facts || facts.textLength < 300 || audit.blocked || !audit.reachable
@@ -574,6 +610,7 @@ async function auditWebsiteInner(rawUrl: string, businessId: number, logLine: (m
     audit.whatsappButton = facts.whatsappButton
     audit.clickToCall = facts.clickToCall
     audit.copyrightYear = facts.copyrightYear
+    audit.copyrightText = facts.copyrightText
     audit.emails = facts.emails.slice(0, 10)
     audit.socials = extractSocials(facts.hrefs)
     audit.phonesFound = facts.telNumbers.slice(0, 5)

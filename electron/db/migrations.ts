@@ -325,5 +325,327 @@ export const MIGRATIONS: string[] = [
     at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   CREATE INDEX idx_status_changes_at ON status_changes(at);
+  `,
+
+  /* v12: shared foundation — background task queue, daily usage per source, source health,
+     business history snapshots, and a country on searches and businesses (existing rows: IN) */ `
+  CREATE TABLE tasks (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind         TEXT NOT NULL,
+    business_id  INTEGER REFERENCES businesses(id) ON DELETE CASCADE,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    dedupe_key   TEXT UNIQUE,
+    status       TEXT NOT NULL DEFAULT 'queued',   -- queued | running | done | failed | cancelled
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    run_after    TEXT NOT NULL DEFAULT (datetime('now')),
+    last_error   TEXT,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX tasks_ready ON tasks(status, run_after);
+
+  CREATE TABLE source_usage (
+    source TEXT NOT NULL,
+    day    TEXT NOT NULL,                     -- YYYY-MM-DD, local time
+    count  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (source, day)
+  );
+
+  CREATE TABLE source_health (
+    source       TEXT PRIMARY KEY,
+    failures     INTEGER NOT NULL DEFAULT 0,  -- failures in a row
+    open_until   TEXT,                        -- ISO time; source paused until then
+    opened_count INTEGER NOT NULL DEFAULT 0,  -- how often it opened (pause doubles)
+    reason       TEXT,
+    last_error   TEXT,
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE business_snapshots (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id       INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    taken_at          TEXT NOT NULL DEFAULT (datetime('now')),
+    source            TEXT NOT NULL,          -- search | recheck | rival_refresh | reviews
+    rating            REAL,
+    review_count      INTEGER,
+    latest_review_at  TEXT,
+    has_website       INTEGER,
+    website_reachable INTEGER,
+    running_ads       INTEGER,
+    adlib_active_ads  INTEGER,
+    ig_active         INTEGER,
+    ig_followers      INTEGER
+  );
+  CREATE INDEX snapshots_biz_time ON business_snapshots(business_id, taken_at);
+
+  ALTER TABLE searches ADD COLUMN country TEXT;
+  ALTER TABLE businesses ADD COLUMN country TEXT;
+  UPDATE searches SET country = 'IN' WHERE country IS NULL;
+  UPDATE businesses SET country = 'IN' WHERE country IS NULL;
+  `,
+
+  /* v13: exclusion list ("never pitch": clients, chains, do-not-call numbers) */ `
+  CREATE TABLE exclusions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,          -- business | place_id | phone | domain | keyword | client
+    value      TEXT NOT NULL,          -- normalised: E.164, host without www, lowercase keyword, business id
+    reason     TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(kind, value)
+  );
+  ALTER TABLE businesses ADD COLUMN excluded_reason TEXT;   -- cached result, NULL = not excluded
+  CREATE INDEX businesses_excluded ON businesses(excluded_reason);
+  `,
+
+  /* v14: ad checks (Meta Ad Library, Google Ads Transparency) for three-state ads (R3) */ `
+  CREATE TABLE ad_checks (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    source      TEXT NOT NULL,              -- adlibrary | adstransparency
+    status      TEXT NOT NULL,              -- ok | partial | error
+    active_ads  INTEGER,                    -- null = could not tell
+    query       TEXT,                       -- page name / domain searched
+    url         TEXT,                       -- the results page (proof)
+    checked_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (business_id, source)
+  );
+  `,
+
+  /* v15: money estimate (Feature 3) + calibration from real clients (R2) */ `
+  CREATE TABLE lead_estimates (
+    business_id  INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    low          REAL,
+    high         REAL,
+    currency     TEXT,
+    method       TEXT,
+    confidence   TEXT,
+    skipped      TEXT,                 -- reason when there is no estimate
+    inputs_json  TEXT,
+    reasons_json TEXT,
+    result_json  TEXT,
+    computed_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE estimate_calibrations (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    niche               TEXT NOT NULL,
+    country             TEXT NOT NULL,
+    business_id         INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    customers_per_month REAL,
+    reviews_per_month   REAL,
+    verdict             TEXT,          -- too_high | ok | too_low (owner check), NULL for a client answer
+    created_at          TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX estimate_calibrations_niche ON estimate_calibrations(niche, country);
+  `,
+
+  /* v16: free scan reports (Feature 4) */ `
+  CREATE TABLE scan_reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    data_hash   TEXT NOT NULL,
+    pdf_file    TEXT,
+    png_file    TEXT,
+    lang        TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    sent_at     TEXT
+  );
+  CREATE INDEX scan_reports_biz ON scan_reports(business_id);
+  `,
+
+  /* v17: pinned rivals + no-repeat rival alerts (Feature 5) */ `
+  CREATE TABLE lead_rivals (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    rival_id    INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    rank        INTEGER NOT NULL,
+    picked_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (business_id, rival_id)
+  );
+  CREATE INDEX lead_rivals_rival ON lead_rivals(rival_id);
+  ALTER TABLE lead_changes ADD COLUMN dedupe_key TEXT;
+  ALTER TABLE lead_changes ADD COLUMN rival_id INTEGER;
+  ALTER TABLE lead_changes ADD COLUMN opener TEXT;
+  ALTER TABLE lead_changes ADD COLUMN digested_at TEXT;
+  CREATE UNIQUE INDEX lead_changes_dedupe ON lead_changes(dedupe_key);
+  `,
+
+  /* v18: Review queue decisions, frozen features, weight history (Feature 6, R8) */ `
+  CREATE TABLE lead_decisions (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    decision      TEXT NOT NULL,                 -- approve | skip | exclude
+    decided_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    score_then    INTEGER,
+    features_json TEXT NOT NULL,                 -- scoring signals at decision time
+    source        TEXT NOT NULL DEFAULT 'owner'  -- owner | auto | migration
+  );
+  CREATE TABLE lead_features (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    features_json TEXT NOT NULL,                 -- frozen at the first call (when there is no decision)
+    frozen_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE weight_versions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    weights_json TEXT NOT NULL,
+    source       TEXT NOT NULL,                  -- defaults | learned | manual | rollback | starter:<niche>
+    metrics_json TEXT,
+    applied_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  -- Radar (Feature 7): why a business was found (recently_opened, adlib, new_domain …).
+  ALTER TABLE businesses ADD COLUMN radar_kind TEXT;
+  -- Leads that existed before the Review screen stay in the calling lists.
+  INSERT INTO lead_decisions (business_id, decision, score_then, features_json, source)
+    SELECT b.id, 'approve', li.opportunity_score, '[]', 'migration' FROM businesses b LEFT JOIN lead_insights li ON li.business_id = b.id;
+  `,
+
+  /* v19: new-business radar (Feature 7) */ `
+  ALTER TABLE businesses ADD COLUMN first_seen_at TEXT;
+  UPDATE businesses SET first_seen_at = created_at;
+  ALTER TABLE businesses ADD COLUMN lead_source TEXT;       -- NULL = Google Maps; 'new_domain'
+  CREATE TABLE watched_domains (
+    domain        TEXT PRIMARY KEY,
+    keyword       TEXT,
+    market        TEXT,
+    cert_id       INTEGER,
+    cert_seen_at  TEXT,
+    first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+    checked_at    TEXT,
+    status        TEXT NOT NULL DEFAULT 'new',               -- new | checked | parked | lead | matched | ignored | error
+    business_id   INTEGER REFERENCES businesses(id) ON DELETE SET NULL
+  );
+  CREATE TABLE ct_keywords (
+    market         TEXT NOT NULL,
+    keyword        TEXT NOT NULL,
+    last_cert_id   INTEGER NOT NULL DEFAULT 0,
+    last_polled_at TEXT,
+    PRIMARY KEY (market, keyword)
+  );
+  `,
+
+  /* v20: template / stock-photo detection (Feature 8, R9) */ `
+  CREATE TABLE image_hashes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    source      TEXT NOT NULL,                 -- ig | web_hero | web_img
+    file        TEXT NOT NULL,
+    dhash       TEXT NOT NULL,
+    phash       TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(business_id, file)
+  );
+  CREATE INDEX image_hashes_dhash ON image_hashes(dhash);
+  CREATE TABLE image_hash_bands (
+    band_no    INTEGER NOT NULL,
+    band_value INTEGER NOT NULL,
+    hash_id    INTEGER NOT NULL REFERENCES image_hashes(id) ON DELETE CASCADE,
+    PRIMARY KEY (band_no, band_value, hash_id)
+  );
+  CREATE TABLE image_flags (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,                 -- templateImage | repetitiveFeed
+    status      TEXT NOT NULL DEFAULT 'possible', -- possible | confirmed
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (business_id, kind)
+  );
+  CREATE TABLE image_pair_ignores (
+    a TEXT NOT NULL,
+    b TEXT NOT NULL,
+    PRIMARY KEY (a, b)
+  );
+  `,
+
+  /* v21: simple CRM upgrade (Part C): reasons, qualification, invalid phones */ `
+  ALTER TABLE crm ADD COLUMN lost_reason TEXT;
+  ALTER TABLE crm ADD COLUMN lost_note TEXT;
+  ALTER TABLE crm ADD COLUMN decision_maker TEXT;
+  ALTER TABLE crm ADD COLUMN budget TEXT;
+  ALTER TABLE phones ADD COLUMN invalid INTEGER NOT NULL DEFAULT 0;
+  `,
+
+  /* v22: callback time (D1) */ `
+  ALTER TABLE crm ADD COLUMN follow_up_at TEXT;       -- local 'YYYY-MM-DDTHH:MM' when a time was given
+  ALTER TABLE crm ADD COLUMN reminded_at TEXT;        -- reminder shown for this follow_up_at
+  `,
+
+  /* v23: Notes and to-dos (D3), also shown on the Calendar (D2) */ `
+  CREATE TABLE notes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    parent_id    INTEGER REFERENCES notes(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL DEFAULT 'Untitled',
+    content_json TEXT NOT NULL DEFAULT '{}',
+    plain_text   TEXT NOT NULL DEFAULT '',
+    pinned       INTEGER NOT NULL DEFAULT 0,
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE note_todos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id     INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    block_id    TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    due_at      TEXT,                          -- 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM' (local)
+    done        INTEGER NOT NULL DEFAULT 0,
+    business_id INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    UNIQUE(note_id, block_id)
+  );
+  CREATE INDEX note_todos_due ON note_todos(due_at);
+  CREATE TABLE note_versions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id      INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    content_json TEXT NOT NULL,
+    saved_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE note_links (
+    note_id     INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    PRIMARY KEY (note_id, business_id)
+  );
+  CREATE VIRTUAL TABLE notes_fts USING fts5(title, plain_text, content='notes', content_rowid='id');
+  CREATE TRIGGER notes_ai AFTER INSERT ON notes BEGIN
+    INSERT INTO notes_fts(rowid, title, plain_text) VALUES (new.id, new.title, new.plain_text);
+  END;
+  CREATE TRIGGER notes_ad AFTER DELETE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, title, plain_text) VALUES ('delete', old.id, old.title, old.plain_text);
+  END;
+  CREATE TRIGGER notes_au AFTER UPDATE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, title, plain_text) VALUES ('delete', old.id, old.title, old.plain_text);
+    INSERT INTO notes_fts(rowid, title, plain_text) VALUES (new.id, new.title, new.plain_text);
+  END;
+  `,
+
+  /* v24: lead chat (D4) — owner notes (typed or spoken) and imported WhatsApp messages */ `
+  CREATE TABLE lead_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    kind        TEXT NOT NULL DEFAULT 'note',      -- note | whatsapp
+    author      TEXT,
+    incoming    INTEGER NOT NULL DEFAULT 0,        -- WhatsApp: 1 = from the lead
+    text        TEXT NOT NULL,
+    audio_file  TEXT,
+    UNIQUE(business_id, at, text)
+  );
+  CREATE INDEX lead_messages_biz ON lead_messages(business_id, at);
+  CREATE VIRTUAL TABLE lead_messages_fts USING fts5(text, content='lead_messages', content_rowid='id');
+  CREATE TRIGGER lead_messages_ai AFTER INSERT ON lead_messages BEGIN
+    INSERT INTO lead_messages_fts(rowid, text) VALUES (new.id, new.text);
+  END;
+  CREATE TRIGGER lead_messages_ad AFTER DELETE ON lead_messages BEGIN
+    INSERT INTO lead_messages_fts(lead_messages_fts, rowid, text) VALUES ('delete', old.id, old.text);
+  END;
+  `,
+
+  /* v25: AI agent action log, for Undo (D5) */ `
+  CREATE TABLE agent_actions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    tool        TEXT NOT NULL,
+    summary     TEXT NOT NULL,
+    before_json TEXT NOT NULL DEFAULT '{}',
+    after_json  TEXT NOT NULL DEFAULT '{}',
+    undo_json   TEXT,                           -- how to undo (NULL = cannot)
+    undone      INTEGER NOT NULL DEFAULT 0
+  );
   `
 ]

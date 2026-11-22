@@ -40,6 +40,24 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { imageFlags, setImageFlag } from './images'
+import { agentReply, approvePlan, cancelPlan, chooseLead, listAgentActions, undoAgentAction } from './ai/agent'
+import { elevenLabsSpeak } from './ai/speech'
+import type { AgentContext, AgentTurn } from '@shared/agent'
+import { addChatNote, applySuggestion, importWhatsApp, leadTimeline, searchChats } from './leadChat'
+import type { Suggestion } from '@shared/leadChat'
+import { addTodo, createNote, deleteNote, getNote, listNotes, listTemplates, moveNote, noteVersions, notesMentioning, pinNote, restoreVersion, saveNote, saveNoteImage, searchNotes } from './notes'
+import type { NoteDoc } from '@shared/notes'
+import { calendarItems, moveCalendarItem, setTodoDone } from './agenda'
+import { checkAdsNow, domainWatchStats, planAdChecks, planDomainWatch } from './radar'
+import { applyStarterWeights, applySuggested, decide, learningStatus, reviewQueue, rollbackWeights, undoDecision, weightHistory, type Decision } from './review'
+import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
+import { SCAN_LANGS, type ScanLang } from './reports/scanHtml'
+import { enqueue, nudgeTasks } from './tasks/queue'
+import { calibrateFromClient, computeEstimate, estimateTestList, getEstimate, recomputeAllEstimates, recordEstimateVerdict } from './estimate'
+import { addExclusion, excludeLead, exclusionCounts, importExclusions, listExclusions, removeExclusion, unexcludeLead } from './exclusions'
+import { EXCLUSION_KINDS, type ExclusionKind } from '@shared/exclusions'
+import { backgroundState, runSelfTestNow, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
 import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
 import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
 import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
@@ -68,7 +86,7 @@ import {
   usernameFromUrl
 } from './scrapers/instagram'
 import { instagramLinkFor, saveInstagram } from './db/instagram'
-import { getDbPath, getSummary } from './db'
+import { getDb, getDbPath, getSummary } from './db'
 import { getLogDir, log } from './logger'
 import {
   encryptionAvailable,
@@ -89,6 +107,7 @@ import { backupDatabase, clearMediaCache, dataSizes, restoreDatabase } from './d
 import { removeBusinessMedia } from './media'
 import { CRM_STATUSES } from '@shared/leads'
 import { getLeadDetail, saveWebsiteAudit } from './db/audits'
+import { drawMascot } from './ai/mascotDraw'
 import { auditWebsite, noWebsiteAudit } from './scrapers/website'
 import { callQueue, dashboard, deleteCallLog, logCall, rescoreAll, scoreBusiness, updateCrm } from './db/crm'
 
@@ -186,7 +205,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('leads:auditWebsite', async (id: number) => {
     const lead = getLeadDetail(Number(id))
     if (!lead) return null
-    const region = getSettings().scraping.defaultRegion || 'IN'
+    const region = (getDb().prepare('SELECT country FROM businesses WHERE id = ?').pluck().get(lead.id) as string | null) || getSettings().scraping.defaultRegion
     const audit = lead.websiteUrl ? await auditWebsite(lead.websiteUrl, lead.id) : noWebsiteAudit()
     saveWebsiteAudit(lead.id, audit, region)
     scoreBusiness(lead.id)
@@ -291,6 +310,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('webhooks:sendAll', (id: string) => sendAllLeads(String(id)))
   handle('webhooks:deliveries', () => listDeliveries())
 
+  handle('agent:send', (history: AgentTurn[], message: string, ctx?: AgentContext) =>
+    agentReply(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000), { route: typeof ctx?.route === 'string' ? ctx.route.slice(0, 80) : undefined })
+  )
+  handle('agent:approve', (planId: string, stepIds?: string[], confirmText?: string) => approvePlan(String(planId), Array.isArray(stepIds) ? stepIds.map(String) : undefined, confirmText ? String(confirmText) : undefined))
+  handle('agent:cancel', (planId: string, stepIds?: string[]) => cancelPlan(String(planId), Array.isArray(stepIds) ? stepIds.map(String) : undefined))
+  handle('agent:choose', (planId: string, stepId: string, leadId: number) => chooseLead(String(planId), String(stepId), Number(leadId)))
+  handle('agent:actions', () => listAgentActions())
+  handle('agent:undo', (id: number) => undoAgentAction(Number(id)))
+  handle('mascot:draw', (description: string) => drawMascot(String(description ?? '')))
+  handle('agent:speak', (text: string) => elevenLabsSpeak(String(text ?? '').slice(0, 1500)))
   handle('ask:send', (history: AskTurn[], message: string) => askNextLead(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000)))
   handle('ask:confirm', (id: string) => confirmAskAction(String(id)))
   handle('ask:cancel', (id: string) => cancelAskAction(String(id)))
@@ -315,6 +344,90 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('chat:timeline', (id: number) => leadTimeline(Number(id)))
+  handle('chat:add', (id: number, text: string, audio?: string | null) => addChatNote(Number(id), String(text ?? ''), audio ?? null))
+  handle('chat:apply', (id: number, s: Suggestion) => (applySuggestion(Number(id), s), getLeadDetail(Number(id))))
+  handle('chat:importWhatsApp', (id: number, text: string, fileName?: string) => importWhatsApp(Number(id), String(text ?? ''), String(fileName ?? '')))
+  handle('chat:search', (q: string, id?: number | null) => searchChats(String(q ?? ''), id ? Number(id) : null))
+  handle('notes:list', () => listNotes())
+  handle('notes:get', (id: number) => getNote(Number(id)))
+  handle('notes:create', (input?: { parentId?: number | null; title?: string; templateId?: number | null }) => createNote(input ?? {}))
+  handle('notes:save', (id: number, title: string, doc: NoteDoc) => saveNote(Number(id), String(title ?? ''), doc))
+  handle('notes:remove', (id: number) => deleteNote(Number(id)))
+  handle('notes:pin', (id: number, pinned: boolean) => pinNote(Number(id), !!pinned))
+  handle('notes:move', (id: number, parentId: number | null) => moveNote(Number(id), parentId == null ? null : Number(parentId)))
+  handle('notes:search', (q: string) => searchNotes(String(q ?? '')))
+  handle('notes:versions', (id: number) => noteVersions(Number(id)))
+  handle('notes:restore', (versionId: number) => restoreVersion(Number(versionId)))
+  handle('notes:templates', () => listTemplates())
+  handle('notes:addTodo', (text: string, due: string | null, businessId?: number | null) => addTodo(String(text), due ? String(due) : null, businessId ?? null))
+  handle('notes:mentioning', (businessId: number) => notesMentioning(Number(businessId)))
+  handle('notes:saveImage', (dataUrl: string) => saveNoteImage(String(dataUrl)))
+  handle('agenda:items', (from: string, to: string) => calendarItems(String(from), String(to)))
+  handle('agenda:move', (id: string, date: string, time: string | null) => moveCalendarItem(String(id), String(date), time ? String(time) : null))
+  handle('agenda:todoDone', (todoId: number, done: boolean) => setTodoDone(Number(todoId), !!done))
+  handle('images:flags', (id: number) => imageFlags(Number(id)))
+  handle('images:verdict', (id: number, kind: string, v: 'confirm' | 'reject') => (setImageFlag(Number(id), String(kind), v === 'confirm' ? 'confirm' : 'reject'), imageFlags(Number(id))))
+  handle('radar:stats', () => domainWatchStats())
+  handle('radar:pollNow', () => planDomainWatch() + planAdChecks())
+  handle('radar:checkAds', (id: number) => checkAdsNow(Number(id)))
+  handle('review:queue', () => reviewQueue())
+  handle('review:decide', (id: number, d: Decision) => {
+    if (!['approve', 'skip', 'exclude'].includes(d)) throw new Error('Unknown decision')
+    decide(Number(id), d)
+    return reviewQueue()
+  })
+  handle('review:undo', (id: number) => (undoDecision(Number(id)), reviewQueue()))
+  handle('learning:status', () => learningStatus())
+  handle('learning:apply', () => applySuggested())
+  handle('learning:starter', (niche: string) => applyStarterWeights(String(niche)))
+  handle('learning:rollback', (id: number) => rollbackWeights(Number(id)))
+  handle('learning:history', () => weightHistory())
+  handle('scan:latest', (id: number) => latestScanReport(Number(id)))
+  handle('scan:make', (id: number, lang?: ScanLang) => makeScanReport(Number(id), lang && lang in SCAN_LANGS ? lang : undefined))
+  handle('scan:send', (id: number, channel: 'whatsapp' | 'sms' | 'email') => {
+    if (!['whatsapp', 'sms', 'email'].includes(channel)) throw new Error('Unknown channel')
+    return sendScanReport(Number(id), channel)
+  })
+  handle('scan:open', async (id: number, which: 'pdf' | 'png') => {
+    const err = await openScanReport(Number(id), which === 'png' ? 'png' : 'pdf')
+    if (err) throw new Error(err)
+  })
+  handle('scan:bulk', (ids: number[], lang?: ScanLang) => {
+    let n = 0
+    for (const id of (Array.isArray(ids) ? ids : []).map(Number)) {
+      if (enqueue('scan_report', { businessId: id, payload: { lang: lang ?? null }, dedupeKey: `scan_report:${id}` }) != null) n++
+    }
+    nudgeTasks()
+    return n
+  })
+  handle('estimate:get', (id: number) => getEstimate(Number(id)))
+  handle('estimate:recompute', (id: number) => (computeEstimate(Number(id)), getEstimate(Number(id))))
+  handle('estimate:recomputeAll', () => recomputeAllEstimates())
+  handle('estimate:testList', () => estimateTestList())
+  handle('estimate:verdict', (id: number, v: 'too_high' | 'ok' | 'too_low') => {
+    if (!['too_high', 'ok', 'too_low'].includes(v)) throw new Error('Unknown answer')
+    recordEstimateVerdict(Number(id), v)
+    return estimateTestList()
+  })
+  handle('estimate:calibrate', (id: number, customers: number) => calibrateFromClient(Number(id), Number(customers)))
+  handle('exclusions:list', (search?: string) => listExclusions(String(search ?? '')))
+  handle('exclusions:add', (kind: ExclusionKind, value: string, reason?: string | null) => {
+    if (!(EXCLUSION_KINDS as readonly string[]).includes(kind)) throw new Error('Unknown kind of rule')
+    return addExclusion(kind, String(value), reason ?? null)
+  })
+  handle('exclusions:remove', (id: number) => removeExclusion(Number(id)))
+  handle('exclusions:import', (text: string, reason?: string) => importExclusions(String(text ?? ''), reason || undefined))
+  handle('exclusions:excludeLead', (id: number, by?: 'business' | 'client' | 'phone' | 'domain', reason?: string | null) =>
+    excludeLead(Number(id), by ?? 'business', reason ?? null)
+  )
+  handle('exclusions:unexcludeLead', (id: number) => unexcludeLead(Number(id)))
+  handle('exclusions:counts', () => exclusionCounts())
+  handle('tasks:state', () => backgroundState())
+  handle('tasks:setPaused', (paused: boolean) => setBackgroundPaused(!!paused))
+  handle('tasks:retryFailed', () => retryFailedTasks())
+  handle('tasks:runSelfTest', () => runSelfTestNow())
+  handle('tasks:testSource', (source: string) => testSourceNow(String(source)))
   handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
   handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))
   handle('reviews:stop', () => stopReviewRun())

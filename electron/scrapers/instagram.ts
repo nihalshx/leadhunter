@@ -11,6 +11,7 @@ import type { BrowserWindow, Debugger } from 'electron'
 import type { InstagramLoginStatus, InstagramProfile } from '@shared/instagram'
 import { INSTAGRAM } from './selectors'
 import { getWindow, showWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
 import { getDb } from '../db'
 import { getSettings } from '../settings'
 import { mediaPath } from '../media'
@@ -260,7 +261,11 @@ async function downloadImage(win: BrowserWindow, url: string, file: string): Pro
 }
 
 /** Open one profile and read it. Throws the Instagram*Error classes above to stop the job. */
-export async function auditInstagramProfile(username: string, businessId: number): Promise<InstagramProfile> {
+export function auditInstagramProfile(username: string, businessId: number): Promise<InstagramProfile> {
+  return withPartition('persist:instagram', () => auditInstagramProfileInner(username, businessId), 'Instagram')
+}
+
+async function auditInstagramProfileInner(username: string, businessId: number): Promise<InstagramProfile> {
   const win = await igWin()
   const dbg = win.webContents.debugger
   if (!dbg.isAttached()) {

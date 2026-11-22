@@ -14,8 +14,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
     if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null })
   }
 
-  componentDidCatch(error: Error) {
-    console.error('Screen crashed', error)
+  componentDidCatch(error: Error, info?: { componentStack?: string | null }) {
+    // The component stack makes "which screen part broke" clear in the logs.
+    console.error('Screen crashed', error, info?.componentStack ?? '')
   }
 
   render() {

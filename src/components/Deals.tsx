@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { BadgeIndianRupee, Check, Copy, FileText, FolderOpen, Loader2, Plus, Trash2, X } from 'lucide-react'
 import type { LeadDetail } from '@shared/leads'
-import { formatINR, type Deal, type ProposalDraft, type ProposalRecord } from '@shared/deals'
+import type { Deal, ProposalDraft, ProposalRecord } from '@shared/deals'
+import { useMoney } from '@/lib/money'
 import { api } from '@/lib/api'
 import { activityChanged } from '@/lib/activity'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,7 @@ const when = (iso: string) =>
 // ---------- Proposals ----------
 
 export function ProposalsPanel({ lead }: { lead: LeadDetail }) {
+  const { fmt: money } = useMoney()
   const toast = useToast()
   const [list, setList] = useState<ProposalRecord[]>([])
   const [open, setOpen] = useState(false)
@@ -34,7 +36,7 @@ export function ProposalsPanel({ lead }: { lead: LeadDetail }) {
   const act = (fn: () => Promise<void>) => fn().catch((e: Error) => toast(e.message, 'error'))
   const waText = (p: ProposalRecord) =>
     `Hi, thank you for your time today. I've attached our proposal for ${lead.name}` +
-    `${p.oneTime || p.monthly ? ` (${[p.oneTime && formatINR(p.oneTime) + ' one-time', p.monthly && formatINR(p.monthly) + '/month'].filter(Boolean).join(' + ')})` : ''}. Happy to answer any questions.`
+    `${p.oneTime || p.monthly ? ` (${[p.oneTime && money(p.oneTime) + ' one-time', p.monthly && money(p.monthly) + '/month'].filter(Boolean).join(' + ')})` : ''}. Happy to answer any questions.`
 
   return (
     <Card>
@@ -79,7 +81,7 @@ export function ProposalsPanel({ lead }: { lead: LeadDetail }) {
                   {when(p.createdAt)}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {[p.oneTime && `${formatINR(p.oneTime)} one-time`, p.monthly && `${formatINR(p.monthly)}/month`].filter(Boolean).join(' + ') ||
+                  {[p.oneTime && `${money(p.oneTime)} one-time`, p.monthly && `${money(p.monthly)}/month`].filter(Boolean).join(' + ') ||
                     'Prices on request'}
                   {!p.exists && ' · file moved or deleted'}
                 </div>
@@ -129,6 +131,7 @@ export function ProposalsPanel({ lead }: { lead: LeadDetail }) {
 }
 
 function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: () => void; onMade: (p: ProposalRecord) => void }) {
+  const { fmt: money, symbol } = useMoney()
   const toast = useToast()
   const [d, setD] = useState<ProposalDraft | null>(null)
   const [busy, setBusy] = useState(false)
@@ -213,7 +216,7 @@ function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: 
                       <input type="checkbox" checked={it.selected} onChange={(e) => setItem(i, { selected: e.target.checked })} aria-label="Include" />
                       <Input className="min-w-40 flex-1" value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} />
                       <div className="flex items-center gap-1">
-                        <span className="text-sm text-muted-foreground">₹</span>
+                        <span className="text-sm text-muted-foreground">{symbol}</span>
                         <Input
                           className="w-28"
                           inputMode="numeric"
@@ -288,12 +291,12 @@ function ProposalDialog({ leadId, onClose, onMade }: { leadId: number; onClose: 
               <div className="text-right text-sm">
                 {oneTime > 0 && (
                   <div>
-                    One-time <b>{formatINR(oneTime)}</b>
+                    One-time <b>{money(oneTime)}</b>
                   </div>
                 )}
                 {monthly > 0 && (
                   <div>
-                    Monthly <b>{formatINR(monthly)}</b>
+                    Monthly <b>{money(monthly)}</b>
                   </div>
                 )}
               </div>
@@ -330,6 +333,7 @@ const blank = (lead: LeadDetail, mine: string[]): Deal => {
 }
 
 export function DealPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDetail | null) => void }) {
+  const { fmt: money, symbol } = useMoney()
   const toast = useToast()
   const [deal, setDeal] = useState<Deal | null | undefined>(undefined)
   const [edit, setEdit] = useState<Deal | null>(null)
@@ -412,7 +416,7 @@ export function DealPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
               </div>
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="One-time (₹)">
+              <Field label={`One-time (${symbol})`}>
                 <Input
                   inputMode="numeric"
                   value={edit.oneTime ? String(edit.oneTime) : ''}
@@ -420,7 +424,7 @@ export function DealPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
                   onChange={(e) => setEdit({ ...edit, oneTime: num(e.target.value) })}
                 />
               </Field>
-              <Field label="Monthly (₹)">
+              <Field label={`Monthly (${symbol})`}>
                 <Input
                   inputMode="numeric"
                   value={edit.monthly ? String(edit.monthly) : ''}
@@ -501,11 +505,11 @@ export function DealPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-muted p-3">
             <div className="label-caps">One-time</div>
-            <div className="mt-1 text-lg font-bold">{formatINR(deal.oneTime)}</div>
+            <div className="mt-1 text-lg font-bold">{money(deal.oneTime)}</div>
           </div>
           <div className="rounded-xl bg-muted p-3">
             <div className="label-caps">Monthly</div>
-            <div className="mt-1 text-lg font-bold">{formatINR(deal.monthly)}</div>
+            <div className="mt-1 text-lg font-bold">{money(deal.monthly)}</div>
             {deal.monthly > 0 && <div className="text-xs text-muted-foreground">{deal.months ? `for ${deal.months} months` : 'ongoing'}</div>}
           </div>
         </div>

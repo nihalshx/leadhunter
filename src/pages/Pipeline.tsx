@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import { Link } from 'react-router-dom'
 import { BadgeIndianRupee, CalendarClock, Eye, EyeOff, Kanban, Repeat, Search } from 'lucide-react'
 import type { PipelineCard, PipelineColumn } from '@shared/pipeline'
-import { formatINR } from '@shared/deals'
+import { useMoney } from '@/lib/money'
 import { CRM_STATUSES } from '@shared/leads'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -25,9 +25,9 @@ const ACCENT: Record<string, string> = {
   'Not interested': 'bg-danger/60',
   Lost: 'bg-danger/60'
 }
-const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : formatINR(n))
 
 export function PipelinePage() {
+  const { short } = useMoney()
   const toast = useToast()
   const [cols, setCols] = useState<PipelineColumn[] | null>(null)
   const [search, setSearch] = useState('')
@@ -196,6 +196,7 @@ function Card({
   onDragEnd: () => void
   onMove: (to: string) => void
 }) {
+  const { short } = useMoney()
   const overdue = isOverdue(card.followUpDate) && !['Won', ...CLOSED].includes(status)
   return (
     <div

@@ -1,9 +1,12 @@
 // Saving businesses found on Google Maps, with dedupe by place and by phone number.
 
+import { getSettings } from '../settings'
+import { adsState, type AdCheck } from '../evidence'
 import { getDb } from './index'
 import { normalisePhone } from '../phone'
 import { areaCityFromAddress, type MapsPlace } from '../scrapers/maps'
 import type { LeadRow, PhoneType } from '@shared/leads'
+import type { WebsiteAudit } from '@shared/website'
 
 export interface SaveResult {
   businessId: number
@@ -77,13 +80,13 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
       const res = db
         .prepare(
           `INSERT INTO businesses (place_id, data_id, name, category, address, area, city, lat, lng, maps_url,
-             rating, review_count, hours_json, website_url, first_search_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+             rating, review_count, hours_json, website_url, first_search_id, country)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           place.placeId, place.dataId, place.name, place.category, place.address, place.area, place.city,
           place.lat, place.lng, place.mapsUrl, place.rating, place.reviewCount,
-          place.hours ? JSON.stringify(place.hours) : null, place.website, searchId
+          place.hours ? JSON.stringify(place.hours) : null, place.website, searchId, region.toUpperCase()
         )
       businessId = Number(res.lastInsertRowid)
       db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
@@ -104,7 +107,7 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
 export function applyPlaceDetails(
   searchId: number,
   businessId: number,
-  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null },
+  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null; newLabel?: boolean },
   region: string
 ): void {
   const db = getDb()
@@ -119,6 +122,7 @@ export function applyPlaceDetails(
        WHERE id = ?`
     ).run(d.name, d.name, d.category, d.address, areaCityFromAddress(d.address).area, areaCityFromAddress(d.address).city, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
     addPhone(businessId, d.phone, region, 'maps')
+    if (d.newLabel) db.prepare("UPDATE businesses SET radar_kind = COALESCE(radar_kind, 'recently_opened') WHERE id = ?").run(businessId)
     markDetailsDone(searchId, businessId)
   })()
 }
@@ -174,6 +178,13 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  radar_kind: string | null
+  est_low: number | null
+  est_cur: string | null
+  est_conf: string | null
+  adlib: string | null
+  adtr: string | null
+  excluded_reason: string | null
   name: string
   category: string | null
   area: string | null
@@ -202,11 +213,21 @@ interface LeadDbRow {
   callable: number | null
 }
 
+/** "ok|0" from the ad_checks subquery → an AdCheck. */
+function adRow(v: string | null): AdCheck | null {
+  if (!v) return null
+  const [status, n] = v.split('|')
+  return { status: status as AdCheck['status'], activeAds: n === '' ? null : Number(n), url: null, checkedAt: '' }
+}
+
 export function listLeads(): LeadRow[] {
   const rows = getDb()
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
-         b.maps_url, b.created_at, c.status, c.follow_up_date, li.opportunity_score AS score,
+         b.maps_url, b.created_at, b.excluded_reason, b.radar_kind, c.status,
+         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
+         le.low AS est_low, le.currency AS est_cur, le.confidence AS est_conf,
+         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
          (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
@@ -222,10 +243,13 @@ export function listLeads(): LeadRow[] {
        LEFT JOIN crm c ON c.business_id = b.id
        LEFT JOIN lead_insights li ON li.business_id = b.id
        LEFT JOIN website_audits wa ON wa.business_id = b.id
+       LEFT JOIN lead_estimates le ON le.business_id = b.id
        LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id ORDER BY is_primary DESC, id LIMIT 1)
        ORDER BY b.id DESC`
     )
     .all() as LeadDbRow[]
+  const est = getSettings().estimate
+  const hidden = (cat: string | null) => est.hideMoney || est.hiddenNiches.some((n) => n.trim() && (cat ?? '').toLowerCase().includes(n.trim().toLowerCase()))
   return rows.map((r) => {
     const phone = r.e164 ? normalisePhone(r.e164) : null
     let audit: { reachable?: boolean; viewport?: boolean; runningAds?: boolean } | null = null
@@ -237,8 +261,13 @@ export function listLeads(): LeadRow[] {
     const websiteStatus: LeadRow['websiteStatus'] = !r.website_url ? 'none' : !audit ? 'not_checked' : audit.reachable ? 'ok' : 'down'
     return {
       websiteStatus,
+      excludedReason: r.excluded_reason ?? null,
+      radarKind: r.radar_kind ?? null,
+      estimateLow: r.est_conf === 'high' && r.est_low != null && !hidden(r.category) ? r.est_low : null,
+      estimateCurrency: r.est_cur ?? null,
       mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,
       runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
+      adsState: adsState({ website: websiteStatus === 'ok' ? (audit as WebsiteAudit) : null, adLibrary: adRow(r.adlib), adsTransparency: adRow(r.adtr) }),
       emailCount: r.email_count,
       socialCount: r.social_count,
       posterScore: r.poster_score,

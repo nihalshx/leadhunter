@@ -3,8 +3,12 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Circle, ExternalLink, ListChecks, Loader2, Monitor, Pause, Play, Repeat, Square, Users } from 'lucide-react'
 import { STAGES, type JobStage, type JobStatus, type JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
+import type { AvatarState } from 'open-bot-avatar'
+import { Mascot } from '@/components/Mascot'
+import { useMascot } from '@/lib/useMascot'
 import { AiPendingButton } from '@/components/AiPending'
 import { LiveBrowserPanel } from '@/components/LiveBrowser'
+import { BackgroundWorkPanel } from '@/components/BackgroundWork'
 import { cn } from '@/lib/utils'
 import { useJobLogs, useJobs } from '@/lib/useJobs'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Switch } from '@/components/ui'
@@ -46,6 +50,24 @@ export function StatusBadge({ status }: { status: JobStatus }) {
   )
 }
 
+/** The user's mascot shows how the selected search is going. */
+function JobMascot({ job }: { job: JobView }) {
+  const m = useMascot()
+  if (!m?.show.jobs) return null
+  const s = job.status
+  const state: AvatarState = s === 'running' ? 'working' : s === 'queued' ? 'thinking' : s === 'done' ? (Date.now() - new Date(job.updatedAt ?? 0).getTime() < 120_000 ? 'done' : 'idle') : s === 'error' ? 'blocked' : job.attention ? 'waiting' : 'idle'
+  const line =
+    state === 'working' ? 'On it — collecting leads…' : state === 'thinking' ? 'Getting ready…' : s === 'done' ? 'All done!' : state === 'blocked' ? 'Something went wrong — see below.' : state === 'waiting' ? 'I need you for a moment (see the message below).' : 'Paused.'
+  return (
+    <div className="mb-4 flex items-center gap-3 rounded-xl border bg-card px-4 py-2">
+      <Mascot config={m} size={52} state={state} mood={s === 'done' ? 'happy' : undefined} reactive />
+      <div className="text-sm">
+        <b>{m.name}</b> <span className="text-muted-foreground">{line}</span>
+      </div>
+    </div>
+  )
+}
+
 export function JobsPage() {
   const jobs = useJobs()
   const [selected, setSelected] = useState<number | null>(null)
@@ -58,6 +80,7 @@ export function JobsPage() {
         <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No searches yet">
           Start one from <Link to="/search" className="text-link hover:underline">New Search</Link>.
         </EmptyState>
+        <BackgroundWorkPanel />
       </>
     )
   }
@@ -65,6 +88,7 @@ export function JobsPage() {
   return (
     <>
       <PageHeader title="Jobs" description="Live progress of your searches. You can pause, close the app, and resume later." />
+      {current && <JobMascot job={current} />}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]">
         <Card className="h-fit overflow-hidden">
           <div className="max-h-[70vh] overflow-y-auto">
@@ -95,6 +119,7 @@ export function JobsPage() {
         </Card>
         {current && <JobDetail job={current} />}
       </div>
+      <BackgroundWorkPanel />
     </>
   )
 }

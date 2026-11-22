@@ -1,0 +1,36 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderScanHtml > matches the recorded page 1`] = `
+"<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: data:; style-src 'unsafe-inline'; font-src file: data:">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#111}
+body{font-family:'Plus Jakarta Sans','Noto Sans Malayalam','Noto Sans Devanagari','Noto Sans Tamil','Noto Sans Arabic',sans-serif;font-size:15px;line-height:1.45;padding:36px 40px;width:100%}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #111;padding-bottom:14px}
+header img{max-height:44px;max-width:180px}.ag{font-weight:700;font-size:18px}
+h1{font-size:26px;margin:18px 0 2px}h2{font-size:17px;margin:22px 0 8px}.muted{color:#666;font-size:13px}
+.score{display:flex;align-items:center;gap:16px;margin:16px 0;padding:16px;border-radius:12px;background:#f4f4f4}
+.score b{font-size:48px;line-height:1}.score span{color:#444}
+ul{list-style:none;padding:0;margin:0}.p{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee}
+.pt{display:flex;gap:10px}.pt small{display:block;color:#666;font-size:12px}.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.dot.high{background:#16a34a}.dot.medium{background:#d97706}.proof{width:72px;height:96px;object-fit:cover;object-position:top;border:1px solid #ddd;border-radius:6px}
+.est{padding:12px 14px;border-left:4px solid #111;background:#fafafa;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 6px;border-bottom:1px solid #eee;text-align:left}th{color:#666;font-weight:600}tr.me td{font-weight:700;background:#f7f7f7}
+ol{margin:0;padding-left:20px}footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:24px;padding-top:14px;border-top:2px solid #111}
+footer svg{width:96px;height:96px}.cta{font-weight:700;font-size:16px}
+td{overflow-wrap:anywhere}h1{overflow-wrap:anywhere}
+@media (max-width:640px){body{padding:22px 18px}h1{font-size:23px}table{font-size:12px}th{font-size:10.5px}th,td{padding:6px 3px}.proof{width:56px;height:76px}.score b{font-size:42px}header{flex-wrap:wrap;gap:6px}}
+</style></head><body>
+<header><div class="ag">Codifykit</div><div class="muted">Free online check · 22 November 2026</div></header>
+<div class="muted" style="margin-top:14px">Prepared for</div>
+<h1>Pearl Dental Care</h1>
+<div class="muted">Dentist · Kakkanad</div>
+<div class="score"><b>72</b><span><b style="font-size:15px">Room to grow</b><br>out of 100 — higher means more easy wins</span></div>
+<h2>What we found</h2><ul><li class="p"><div class="pt"><span class="dot high"></span><div><b>Website is not mobile-friendly</b><small>No mobile viewport tag</small></div></div><img class="proof" src="data:image/jpeg;base64,AAAA" alt=""></li><li class="p"><div class="pt"><span class="dot medium"></span><div><b>No active ads found (Meta Ad Library / Google Ads Transparency)</b><small>Meta Ad Library: 0 active ads</small></div></div></li></ul>
+<h2>Estimate</h2><div class="est">Rivals nearby get about 3× more new reviews a month (14 vs 4).<br>could be at least ₹40,000 a month in customers choosing nearby competitors (rough estimate from public reviews)</div>
+<h2>How nearby competitors compare</h2><table><tr><th>Business</th><th>Rating</th><th>Reviews</th><th>Website</th><th>Ads</th><th>Instagram</th></tr><tr class="me"><td>Pearl Dental Care (You)</td><td>3.9★</td><td>42</td><td>Yes</td><td>No</td><td>No</td></tr><tr class=""><td>Bright Smile Dental Studio</td><td>4.7★</td><td>310</td><td>Yes</td><td>Yes</td><td>Yes</td></tr></table>
+<h2>What we&#39;d fix first</h2><ol><li>A fast, mobile-friendly website with a clear “Book / Call / WhatsApp” button</li></ol>
+<footer><div><div class="cta">Want help? Talk to us</div><div>Codifykit</div><div class="muted">Rahul · +91 98470 00000 · hello@codifykit.example · codifykit.example</div><div class="muted">Scan to WhatsApp us</div></div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg></footer>
+<p class="muted" style="margin-top:14px">Based on public information checked on 22 November 2026. Some details may have changed.</p>
+</body></html>"
+`;

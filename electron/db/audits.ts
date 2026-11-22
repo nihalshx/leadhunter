@@ -1,5 +1,7 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
+import { queueImageHash } from '../images'
+import { suggestUnreachable } from './crm'
 import { getDb } from './index'
 import { previousWebsiteAudit, recordWebsiteChanges } from '../changes'
 import { addPhone } from './leads'
@@ -30,6 +32,7 @@ export function saveWebsiteAudit(businessId: number, audit: WebsiteAudit, region
     for (const s of audit.socials) addSocial.run(businessId, s.platform, s.url, s.handle)
     for (const tel of audit.phonesFound) addPhone(businessId, tel, region, 'website')
   })()
+  if (audit.reachable) queueImageHash(businessId, 'web')
 }
 
 export function markWebsiteDone(searchId: number, businessId: number): void {
@@ -66,7 +69,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const db = getDb()
   const b = db
     .prepare(
-      `SELECT b.*, c.status, c.follow_up_date, c.notes FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
+      `SELECT b.*, c.status, c.follow_up_date, c.follow_up_at, c.notes, c.lost_reason, c.lost_note, c.decision_maker, c.budget FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
     )
     .get(id) as any
   if (!b) return null
@@ -88,6 +91,8 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const insightsPending = db.prepare('SELECT ai_pending FROM lead_insights WHERE business_id = ?').pluck().get(id) as number | undefined
   return {
     id: b.id,
+    excludedReason: b.excluded_reason ?? null,
+    radarKind: b.radar_kind ?? null,
     name: b.name,
     category: b.category,
     address: b.address,
@@ -109,7 +114,13 @@ export function getLeadDetail(id: number): LeadDetail | null {
     instagram: getLeadInstagram(id),
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
+    followUpTime: b.follow_up_at ? String(b.follow_up_at).slice(11, 16) : null,
     notes: b.notes ?? '',
+    lostReason: b.lost_reason ?? null,
+    lostNote: b.lost_note ?? null,
+    decisionMaker: b.decision_maker ?? null,
+    budget: b.budget ?? null,
+    suggestUnreachable: suggestUnreachable(id),
     tags: getCrm(id).tags,
     attempts: getCrm(id).attempts,
     insights: getInsights(id),

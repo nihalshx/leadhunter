@@ -85,6 +85,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # A failing test means no installer.
+      - name: Tests
+        run: npm test
+
       - name: Build installer
         run: npm run ${{ matrix.script }}
         env:
@@ -100,7 +104,9 @@ jobs:
             release/*.blockmap
             release/latest*.yml
           if-no-files-found: error
-          retention-days: 30
+          # Installers are ~300 MB per build; GitHub's free artifact storage fills up fast.
+          # Releases are copied to the releases repo, so a few days here is enough.
+          retention-days: 5
 
   release:
     name: Publish GitHub Release
@@ -115,11 +121,20 @@ jobs:
       # (a GitHub token allowed to write to that repo); without it this step is skipped.
       PUBLIC_REPO: ${{ vars.RELEASES_REPO || format('{0}/nextlead-releases', github.repository_owner) }}
       RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      SELECTORS_SIGNING_KEY: ${{ secrets.SELECTORS_SIGNING_KEY }}
     steps:
       - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
+      # Signed selector file: installed apps pick up layout fixes from it without a new release.
+      - uses: actions/checkout@v6
+        if: ${{ env.SELECTORS_SIGNING_KEY != '' }}
+        with:
+          path: src
+      - name: Sign selectors.json
+        if: ${{ env.SELECTORS_SIGNING_KEY != '' }}
+        run: node src/scripts/sign-selectors.cjs dist
       - name: Make sure there is something to publish
         run: |
           ls -la dist

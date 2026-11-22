@@ -20,10 +20,11 @@ import {
 } from 'lucide-react'
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
-import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
-import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallOutcome } from '@shared/insights'
+import { CallbackPicker, FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
+import { emitMascot } from '@/lib/mascotBus'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
@@ -33,6 +34,11 @@ import { DealPanel, ProposalsPanel } from '@/components/Deals'
 import { LeadSequencePanel } from '@/components/Sequences'
 import { CompetitorsPanel } from '@/components/Competitors'
 import { ReviewsPanel } from '@/components/Reviews'
+import { ProblemList } from '@/components/ProblemList'
+import { EstimatePanel } from '@/components/Estimate'
+import { ImageMatchesPanel } from '@/components/ImageMatches'
+import { ScanReportPanel } from '@/components/ScanReport'
+import { LeadChatPanel } from '@/components/LeadChat'
 import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
@@ -130,12 +136,22 @@ export function LeadDetailPage() {
               {lead.category && <span>{lead.category}</span>}
               {lead.rating != null && (
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)} ({lead.reviewCount ?? 0} reviews)
+                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)}{' '}
+                  {lead.reviewCount != null ? (
+                    `(${lead.reviewCount} reviews)`
+                  ) : (
+                    <Link to="/settings?tab=Google%20reviews" className="text-xs text-link hover:underline" title="Signed out, Google shows only the rating. Sign in with a spare Google account to see review counts.">
+                      (rating only · sign in to Google for review data)
+                    </Link>
+                  )}
                 </span>
               )}
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
+              {lead.radarKind && <Badge tone="primary">{lead.radarKind === 'recently_opened' ? 'Recently opened' : lead.radarKind === 'new_domain' ? 'New website' : lead.radarKind}</Badge>}
+              <MentionedIn leadId={lead.id} />
+              <ExcludeControl lead={lead} onChange={() => void api.leads.get(lead.id).then(setLead)} />
             </div>
             </div>
           </div>
@@ -221,6 +237,7 @@ export function LeadDetailPage() {
           <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
           <DealPanel lead={lead} onChange={setLead} />
           <LeadSequencePanel leadId={lead.id} status={lead.status} />
+          <LeadChatPanel lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>
@@ -255,6 +272,9 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <EstimatePanel leadId={lead.id} version={lead.insights?.score ?? 0} />
+          <ImageMatchesPanel leadId={lead.id} onChange={() => void api.leads.get(lead.id).then(setLead)} />
+          <ScanReportPanel leadId={lead.id} excluded={!!lead.excludedReason} hasPhone={lead.phones.some((p) => p.e164)} hasEmail={lead.emails.length > 0} />
           <ProposalsPanel lead={lead} />
           <CompetitorsPanel leadId={lead.id} />
           <ReviewsPanel leadId={lead.id} hasMaps={!!lead.mapsUrl} onRescored={() => void api.leads.get(lead.id).then(setLead)} />
@@ -382,7 +402,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
           <div>
             <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Marketing</h4>
             <Row label="Running ads">
-              <Check2 ok={a.reachable ? a.runningAds : null} good="Yes (pixel / ads tag found)" bad="No ads tracking found" />
+              <Check2 ok={a.reachable ? a.runningAds : null} good="Ad tag on the website (Meta Pixel / Google Ads)" bad="No ad tag on the website (this alone does not prove they run no ads)" />
             </Row>
             <Row label="Meta Pixel">{a.tracking.metaPixel ? 'Yes' : 'No'}</Row>
             <Row label="Google Ads tag">{a.tracking.googleAds ? 'Yes' : 'No'}</Row>
@@ -439,6 +459,14 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
   const [aiBusy, setAiBusy] = useState(false)
   const aiMode = useAiMode()
   const hasKey = aiMode.active
+  const [staleDays, setStaleDays] = useState(30)
+  useEffect(() => void api.settings.get().then((st) => setStaleDays(st.evidence?.staleDays ?? 30)), [])
+  const onRecheck = lead.websiteUrl
+    ? () => {
+        toast('Checking the website again…')
+        void api.leads.auditWebsite(lead.id).then(onChange)
+      }
+    : undefined
   if (!ins) return null
   const writeWithAi = async () => {
     setAiBusy(true)
@@ -491,21 +519,15 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
       <CardBody className="space-y-5">
         <div>
           <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Problems found</h4>
-          {ins.problems.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No problems found — their online presence looks good.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {ins.problems.map((p) => (
-                <li key={p.key} className="flex items-start justify-between gap-3 text-sm">
-                  <span className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
-                    {p.text}
-                  </span>
-                  {p.points > 0 && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{p.points}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ProblemList problems={ins.problems} staleDays={staleDays} onRecheck={onRecheck} />
+          <button
+            type="button"
+            className="mt-2 text-xs text-link hover:underline"
+            title="Looks in the Meta Ad Library and Google Ads Transparency (in the background, a minute or two)"
+            onClick={() => void api.radar.checkAds(lead.id).then((n) => toast(n ? 'Checking ads in the background — the problems update when done' : 'Already queued'))}
+          >
+            Check ads now
+          </button>
         </div>
         {ins.services.length > 0 && (
           <div>
@@ -551,6 +573,20 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
     try {
       onChange(await api.crm.update(lead.id, patch))
       toast(message)
+      if (patch.status === 'Won') emitMascot({ type: 'celebrate' })
+      if (patch.status === 'Won' && !lead.excludedReason && window.confirm(`${lead.name} is now a client. Mark as client so NextLead never pitches them again (calls, sequences, alerts, exports)? You can undo this.`)) {
+        await api.exclusions.excludeLead(lead.id, 'client', 'Client')
+        onChange(await api.leads.get(lead.id))
+        toast('Marked as client (never pitch)')
+      }
+      if (patch.status === 'Won') {
+        const answer = window.prompt(`Quick one, to make estimates honest: about how many customers does ${lead.name} get per month? (Leave empty to skip — ask them later.)`, '')
+        const n = Number(String(answer ?? '').replace(/[^0-9.]/g, ''))
+        if (n > 0) {
+          const r = await api.estimate.calibrate(lead.id, n)
+          toast(r.saved ? `Thanks — ${r.answers} client answer${r.answers === 1 ? '' : 's'} for “${r.niche}” so far` : 'Saved nothing: reviews for this lead have not been read yet')
+        }
+      }
     } catch {
       toast('Could not save', 'error')
     }
@@ -563,8 +599,19 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label="Status">
           <StatusSelect value={lead.status} onChange={(v) => save({ status: v }, `Status: ${v}`)} className="w-full" />
         </Field>
+        <CrmExtras lead={lead} save={save} />
         <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
-          <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
+          <div className="flex gap-2">
+            <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null, followUpTime: lead.followUpTime }, 'Follow-up saved')} />
+            <Input
+              type="time"
+              className="w-32"
+              value={lead.followUpTime ?? ''}
+              disabled={!lead.followUpDate}
+              title="Callback time (a reminder pops up a few minutes before)"
+              onChange={(e) => save({ followUpDate: lead.followUpDate, followUpTime: e.target.value || null }, e.target.value ? `Callback at ${e.target.value}` : 'Time cleared')}
+            />
+          </div>
           <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
           {lead.followUpDate && (
             <a
@@ -574,6 +621,7 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
               href={googleCalendarLink({
                 title: `${lead.status === 'Meeting set' ? 'Meeting' : 'Call'}: ${lead.name}`,
                 date: lead.followUpDate,
+                time: lead.followUpTime ?? undefined,
                 location: lead.address ?? undefined,
                 details: [lead.phones[0] && `Phone: ${lead.phones[0].display}`, lead.notes && `Notes: ${lead.notes.slice(0, 500)}`, 'From NextLead']
                   .filter(Boolean)
@@ -629,11 +677,14 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
   const [outcome, setOutcome] = useState<CallOutcome>('No answer')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [when, setWhen] = useState<{ date: string; time: string | null } | null>(null)
 
   async function log() {
     setBusy(true)
     try {
-      onChange(await api.crm.logCall(lead.id, { outcome, note }))
+      onChange(await api.crm.logCall(lead.id, when ? { outcome, note, followUpDate: when.date, followUpTime: when.time } : { outcome, note }))
+      setWhen(null)
+      emitMascot({ type: 'nod' })
       activityChanged()
       setNote('')
       toast(`Call logged: ${outcome}`)
@@ -649,6 +700,21 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
       <CardHeader title="Call log" />
       <CardBody className="space-y-4">
         <div className="space-y-2 rounded-lg border p-3">
+          {lead.suggestUnreachable && lead.status !== 'Unreachable' && (
+            <div className="rounded-md bg-warning/10 p-2 text-xs">
+              Many tries with no answer recently.{' '}
+              <button
+                type="button"
+                className="font-medium text-link hover:underline"
+                onClick={async () => {
+                  onChange(await api.crm.update(lead.id, { status: 'Unreachable' }))
+                  toast('Moved to Unreachable — it comes back later for one more try')
+                }}
+              >
+                Move to Unreachable
+              </button>
+            </div>
+          )}
           <div className="text-xs font-medium">Log a call</div>
           <Select value={outcome} onChange={(e) => setOutcome(e.target.value as CallOutcome)}>
             {CALL_OUTCOMES.map((o) => (
@@ -657,7 +723,8 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
           </Select>
           <Textarea rows={2} placeholder="What happened? e.g. “call back next Thursday 4 pm”" value={note} onChange={(e) => setNote(e.target.value)} />
           <VoiceNoteButton onText={(t) => setNote((n) => (n.trim() ? `${n.trim()} ${t}` : t))} />
-          <NoteDateHint note={note} />
+          {!when && <NoteDateHint note={note} />}
+          <CallbackPicker value={when} onChange={setWhen} />
           <Button className="w-full" onClick={log} disabled={busy}>
             <Phone className="h-4 w-4" /> Save call
           </Button>
@@ -799,5 +866,149 @@ function InstagramPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Le
         )}
       </CardBody>
     </Card>
+  )
+}
+
+/** Never-pitch: badge with the reason + Undo, or an Exclude menu. */
+function ExcludeControl({ lead, onChange }: { lead: LeadDetail; onChange: () => void }) {
+  const toast = useToast()
+  if (lead.excludedReason)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Badge tone="danger" title="Never pitched: hidden from calls, sequences, alerts and exports">
+          Never pitch · {lead.excludedReason}
+        </Badge>
+        <button
+          type="button"
+          className="text-xs text-link hover:underline"
+          onClick={async () => {
+            await api.exclusions.unexcludeLead(lead.id)
+            toast('Back in your leads (notes kept)')
+            onChange()
+          }}
+        >
+          Undo
+        </button>
+      </span>
+    )
+  const primary = lead.phones.find((p) => p.e164)
+  return (
+    <select
+      className="h-6 rounded-md border bg-background px-1.5 text-xs text-muted-foreground"
+      value=""
+      title="Never pitch this lead (clients, chains, do-not-call). Nothing is deleted."
+      onChange={async (e) => {
+        const by = e.target.value as 'business' | 'client' | 'phone' | 'domain'
+        if (!by) return
+        await api.exclusions.excludeLead(lead.id, by, by === 'client' ? 'Client' : null)
+        toast('Added to the never-pitch list')
+        onChange()
+      }}
+    >
+      <option value="">Exclude…</option>
+      <option value="business">Never pitch this lead</option>
+      <option value="client">Mark as client</option>
+      {primary && <option value="phone">Block this phone number ({primary.display})</option>}
+      {lead.websiteUrl && <option value="domain">Block this website (and its subdomains)</option>}
+    </select>
+  )
+}
+
+/** Part C: one-tap reason, Not now date, next step, qualification. */
+function CrmExtras({ lead, save }: { lead: LeadDetail; save: (patch: Parameters<typeof api.crm.update>[1], message?: string) => Promise<void> }) {
+  const [inSequence, setInSequence] = useState(false)
+  const [requireNext, setRequireNext] = useState(true)
+  const [other, setOther] = useState('')
+  useEffect(() => {
+    void api.sequences.run(lead.id).then((r) => setInSequence(r?.status === 'active'))
+    void api.settings.get().then((s) => setRequireNext(s.crm.requireNextStep))
+  }, [lead.id, lead.status])
+  const ymd = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const needsReason = REASON_STATUSES.includes(lead.status) && !lead.lostReason
+  const noNext = OPEN_STATUSES.includes(lead.status) && !lead.followUpDate && !inSequence
+  return (
+    <div className="space-y-3">
+      {needsReason && (
+        <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
+          <div className="mb-2 font-medium">Why? (one tap)</div>
+          <div className="flex flex-wrap gap-1.5">
+            {LOSS_REASONS.filter((r) => r !== 'Other').map((r) => (
+              <Button key={r} size="sm" variant="outline" onClick={() => void save({ lostReason: r }, 'Reason saved')}>
+                {r}
+              </Button>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-1.5">
+            <Input placeholder="Other reason…" value={other} onChange={(e) => setOther(e.target.value)} />
+            <Button size="sm" variant="outline" disabled={!other.trim()} onClick={() => void save({ lostReason: 'Other', lostNote: other.trim() }, 'Reason saved')}>
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+      {lead.lostReason && REASON_STATUSES.includes(lead.status) && (
+        <p className="text-xs text-muted-foreground">
+          Reason: {lead.lostReason}
+          {lead.lostNote ? ` — ${lead.lostNote}` : ''}
+        </p>
+      )}
+      {lead.status === 'Not now' && (
+        <div className="text-sm">
+          <div className="mb-1 text-xs text-muted-foreground">Comes back on {lead.followUpDate ? formatDate(lead.followUpDate) : '—'} as “Re-engage” (after a fresh check). Change:</div>
+          <div className="flex flex-wrap gap-1.5">
+            {([['1 month', 30], ['3 months', 91], ['6 months', 182]] as const).map(([l, d]) => (
+              <Button key={l} size="sm" variant="outline" onClick={() => void save({ followUpDate: ymd(d) }, `Back on ${formatDate(ymd(d))}`)}>
+                {l}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {noNext && (
+        <div className={cn('rounded-lg p-3 text-sm', requireNext ? 'border border-danger/40 bg-danger/5' : 'bg-muted/60')}>
+          <div className="mb-2 font-medium">{requireNext ? 'Next step needed' : 'Suggestion: set a next step'} — when do you call again?</div>
+          <div className="flex flex-wrap gap-1.5">
+            {([['Tomorrow', 1], ['3 days', 3], ['1 week', 7]] as const).map(([l, d]) => (
+              <Button key={l} size="sm" variant="outline" onClick={() => void save({ followUpDate: ymd(d) }, `Follow-up: ${formatDate(ymd(d))}`)}>
+                {l}
+              </Button>
+            ))}
+            <span className="self-center text-xs text-muted-foreground">or pick a date below, or start a sequence</span>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Decision maker">
+          <Input defaultValue={lead.decisionMaker ?? ''} placeholder="Name, role" onBlur={(e) => e.target.value !== (lead.decisionMaker ?? '') && void save({ decisionMaker: e.target.value || null })} />
+        </Field>
+        <Field label="Budget">
+          <Input defaultValue={lead.budget ?? ''} placeholder="e.g. 20–40k" onBlur={(e) => e.target.value !== (lead.budget ?? '') && void save({ budget: e.target.value || null })} />
+        </Field>
+      </div>
+    </div>
+  )
+}
+
+/** D3: "Mentioned in: Monday plan". */
+function MentionedIn({ leadId }: { leadId: number }) {
+  const [notes, setNotes] = useState<{ id: number; title: string }[]>([])
+  useEffect(() => void api.notes.mentioning(leadId).then(setNotes), [leadId])
+  if (!notes.length) return null
+  return (
+    <span className="text-xs text-muted-foreground">
+      Mentioned in:{' '}
+      {notes.map((n, i) => (
+        <span key={n.id}>
+          {i > 0 && ', '}
+          <Link to={`/notes?id=${n.id}`} className="text-link hover:underline">
+            {n.title}
+          </Link>
+        </span>
+      ))}
+    </span>
   )
 }

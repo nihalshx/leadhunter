@@ -1,7 +1,8 @@
 // Follow-up sequences: a few planned touches (WhatsApp, call) on set days after you start.
 // NextLead reminds you when each step is due; you press Send or make the call yourself.
 
-export type SequenceStepKind = 'whatsapp' | 'call'
+/** scan_report = send the free scan report (opens WhatsApp with the file shown to attach). */
+export type SequenceStepKind = 'whatsapp' | 'call' | 'scan_report'
 
 export interface SequenceStep {
   /** Day 1 = the day you start the sequence. */
@@ -56,4 +57,4 @@ export interface SequenceTask {
 export const PLACEHOLDERS = ['{name}', '{area}', '{owner}', '{agency}', '{pitch}'] as const
 
 /** Statuses that end a sequence: they replied (or said no, or you won them). */
-export const SEQUENCE_STOP_STATUSES = ['Interested', 'Meeting set', 'Won', 'Not interested', 'Lost']
+export const SEQUENCE_STOP_STATUSES = ['Interested', 'Meeting set', 'Proposal sent', 'Won', 'Not interested', 'Lost', 'Not now', 'Unreachable']

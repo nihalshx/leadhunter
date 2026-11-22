@@ -32,7 +32,7 @@ function cleanSteps(steps: unknown): SequenceStep[] {
   const list = (Array.isArray(steps) ? steps : [])
     .map((s) => ({
       day: Math.max(1, Math.min(90, Math.round(Number((s as SequenceStep).day)) || 1)),
-      kind: (s as SequenceStep).kind === 'call' ? ('call' as const) : ('whatsapp' as const),
+      kind: (s as SequenceStep).kind === 'call' ? ('call' as const) : (s as SequenceStep).kind === 'scan_report' ? ('scan_report' as const) : ('whatsapp' as const),
       text: String((s as SequenceStep).text ?? '').slice(0, 1000)
     }))
     .slice(0, 10)
@@ -187,7 +187,7 @@ export function tasksDue(): SequenceTask[] {
        LEFT JOIN crm c ON c.business_id = b.id
        LEFT JOIN lead_insights li ON li.business_id = b.id
        LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id AND e164 IS NOT NULL ORDER BY is_primary DESC, id LIMIT 1)
-       WHERE r.status = 'active'`
+       WHERE r.status = 'active' AND b.excluded_reason IS NULL`
     )
     .all() as (RunRow & { biz: string; area: string | null; score: number; lead_status: string | null; pitch_whatsapp: string | null; e164: string | null; raw: string | null; type: string | null })[]
   const out: SequenceTask[] = []

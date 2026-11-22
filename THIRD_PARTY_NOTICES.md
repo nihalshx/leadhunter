@@ -96,3 +96,10 @@ Gemma 4 (Google) and Qwen3 (Alibaba Cloud), Apache-2.0.
 - Source: https://github.com/kazuhikoarase/qrcode-generator
 - License: MIT — Copyright (c) 2009 Kazuhiko Arase. Used unmodified as an npm library to draw the
   "Scan to call" QR codes. "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+
+## open-bot-avatar
+
+- Source: https://github.com/DominikScholz/open-bot-avatar
+- License: MIT — Copyright (c) Dominik Scholz. Used unmodified as an npm library to draw and animate
+  "My mascot" (the seven example shapes come from it). The nine extra shapes in
+  `shared/mascotShapes.ts` were drawn for NextLead to the same avatar format.

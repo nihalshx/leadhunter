@@ -134,7 +134,7 @@ export function CallTrackerPage() {
             {row.status !== 'New' && <Badge tone={statusTone(row.status)}>{row.status}</Badge>}
             {row.followUpDate && (
               <Badge tone={overdue ? 'danger' : 'warning'}>
-                <CalendarClock className="h-3 w-3" /> {overdue ? `Overdue · ${formatDate(row.followUpDate)}` : formatDate(row.followUpDate)}
+                <CalendarClock className="h-3 w-3" /> {overdue ? `Overdue · ${formatDate(row.followUpDate)}` : formatDate(row.followUpDate)}{row.followUpTime ? ` · ${row.followUpTime}` : ''}
               </Badge>
             )}
             {row.attempts > 0 && <span className="text-xs text-muted-foreground">{row.attempts} call{row.attempts > 1 ? 's' : ''}</span>}

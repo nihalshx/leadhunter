@@ -76,8 +76,8 @@ function toView(r: SearchRow): JobView {
 export function insertSearch(input: NewSearchInput, scheduleId: number | null = null): number {
   const res = getDb()
     .prepare(
-      `INSERT INTO searches (niche, location_text, resolved_name, lat, lng, bbox_json, max_results, options_json, status, stage, schedule_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'geocode', ?)`
+      `INSERT INTO searches (niche, location_text, resolved_name, lat, lng, bbox_json, max_results, options_json, status, stage, schedule_id, country)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'geocode', ?, ?)`
     )
     .run(
       input.niche,
@@ -88,7 +88,8 @@ export function insertSearch(input: NewSearchInput, scheduleId: number | null = 
       JSON.stringify(input.bbox),
       input.maxResults,
       JSON.stringify(input),
-      scheduleId
+      scheduleId,
+      input.country ? input.country.toUpperCase() : null
     )
   return Number(res.lastInsertRowid)
 }

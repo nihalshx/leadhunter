@@ -32,6 +32,8 @@ export interface GeocodeResult {
   lng: number
   bbox: BBox
   kind: string
+  /** ISO country code (e.g. IN, AE), when the map service knows it. */
+  country?: string
 }
 
 export interface SearchFilters {
@@ -63,6 +65,8 @@ export interface NewSearchInput {
   area: SearchArea
   stages: { website: boolean; instagram: boolean; ai: boolean }
   filters: SearchFilters
+  /** ISO country of the area (from the map lookup); phone numbers and money follow it. */
+  country?: string
   /** 'recheck' = look at existing leads again (no Google Maps search). */
   kind?: 'search' | 'recheck'
   recheck?: RecheckTarget

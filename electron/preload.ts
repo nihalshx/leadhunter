@@ -163,6 +163,99 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  agent: {
+    send: (history, message, ctx) => invoke('agent:send', history, message, ctx),
+    approve: (planId, stepIds, confirmText) => invoke('agent:approve', planId, stepIds, confirmText),
+    cancel: (planId, stepIds) => invoke('agent:cancel', planId, stepIds),
+    choose: (planId, stepId, leadId) => invoke('agent:choose', planId, stepId, leadId),
+    actions: () => invoke('agent:actions'),
+    undo: (id) => invoke('agent:undo', id),
+    speak: (text) => invoke('agent:speak', text)
+  },
+  mascot: {
+    draw: (description) => invoke('mascot:draw', description)
+  },
+  chat: {
+    timeline: (id) => invoke('chat:timeline', id),
+    add: (id, text, audio) => invoke('chat:add', id, text, audio),
+    apply: (id, s) => invoke('chat:apply', id, s),
+    importWhatsApp: (id, text, fileName) => invoke('chat:importWhatsApp', id, text, fileName),
+    search: (q, id) => invoke('chat:search', q, id)
+  },
+  notes: {
+    list: () => invoke('notes:list'),
+    get: (id) => invoke('notes:get', id),
+    create: (input) => invoke('notes:create', input),
+    save: (id, title, doc) => invoke('notes:save', id, title, doc),
+    remove: (id) => invoke('notes:remove', id),
+    pin: (id, pinned) => invoke('notes:pin', id, pinned),
+    move: (id, parentId) => invoke('notes:move', id, parentId),
+    search: (q) => invoke('notes:search', q),
+    versions: (id) => invoke('notes:versions', id),
+    restore: (versionId) => invoke('notes:restore', versionId),
+    templates: () => invoke('notes:templates'),
+    addTodo: (text, due, businessId) => invoke('notes:addTodo', text, due, businessId),
+    mentioning: (businessId) => invoke('notes:mentioning', businessId),
+    saveImage: (dataUrl) => invoke('notes:saveImage', dataUrl)
+  },
+  agenda: {
+    items: (from, to) => invoke('agenda:items', from, to),
+    move: (id, date, time) => invoke('agenda:move', id, date, time),
+    todoDone: (todoId, done) => invoke('agenda:todoDone', todoId, done)
+  },
+  images: {
+    flags: (id) => invoke('images:flags', id),
+    verdict: (id, kind, v) => invoke('images:verdict', id, kind, v)
+  },
+  radar: {
+    stats: () => invoke('radar:stats'),
+    pollNow: () => invoke('radar:pollNow'),
+    checkAds: (id) => invoke('radar:checkAds', id)
+  },
+  review: {
+    queue: () => invoke('review:queue'),
+    decide: (id, d) => invoke('review:decide', id, d),
+    undo: (id) => invoke('review:undo', id)
+  },
+  learning: {
+    status: () => invoke('learning:status'),
+    apply: () => invoke('learning:apply'),
+    starter: (niche) => invoke('learning:starter', niche),
+    rollback: (id) => invoke('learning:rollback', id),
+    history: () => invoke('learning:history')
+  },
+  scan: {
+    latest: (id) => invoke('scan:latest', id),
+    make: (id, lang) => invoke('scan:make', id, lang),
+    send: (id, channel) => invoke('scan:send', id, channel),
+    open: (id, which) => invoke('scan:open', id, which),
+    bulk: (ids, lang) => invoke('scan:bulk', ids, lang)
+  },
+  estimate: {
+    get: (id) => invoke('estimate:get', id),
+    recompute: (id) => invoke('estimate:recompute', id),
+    recomputeAll: () => invoke('estimate:recomputeAll'),
+    testList: () => invoke('estimate:testList'),
+    verdict: (id, v) => invoke('estimate:verdict', id, v),
+    calibrate: (id, customers) => invoke('estimate:calibrate', id, customers)
+  },
+  exclusions: {
+    list: (search) => invoke('exclusions:list', search),
+    add: (kind, value, reason) => invoke('exclusions:add', kind, value, reason),
+    remove: (id) => invoke('exclusions:remove', id),
+    import: (text, reason) => invoke('exclusions:import', text, reason),
+    excludeLead: (id, by, reason) => invoke('exclusions:excludeLead', id, by, reason),
+    unexcludeLead: (id) => invoke('exclusions:unexcludeLead', id),
+    counts: () => invoke('exclusions:counts')
+  },
+  tasks: {
+    state: () => invoke('tasks:state'),
+    setPaused: (paused) => invoke('tasks:setPaused', paused),
+    retryFailed: () => invoke('tasks:retryFailed'),
+    testSource: (source) => invoke('tasks:testSource', source),
+    runSelfTest: () => invoke('tasks:runSelfTest'),
+    onState: (cb) => subscribe('tasks:state', cb)
+  },
   reviews: {
     get: (id) => invoke('reviews:get', id),
     start: (ids) => invoke('reviews:start', ids),

@@ -1,3 +1,4 @@
+import type { AdsState } from './insights'
 // Lead (business) data as shown in the Leads table.
 
 export const CRM_STATUSES = [
@@ -7,8 +8,12 @@ export const CRM_STATUSES = [
   'Interested',
   'Not interested',
   'Meeting set',
+  'Proposal sent',
   'Won',
-  'Lost'
+  'Lost',
+  // Side paths (Part C). Statuses are only ever added, never renamed or removed.
+  'Not now',
+  'Unreachable'
 ] as const
 export type CrmStatus = (typeof CRM_STATUSES)[number]
 
@@ -16,6 +21,8 @@ export type PhoneType = 'mobile' | 'landline' | 'unknown'
 
 export interface LeadRow {
   id: number
+  /** Why this lead is on the never-pitch list (null = may be pitched). */
+  excludedReason: string | null
   name: string
   category: string | null
   area: string | null
@@ -35,6 +42,13 @@ export interface LeadRow {
   websiteStatus: 'none' | 'not_checked' | 'down' | 'ok'
   mobileFriendly: boolean | null
   runningAds: boolean | null
+  /** Three states (R3): running / no ads found (checked) / unknown (only the pixel was checked). */
+  adsState: AdsState
+  /** Low end of the money estimate (only when it may be shown: high confidence, not hidden). */
+  estimateLow: number | null
+  /** Radar: recently_opened | new_domain | null */
+  radarKind: string | null
+  estimateCurrency: string | null
   emailCount: number
   socialCount: number
   /** none = no link; link = found but not checked; active / inactive after a check. */
@@ -60,6 +74,15 @@ export interface LeadPhone {
 
 export interface LeadDetail {
   id: number
+  lostReason: string | null
+  lostNote: string | null
+  decisionMaker: string | null
+  budget: string | null
+  /** 6+ unanswered calls in 14 days: offer "Move to Unreachable". */
+  suggestUnreachable: boolean
+  radarKind: string | null
+  /** On the never-pitch list (null = may be pitched). */
+  excludedReason: string | null
   name: string
   category: string | null
   address: string | null
@@ -82,6 +105,7 @@ export interface LeadDetail {
   instagram: import('./instagram').LeadInstagram | null
   status: string
   followUpDate: string | null
+  followUpTime: string | null
   notes: string
   tags: string
   attempts: number
@@ -109,6 +133,9 @@ export interface LeadFilters {
   hasEmail: boolean
   mobileOnly: boolean
   callableOnly: boolean
+  /** Also show leads on the never-pitch list (hidden by default). */
+  showExcluded?: boolean
+  recentlyOpened?: boolean
 }
 
 export const EMPTY_FILTERS: LeadFilters = {

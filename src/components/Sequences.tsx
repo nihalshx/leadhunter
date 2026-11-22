@@ -11,7 +11,7 @@ import { useToast } from '@/components/Toast'
 import { ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, Select, Textarea } from '@/components/ui'
 
-const KIND = { whatsapp: 'WhatsApp', call: 'Call' } as const
+const KIND = { whatsapp: 'WhatsApp', call: 'Call', scan_report: 'Scan report' } as const
 const todayYmd = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -62,7 +62,7 @@ export function SequenceTasksCard({ tasks, onChange }: { tasks: SequenceTask[]; 
               </div>
               <p className="rounded-lg bg-muted/60 p-3 text-sm leading-relaxed whitespace-pre-wrap">{t.text}</p>
               <div className="flex flex-wrap items-center gap-2">
-                {t.kind === 'whatsapp' ? (
+                {t.kind === 'scan_report' ? null : t.kind === 'whatsapp' ? (
                   wa ? (
                     opened[t.runId] ? (
                       <Button size="sm" onClick={() => complete(t, 'done')}>
@@ -85,6 +85,21 @@ export function SequenceTasksCard({ tasks, onChange }: { tasks: SequenceTask[]; 
                     </Button>
                   </a>
                 ) : null}
+                {t.kind === 'scan_report' && (
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        await api.scan.send(t.businessId, 'whatsapp')
+                        await complete(t, 'done')
+                      } catch (e) {
+                        toast((e as Error).message, 'error')
+                      }
+                    }}
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" /> Send scan report
+                  </Button>
+                )}
                 {t.kind === 'call' && (
                   <Button size="sm" variant="outline" onClick={() => complete(t, 'done')}>
                     <Check className="h-3.5 w-3.5" /> Done
@@ -287,6 +302,7 @@ export function SequencesSettings() {
                   <Select className="h-8 w-36" value={s.kind} onChange={(e) => setStep(i, { kind: e.target.value as SequenceStep['kind'] })}>
                     <option value="whatsapp">WhatsApp</option>
                     <option value="call">Call</option>
+                    <option value="scan_report">Send scan report</option>
                   </Select>
                   <div className="flex-1" />
                   <Button size="sm" variant="ghost" title="Remove step" disabled={edit.steps.length <= 1} onClick={() => setEdit({ ...edit, steps: edit.steps.filter((_, j) => j !== i) })}>
@@ -296,7 +312,7 @@ export function SequencesSettings() {
                 <Textarea
                   rows={s.kind === 'whatsapp' ? 3 : 2}
                   value={s.text}
-                  placeholder={s.kind === 'whatsapp' ? 'Message, e.g. Hi! Following up on {name}… ({pitch} = the lead’s opening message)' : 'Reminder for the call, e.g. Ask if they saw the message'}
+                  placeholder={s.kind === 'scan_report' ? 'Note for yourself (the report message is written for you)' : s.kind === 'whatsapp' ? 'Message, e.g. Hi! Following up on {name}… ({pitch} = the lead’s opening message)' : 'Reminder for the call, e.g. Ask if they saw the message'}
                   onChange={(e) => setStep(i, { text: e.target.value })}
                 />
               </div>

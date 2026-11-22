@@ -4,7 +4,8 @@
 
 import { getDb } from './db'
 import { getActivity } from './activity'
-import { formatINR } from '@shared/deals'
+import { formatMoney } from '@shared/money'
+import { getSettings } from './settings'
 import type { WeekNumbers, WeeklyReport } from '@shared/report'
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -43,7 +44,7 @@ function numbers(from: string, to: string): WeekNumbers {
       from,
       to
     ),
-    newLeads: n(`SELECT COUNT(*) FROM businesses WHERE ${inRange('created_at')}`, from, to),
+    newLeads: n(`SELECT COUNT(*) FROM businesses WHERE excluded_reason IS NULL AND ${inRange('created_at')}`, from, to),
     searches: n(`SELECT COUNT(*) FROM searches WHERE ${inRange('created_at')}`, from, to),
     interested: became('Interested'),
     meetingSet: became('Meeting set'),
@@ -54,6 +55,8 @@ function numbers(from: string, to: string): WeekNumbers {
     wonMonthly: deals.m
   }
 }
+
+const money = (n: number) => formatMoney(n, getSettings().agency.currency)
 
 const fmtDay = (s: string, opts: Intl.DateTimeFormatOptions) => new Date(s + 'T12:00').toLocaleDateString('en-IN', opts)
 
@@ -85,12 +88,28 @@ export function weeklyReport(offset = 0): WeeklyReport {
   const moved = [now.interested && `${now.interested} interested`, now.meetingSet && `${plural(now.meetingSet, 'meeting')} set`, now.won && `${now.won} won`].filter(Boolean)
   if (moved.length) highlights.push(`Leads moved forward: ${moved.join(', ')}.`)
   if (now.wonOneTime || now.wonMonthly)
-    highlights.push(`New business: ${[now.wonOneTime && `${formatINR(now.wonOneTime)} one-time`, now.wonMonthly && `${formatINR(now.wonMonthly)}/month`].filter(Boolean).join(' + ')}.`)
-  if (now.proposals) highlights.push(`${plural(now.proposals, 'proposal')} sent${now.proposalValue ? ` (${formatINR(now.proposalValue)})` : ''}.`)
+    highlights.push(`New business: ${[now.wonOneTime && `${money(now.wonOneTime)} one-time`, now.wonMonthly && `${money(now.wonMonthly)}/month`].filter(Boolean).join(' + ')}.`)
+  if (now.proposals) highlights.push(`${plural(now.proposals, 'proposal')} sent${now.proposalValue ? ` (${money(now.proposalValue)})` : ''}.`)
   if (now.newLeads) highlights.push(`${plural(now.newLeads, 'new lead')} found${now.searches ? ` in ${plural(now.searches, 'search')}` : ''}.`)
   if (best && best.c > 1) highlights.push(`Best day: ${fmtDay(best.d, { weekday: 'long' })} with ${best.c} calls.`)
   if (streak > 1) highlights.push(`Current streak: ${streak} days in a row.`)
   if (followUpsNextWeek) highlights.push(`${plural(followUpsNextWeek, 'follow-up')} planned for the next 7 days.`)
+  // Part C: why leads were lost, and won vs lost by kind of business (last 90 days).
+  const reasons = getDb()
+    .prepare(
+      `SELECT lost_reason AS r, COUNT(*) AS n FROM crm WHERE lost_reason IS NOT NULL AND status IN ('Lost', 'Not interested', 'Not now')
+         AND updated_at >= datetime('now', '-90 days') GROUP BY lost_reason ORDER BY n DESC LIMIT 3`
+    )
+    .all() as { r: string; n: number }[]
+  if (reasons.length) highlights.push(`Top reasons for no (90 days): ${reasons.map((x) => `${x.r.toLowerCase()} (${x.n})`).join(', ')}.`)
+  const byNiche = getDb()
+    .prepare(
+      `SELECT COALESCE(b.category, 'Other') AS niche, SUM(c.status = 'Won') AS won, SUM(c.status IN ('Lost', 'Not interested')) AS lost
+       FROM crm c JOIN businesses b ON b.id = c.business_id WHERE c.updated_at >= datetime('now', '-90 days') AND c.status IN ('Won', 'Lost', 'Not interested')
+       GROUP BY niche ORDER BY won DESC, lost DESC LIMIT 3`
+    )
+    .all() as { niche: string; won: number; lost: number }[]
+  if (byNiche.length) highlights.push(`Won vs lost by kind (90 days): ${byNiche.map((x) => `${x.niche} ${x.won}–${x.lost}`).join(', ')}.`)
 
   const title = offset === 0 ? `This week so far (${label})` : `Your week (${label})`
   return {

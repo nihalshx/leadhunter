@@ -12,7 +12,8 @@ import { AiPendingButton } from '@/components/AiPending'
 import { MeetingsCard } from '@/components/Meetings'
 import { ActivityGrid, HeatLegend, StreakStats } from '@/components/ActivityChart'
 import { useActivity } from '@/lib/activity'
-import { formatINR, type RevenueSummary } from '@shared/deals'
+import type { RevenueSummary } from '@shared/deals'
+import { useMoney } from '@/lib/money'
 import { WeeklyReportCard } from '@/components/WeeklyReport'
 import { GettingStartedCard } from '@/components/Onboarding'
 
@@ -180,10 +181,10 @@ function ActivityCard() {
   )
 }
 
-const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : `₹${n}`)
 
 /** Money from deals you won: this month, monthly recurring, all-time, and what converts best. */
 function RevenueCard() {
+  const { fmt: money, short } = useMoney()
   const [r, setR] = useState<RevenueSummary | null>(null)
   useEffect(() => {
     const load = () => void api.deals.revenue().then(setR)
@@ -233,7 +234,7 @@ function RevenueCard() {
           {stats.map((x) => (
             <div key={x.label} className="rounded-xl bg-muted p-3.5">
               <div className="label-caps">{x.label}</div>
-              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{formatINR(x.value)}</div>
+              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{money(x.value)}</div>
             </div>
           ))}
         </div>
@@ -246,7 +247,7 @@ function RevenueCard() {
               <Tooltip
                 cursor={{ fill: 'var(--muted)' }}
                 contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--foreground)' }}
-                formatter={(v, name) => [formatINR(Number(v)), name === 'recurring' ? 'Monthly' : 'One-time']}
+                formatter={(v, name) => [money(Number(v)), name === 'recurring' ? 'Monthly' : 'One-time']}
               />
               <Bar dataKey="recurring" stackId="a" fill="var(--primary)" maxBarSize={36} isAnimationActive={false} />
               <Bar dataKey="oneTime" stackId="a" fill="var(--heat-2)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
@@ -369,19 +370,67 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
         {plan.recentChanges.length > 0 && (
           <div className="w-full max-w-md min-w-64 flex-1">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <RefreshCcw className="h-3.5 w-3.5" /> Changed since last check — new reasons to call
+              <RefreshCcw className="h-3.5 w-3.5" /> Fresh reasons to call
             </div>
             <ul className="space-y-1.5">
               {plan.recentChanges.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/leads/${c.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                  <Link to={`/leads/${c.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted" title={c.opener ? `Opener: ${c.opener}` : undefined}>
                     <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
                     <span className="min-w-0 truncate font-medium">{c.name}</span>
                     <span className="truncate text-xs text-muted-foreground">{c.text}</span>
                   </Link>
+                  {c.opener && (
+                    <button
+                      type="button"
+                      className="ml-5 text-left text-xs text-link hover:underline"
+                      onClick={() => void navigator.clipboard.writeText(c.opener!)}
+                      title={c.opener}
+                    >
+                      Copy opener
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {((plan.tasks?.length ?? 0) > 0 || (plan.noNextStep?.length ?? 0) > 0) && (
+          <div className="w-full max-w-md min-w-64 flex-1">
+            {(plan.tasks?.length ?? 0) > 0 && (
+              <>
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <RefreshCcw className="h-3.5 w-3.5" /> Today's tasks
+                </div>
+                <ul className="mb-3 space-y-1.5">
+                  {plan.tasks!.map((t) => (
+                    <li key={`${t.kind}-${t.businessId}-${t.noteId ?? 0}-${t.text}`}>
+                      <Link to={t.noteId ? `/notes?id=${t.noteId}` : `/leads/${t.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                        <span className="min-w-0 truncate font-medium">{t.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">{t.text}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {(plan.noNextStep?.length ?? 0) > 0 && (
+              <>
+                <div className="mb-2 text-xs font-medium text-muted-foreground">Leads with no next step</div>
+                <ul className="space-y-1.5">
+                  {plan.noNextStep!.map((l) => (
+                    <li key={l.id}>
+                      <Link to={`/leads/${l.id}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
+                        <span className="min-w-0 truncate font-medium">{l.name}</span>
+                        <span className="text-xs text-muted-foreground">{l.status}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         )}
         {plan.hotLeads.length > 0 && (

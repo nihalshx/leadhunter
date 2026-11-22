@@ -1,3 +1,8 @@
+import { RadarSettingsTab } from '@/components/RadarSettings'
+import { LearningCard } from '@/components/Learning'
+import { EstimateSettingsTab } from '@/components/EstimateSettings'
+import { ExclusionsTab } from '@/components/Exclusions'
+import { MascotStudio } from '@/components/MascotStudio'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { AiPendingButton } from '@/components/AiPending'
@@ -5,6 +10,9 @@ import { useAiMode } from '@/lib/aiMode'
 import type { InstagramLoginStatus } from '@shared/instagram'
 import type { AppInfo } from '@shared/api'
 import type { AutoBackupStatus } from '@shared/backup'
+import { formatMoney } from '@shared/money'
+
+const CURRENCIES = ['INR', 'AED', 'SAR', 'QAR', 'OMR', 'KWD', 'BHD', 'USD', 'GBP', 'EUR', 'AUD', 'CAD', 'NZD', 'SGD', 'MYR', 'LKR', 'NPR', 'BDT', 'PKR', 'ZAR']
 import {
   PITCH_LANGUAGES,
   SCORING_LABELS,
@@ -31,7 +39,7 @@ import { SequencesSettings } from '@/components/Sequences'
 import { ReviewsSettings } from '@/components/Reviews'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Google reviews', 'Agency profile', 'Follow-up sequences', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Data', 'Appearance', 'About & updates'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Google reviews', 'Agency profile', 'Follow-up sequences', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Radar', 'Estimate inputs', 'Exclusion list', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -146,7 +154,17 @@ export function SettingsPage() {
             />
           )}
           {tab === 'AI usage & budget' && <AiUsageTab s={draft} update={update} />}
-          {tab === 'Voice notes' && <VoiceSettingsTab s={draft} update={update} dirty={dirty} />}
+          {tab === 'Voice notes' && (
+            <>
+              <VoiceSettingsTab s={draft} update={update} dirty={dirty} />
+              <Card className="mt-6">
+                <CardBody>
+                  <Switch checked={draft.chat.keepAudio} onChange={(v) => update('chat', { keepAudio: v })} label="Keep the recording of voice notes in a lead's chat (stored only on this computer) so you can listen again" />
+                </CardBody>
+              </Card>
+              <AgentVoiceCard s={draft} update={update} />
+            </>
+          )}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Follow-up sequences' && <SequencesSettings />}
@@ -175,6 +193,9 @@ export function SettingsPage() {
           {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
+          {tab === 'Radar' && <RadarSettingsTab s={draft} update={update} />}
+          {tab === 'Estimate inputs' && <EstimateSettingsTab s={draft} update={update} />}
+          {tab === 'Exclusion list' && <ExclusionsTab />}
           {tab === 'Data' && <DataTab s={draft} update={update} />}
           {tab === 'Appearance' && <AppearanceTab />}
           {tab === 'About & updates' && <AboutUpdatesTab s={draft} update={update} />}
@@ -672,6 +693,15 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
           <Field label="Website (on proposals)">
             <Input value={a.website} placeholder="youragency.in" onChange={(e) => update('agency', { website: e.target.value })} />
           </Field>
+          <Field label="Currency" hint="Used for your prices, proposals, deals and revenue.">
+            <Select value={a.currency} onChange={(e) => update('agency', { currency: e.target.value })}>
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} — {formatMoney(1000, c)}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Logo (on proposals)">
             <LogoPicker />
           </Field>
@@ -685,7 +715,7 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
         </Grid>
         <div>
           <div className="mb-1 text-xs font-medium">Services you offer (starting price is optional)</div>
-          <p className="mb-2 text-xs text-muted-foreground">Prices fill in your proposals. Write monthly ones like “₹8,000/month”.</p>
+          <p className="mb-2 text-xs text-muted-foreground">Prices fill in your proposals. Write monthly ones like “{formatMoney(8000, a.currency)}/month”.</p>
           <div className="space-y-2">
             {a.services.map((sv, i) => (
               <div key={i} className="flex gap-2">
@@ -693,7 +723,7 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
                 <Input
                   className="w-48"
                   value={sv.startingPrice}
-                  placeholder="e.g. ₹15,000"
+                  placeholder={`e.g. ${formatMoney(15000, a.currency)}`}
                   onChange={(e) => setService(i, { startingPrice: e.target.value })}
                 />
                 <Button
@@ -778,6 +808,12 @@ function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
           label="Keep NextLead running in the tray when I close the window (searches and reminders continue)"
         />
         <Switch checked={d.startAtLogin} onChange={(v) => update('desktop', { startAtLogin: v })} label="Start NextLead in the tray when my computer starts" />
+        <p className="-mt-1 text-xs text-muted-foreground">
+          NextLead only works while it is open: the morning plan, rival checks and background work need it running. It starts quietly in the tray and uses almost nothing while idle.
+        </p>
+        <CallRules s={s} update={update} />
+        <CallbackSettings s={s} update={update} />
+        <Switch checked={d.keepAwake} onChange={(v) => update('desktop', { keepAwake: v })} label="Keep the computer awake while a search or background work is running (it can sleep again as soon as the work is done)" />
         <p className="text-xs text-muted-foreground">To close NextLead completely, right-click its tray icon and choose Quit NextLead.</p>
       </CardBody>
     </Card>
@@ -839,6 +875,39 @@ function ScrapingTab({ s, update }: { s: AppSettings; update: Updater }) {
 
 function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; onReset: () => void }) {
   return (
+    <>
+    <Card className="mb-6">
+      <CardHeader
+        title="Review screen"
+        description="New leads wait on the Review page (A approve · S skip · X never pitch) before they reach “New leads to call”. Your decisions also teach the score."
+      />
+      <CardBody className="space-y-3">
+        <Switch checked={s.review.enabled} onChange={(v) => update('review', { enabled: v })} label="Review new leads before calling (off = they go straight to the Call Tracker)" />
+        <Field label="Approve automatically when the score is at least (0 = never)">
+          <Input type="number" min={0} max={100} className="w-28" value={s.review.autoApproveMin} onChange={(e) => update('review', { autoApproveMin: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+        </Field>
+        <Switch checked={s.review.autoSkipNoPhone} onChange={(v) => update('review', { autoSkipNoPhone: v })} label="Skip leads without a phone number automatically" />
+      </CardBody>
+    </Card>
+    <LearningCard onApplied={(w) => update('scoring', w)} />
+    <Card className="mb-6">
+      <CardHeader
+        title="Proof and confidence"
+        description="Every problem shows its proof, when it was checked, and how sure NextLead is. Unsure problems are never used in pitches and add no points. Ads are only called “No ads found” after the Meta Ad Library or Google Ads Transparency was checked."
+      />
+      <CardBody>
+        <Field label="Facts older than this many days are marked “may be outdated” and left out of pitches">
+          <Input
+            type="number"
+            min={1}
+            max={365}
+            className="w-28"
+            value={s.evidence.staleDays}
+            onChange={(e) => update('evidence', { staleDays: Math.max(1, Math.min(365, Number(e.target.value) || 30)) })}
+          />
+        </Field>
+      </CardBody>
+    </Card>
     <Card>
       <CardHeader
         title="Opportunity score weights"
@@ -867,6 +936,7 @@ function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; o
         </div>
       </CardBody>
     </Card>
+    </>
   )
 }
 
@@ -886,6 +956,20 @@ function AutoBackupCard({ s, update }: { s: AppSettings; update: Updater }) {
   useEffect(() => void api.autoBackup.status().then(setSt), [])
   const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   return (
+    <>
+    <Card className="mb-6">
+      <CardHeader
+        title="Privacy"
+        description="NextLead keeps your leads on this computer only. Nothing is sent anywhere unless you switch it on here."
+      />
+      <CardBody>
+        <Switch
+          checked={s.privacy.healthReports}
+          onChange={(v) => update('privacy', { healthReports: v })}
+          label="Help fix broken sources faster: when Google Maps or another site stops working, send an anonymous note (only the site name, version numbers and time — never leads or personal data)"
+        />
+      </CardBody>
+    </Card>
     <Card className="mb-6">
       <CardHeader
         title="Automatic backups"
@@ -938,6 +1022,7 @@ function AutoBackupCard({ s, update }: { s: AppSettings; update: Updater }) {
         <p className="text-xs text-muted-foreground">To go back to a backup: Restore (below) and pick a file from this folder.</p>
       </CardBody>
     </Card>
+    </>
   )
 }
 
@@ -1067,6 +1152,7 @@ function AppearanceTab() {
     { value: 'dark', label: 'Dark' }
   ]
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader title="Appearance" description="Saved instantly." />
       <CardBody className="flex gap-2">
@@ -1075,6 +1161,103 @@ function AppearanceTab() {
             {o.label}
           </Button>
         ))}
+      </CardBody>
+    </Card>
+    <MascotStudio />
+    </div>
+  )
+}
+
+/** Part C call rules. */
+function CallRules({ s, update }: { s: AppSettings; update: Updater }) {
+  const c = s.crm
+  const num = (k: keyof AppSettings['crm'], label: string, min: number, max: number) => (
+    <label className="flex items-center gap-2 text-sm">
+      <Input type="number" className="w-20" min={min} max={max} value={Number(c[k])} onChange={(e) => update('crm', { [k]: Math.max(min, Math.min(max, Number(e.target.value) || min)) })} />
+      <span className="text-muted-foreground">{label}</span>
+    </label>
+  )
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <div className="text-sm font-medium">Call rules</div>
+      <Switch checked={c.requireNextStep} onChange={(v) => update('crm', { requireNextStep: v })} label="Every open lead needs a next step (follow-up date or a sequence); off = only a suggestion" />
+      {num('attemptLimit', 'unanswered calls …', 2, 20)}
+      {num('attemptDays', '… within this many days → offer “Unreachable”', 3, 60)}
+      {num('unreachableDays', 'days before an Unreachable lead comes back for one more try', 7, 365)}
+      {num('proposalStaleDays', 'days without a reply → “Follow up on proposal”', 1, 30)}
+      {num('renewalDays', 'days before a retainer ends → “Renewal / upsell call”', 7, 90)}
+    </div>
+  )
+}
+
+/** D1: callback times, reminders and festival dates. */
+function CallbackSettings({ s, update }: { s: AppSettings; update: Updater }) {
+  const f = s.followUp
+  const t = (k: 'morning' | 'afternoon' | 'evening' | 'night', label: string) => (
+    <label className="flex items-center gap-2 text-sm">
+      <Input type="time" className="w-28" value={f[k]} onChange={(e) => update('followUp', { [k]: e.target.value || f[k] })} />
+      <span className="text-muted-foreground">“{label}”</span>
+    </label>
+  )
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <div className="text-sm font-medium">Callback times and reminders</div>
+      <div className="grid grid-cols-2 gap-2">
+        {t('morning', 'morning')}
+        {t('afternoon', 'afternoon')}
+        {t('evening', 'evening')}
+        {t('night', 'night / tonight')}
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Input type="number" className="w-20" min={0} max={120} value={f.remindMinutes} onChange={(e) => update('followUp', { remindMinutes: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} />
+        <span className="text-muted-foreground">minutes before a callback, show a reminder</span>
+      </label>
+      <Switch checked={f.telegram} onChange={(v) => update('followUp', { telegram: v })} label="Also send callback reminders to Telegram" />
+      <div className="text-xs text-muted-foreground">Festivals for “after Diwali” etc. — one line each: names, then dates (YYYY-MM-DD). Please check the dates each year.</div>
+      <Textarea
+        rows={6}
+        className="font-mono text-xs"
+        defaultValue={f.festivals.map((x) => `${x.names.join(' / ')}: ${x.dates.join(', ')}`).join('\n')}
+        onBlur={(e) =>
+          update('followUp', {
+            festivals: e.target.value
+              .split('\n')
+              .map((line) => {
+                const [names, dates] = line.split(':')
+                return {
+                  names: (names ?? '').split('/').map((x) => x.trim().toLowerCase()).filter(Boolean),
+                  dates: (dates ?? '').split(',').map((x) => x.trim()).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x))
+                }
+              })
+              .filter((x) => x.names.length && x.dates.length)
+          })
+        }
+      />
+    </div>
+  )
+}
+
+/** D5: spoken agent replies — the computer's voices (free) or ElevenLabs (own key). */
+function AgentVoiceCard({ s, update }: { s: AppSettings; update: Updater }) {
+  const [status, setStatus] = useState<Record<SecretKey, SecretStatus>>()
+  useEffect(() => void api.secrets.status().then(setStatus), [])
+  return (
+    <Card className="mt-6">
+      <CardHeader title="Agent voice replies" description="The agent can read its answers aloud. The computer's own voices are free and work offline. ElevenLabs sounds more natural but needs your own key; its free tier is small and heavier use costs money." />
+      <CardBody className="space-y-3">
+        <Select value={s.agent.speakReplies} onChange={(e) => update('agent', { speakReplies: e.target.value as AppSettings['agent']['speakReplies'] })}>
+          <option value="off">Off</option>
+          <option value="system">Computer voice (free)</option>
+          <option value="elevenlabs">ElevenLabs (your key)</option>
+        </Select>
+        {s.agent.speakReplies === 'elevenlabs' && (
+          <>
+            <SecretField secretKey="elevenlabsApiKey" label="ElevenLabs API key" placeholder="Paste your key" status={status?.elevenlabsApiKey} onChange={setStatus} />
+            <Field label="Voice ID (from your ElevenLabs Voices page)">
+              <Input value={s.agent.elevenVoiceId} onChange={(e) => update('agent', { elevenVoiceId: e.target.value.trim() })} />
+            </Field>
+          </>
+        )}
       </CardBody>
     </Card>
   )
