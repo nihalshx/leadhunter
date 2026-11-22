@@ -163,6 +163,13 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  chat: {
+    timeline: (id) => invoke('chat:timeline', id),
+    add: (id, text, audio) => invoke('chat:add', id, text, audio),
+    apply: (id, s) => invoke('chat:apply', id, s),
+    importWhatsApp: (id, text, fileName) => invoke('chat:importWhatsApp', id, text, fileName),
+    search: (q, id) => invoke('chat:search', q, id)
+  },
   notes: {
     list: () => invoke('notes:list'),
     get: (id) => invoke('notes:get', id),

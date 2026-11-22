@@ -153,7 +153,16 @@ export function SettingsPage() {
             />
           )}
           {tab === 'AI usage & budget' && <AiUsageTab s={draft} update={update} />}
-          {tab === 'Voice notes' && <VoiceSettingsTab s={draft} update={update} dirty={dirty} />}
+          {tab === 'Voice notes' && (
+            <>
+              <VoiceSettingsTab s={draft} update={update} dirty={dirty} />
+              <Card className="mt-6">
+                <CardBody>
+                  <Switch checked={draft.chat.keepAudio} onChange={(v) => update('chat', { keepAudio: v })} label="Keep the recording of voice notes in a lead's chat (stored only on this computer) so you can listen again" />
+                </CardBody>
+              </Card>
+            </>
+          )}
           {tab === 'Instagram' && <InstagramTab s={draft} update={update} />}
           {tab === 'Agency profile' && <AgencyTab s={draft} update={update} />}
           {tab === 'Follow-up sequences' && <SequencesSettings />}

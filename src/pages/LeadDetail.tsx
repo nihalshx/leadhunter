@@ -37,6 +37,7 @@ import { ProblemList } from '@/components/ProblemList'
 import { EstimatePanel } from '@/components/Estimate'
 import { ImageMatchesPanel } from '@/components/ImageMatches'
 import { ScanReportPanel } from '@/components/ScanReport'
+import { LeadChatPanel } from '@/components/LeadChat'
 import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
@@ -235,6 +236,7 @@ export function LeadDetailPage() {
           <CrmPanel key={crmVersion} lead={lead} onChange={setLead} />
           <DealPanel lead={lead} onChange={setLead} />
           <LeadSequencePanel leadId={lead.id} status={lead.status} />
+          <LeadChatPanel lead={lead} onChange={setLead} />
           <CallLogPanel lead={lead} onChange={setLead} />
 
           <Card>

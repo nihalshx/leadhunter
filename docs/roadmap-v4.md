@@ -39,8 +39,23 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 15 | Callback date + time (D1) | built |
 | 16 | Calendar page (D2) | built |
 | 17 | Notes and to-dos (D3) | built |
-| 18 | Lead chat (D4) | |
+| 18 | Lead chat (D4) | built |
 | 19 | AI agent (D5) | |
+
+## Step 18 — D4: lead chat (built)
+
+- Migration v24: `lead_messages` (notes and WhatsApp messages, optional audio file, unique per time+text) with FTS5.
+- Lead detail **Chat**: one timeline (oldest → newest) of owner notes, calls, status changes, sequence steps, meeting
+  summaries, proposals, scan reports and WhatsApp messages (yours on the right, theirs on the left), with search.
+  Type or hold-to-talk (mic, F9) with the existing voice engine; Settings → Voice notes can keep the audio locally.
+- Suggestions after each note — AI (JSON, zod-checked, any language) when AI is on, rules otherwise
+  (`suggestFromNote`: follow-up date/time, status, budget, decision maker, to-dos) — shown as **Apply** chips;
+  nothing changes until tapped. Test: "Spoke to Dr Ravi, wants website, budget around 40k, call next Monday 11am" →
+  Follow-up Mon 11:00, Interested, Budget ₹40,000, Decision maker Dr Ravi.
+- **Import WhatsApp chat**: WhatsApp's own Export chat (.txt, without media), Android and iPhone formats
+  (fixture tests), multi-line messages, system lines skipped, warns when the file's phone number isn't this lead's.
+  Manual file only — no WhatsApp automation or login.
+- `searchChats` across all leads (messages + call notes), used by the AI agent.
 
 ## Step 17 — D3: Notes and to-dos (built)
 

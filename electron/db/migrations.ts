@@ -612,5 +612,27 @@ export const MIGRATIONS: string[] = [
     INSERT INTO notes_fts(notes_fts, rowid, title, plain_text) VALUES ('delete', old.id, old.title, old.plain_text);
     INSERT INTO notes_fts(rowid, title, plain_text) VALUES (new.id, new.title, new.plain_text);
   END;
+  `,
+
+  /* v24: lead chat (D4) — owner notes (typed or spoken) and imported WhatsApp messages */ `
+  CREATE TABLE lead_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    kind        TEXT NOT NULL DEFAULT 'note',      -- note | whatsapp
+    author      TEXT,
+    incoming    INTEGER NOT NULL DEFAULT 0,        -- WhatsApp: 1 = from the lead
+    text        TEXT NOT NULL,
+    audio_file  TEXT,
+    UNIQUE(business_id, at, text)
+  );
+  CREATE INDEX lead_messages_biz ON lead_messages(business_id, at);
+  CREATE VIRTUAL TABLE lead_messages_fts USING fts5(text, content='lead_messages', content_rowid='id');
+  CREATE TRIGGER lead_messages_ai AFTER INSERT ON lead_messages BEGIN
+    INSERT INTO lead_messages_fts(rowid, text) VALUES (new.id, new.text);
+  END;
+  CREATE TRIGGER lead_messages_ad AFTER DELETE ON lead_messages BEGIN
+    INSERT INTO lead_messages_fts(lead_messages_fts, rowid, text) VALUES ('delete', old.id, old.text);
+  END;
   `
 ]

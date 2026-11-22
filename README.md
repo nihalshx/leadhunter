@@ -271,6 +271,14 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Lead chat
+
+Each lead's page has a **Chat**: your notes, calls, status changes, meetings, proposals and WhatsApp messages in one
+timeline. Type a note, or press the mic (or **F9**) and just talk — in any language. NextLead then suggests things like
+*Follow-up Mon 11:00*, *Interested* or *Budget ₹40,000* as **Apply** buttons; nothing changes until you tap one.
+To bring in a WhatsApp conversation: in WhatsApp open the chat → More → **Export chat** → *Without media*, then press
+**WhatsApp** in the lead's Chat and pick the file.
+
 ### Calendar
 
 **Calendar** (sidebar) shows your week: callbacks, meetings, "not now" dates, sequence steps, renewals, your to-dos and

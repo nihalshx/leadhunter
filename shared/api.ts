@@ -26,6 +26,7 @@ import type { EstimateResult } from './estimate'
 import type { Suggestion } from './learn'
 import type { CalItem } from './agenda'
 import type { Note, NoteDoc, NoteListItem } from './notes'
+import type { ChatItem, Suggestion as ChatSuggestion } from './leadChat'
 
 export interface ImageFlagView {
   kind: 'templateImage' | 'repetitiveFeed'
@@ -281,6 +282,16 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Lead chat (D4): one timeline per lead; suggestions are only applied when you tap them. */
+  chat: {
+    timeline(businessId: number): Promise<ChatItem[]>
+    /** Save a typed / spoken note (audio as a data URL, kept only if Settings say so) and get suggestions. */
+    add(businessId: number, text: string, audio?: string | null): Promise<{ timeline: ChatItem[]; suggestions: ChatSuggestion[] }>
+    apply(businessId: number, s: ChatSuggestion): Promise<LeadDetail | null>
+    /** WhatsApp's own "Export chat" (.txt, without media). */
+    importWhatsApp(businessId: number, text: string, fileName?: string): Promise<{ added: number; skipped: number; warning: string | null }>
+    search(q: string, businessId?: number | null): Promise<{ businessId: number; name: string; at: string; text: string }[]>
   }
   /** Notes and to-dos (D3). */
   notes: {

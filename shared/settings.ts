@@ -96,6 +96,11 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** Lead chat (D4). */
+  chat: {
+    /** Keep the audio of voice notes (stored on this computer) so you can listen again. */
+    keepAudio: boolean
+  }
   /** Callback times and reminders (D1). */
   followUp: {
     morning: string
@@ -362,6 +367,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  chat: { keepAudio: false },
   followUp: { morning: '10:00', afternoon: '15:00', evening: '18:00', night: '20:00', remindMinutes: 10, telegram: false, festivals: INDIA_FESTIVALS },
   crm: { requireNextStep: true, attemptLimit: 6, attemptDays: 14, unreachableDays: 60, proposalStaleDays: 5, renewalDays: 30 },
   radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }], imageMatch: false },

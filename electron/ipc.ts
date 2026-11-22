@@ -41,6 +41,8 @@ import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoB
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
 import { imageFlags, setImageFlag } from './images'
+import { addChatNote, applySuggestion, importWhatsApp, leadTimeline, searchChats } from './leadChat'
+import type { Suggestion } from '@shared/leadChat'
 import { addTodo, createNote, deleteNote, getNote, listNotes, listTemplates, moveNote, noteVersions, notesMentioning, pinNote, restoreVersion, saveNote, saveNoteImage, searchNotes } from './notes'
 import type { NoteDoc } from '@shared/notes'
 import { calendarItems, moveCalendarItem, setTodoDone } from './agenda'
@@ -328,6 +330,11 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('chat:timeline', (id: number) => leadTimeline(Number(id)))
+  handle('chat:add', (id: number, text: string, audio?: string | null) => addChatNote(Number(id), String(text ?? ''), audio ?? null))
+  handle('chat:apply', (id: number, s: Suggestion) => (applySuggestion(Number(id), s), getLeadDetail(Number(id))))
+  handle('chat:importWhatsApp', (id: number, text: string, fileName?: string) => importWhatsApp(Number(id), String(text ?? ''), String(fileName ?? '')))
+  handle('chat:search', (q: string, id?: number | null) => searchChats(String(q ?? ''), id ? Number(id) : null))
   handle('notes:list', () => listNotes())
   handle('notes:get', (id: number) => getNote(Number(id)))
   handle('notes:create', (input?: { parentId?: number | null; title?: string; templateId?: number | null }) => createNote(input ?? {}))

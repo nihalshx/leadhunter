@@ -13,7 +13,7 @@ type State = { kind: 'idle' } | { kind: 'recording'; started: number } | { kind:
 
 const MAX_SECONDS = 300
 
-export function VoiceNoteButton({ onText, className, hotkey }: { onText: (text: string) => void; className?: string; hotkey?: string }) {
+export function VoiceNoteButton({ onText, onAudio, className, hotkey }: { onText: (text: string) => void; onAudio?: (blob: Blob) => void; className?: string; hotkey?: string }) {
   const toast = useToast()
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [level, setLevel] = useState(0)
@@ -52,6 +52,7 @@ export function VoiceNoteButton({ onText, className, hotkey }: { onText: (text: 
     setState({ kind: 'working', text: 'Turning speech into text…' })
     try {
       const blob = await r.stop()
+      onAudio?.(blob)
       const v = voice.current ?? { engine: 'offline', model: 'base', language: 'auto' }
       const text = await transcribe(blob, v, (loaded, total) =>
         setState({ kind: 'working', text: total ? `Downloading the speech model (first time only)… ${Math.round((loaded / total) * 100)}%` : 'Preparing the speech model…' })
