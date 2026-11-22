@@ -55,3 +55,12 @@ describe('Notes and to-dos (D3) on the Calendar (D2)', () => {
     expect(todosDue().map((t) => t.text)).toContain('Pay rent')
   })
 })
+
+describe('to-do titles', () => {
+  it('leave out the date words (the date is shown separately)', async () => {
+    const { todoTitle } = await import('../../electron/notes')
+    expect(todoTitle('Send price list @tomorrow 4pm')).toBe('Send price list')
+    expect(todoTitle('Visit @[Orchid Dental](lead:3) @friday')).toBe('Visit Orchid Dental')
+    expect(todoTitle('Call @[Orchid Dental](lead:3)')).toBe('Call Orchid Dental')
+  })
+})

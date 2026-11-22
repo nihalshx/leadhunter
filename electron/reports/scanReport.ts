@@ -2,6 +2,7 @@
 // PDF (A4) and a phone-sized PNG (1080 px wide), made in a hidden window with JavaScript off,
 // sandboxed, with a strict CSP. Nothing is sent automatically.
 
+import { leadAdsState } from '../radar'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -52,6 +53,12 @@ function mediaDataUrl(rel: string | null | undefined): string | null {
   } catch {
     return null
   }
+}
+
+/** Three-state ads (R3): yes / no only when checked; a missing pixel alone is "—". */
+function adsYesNo(id: number): boolean | null {
+  const s = leadAdsState(id)
+  return s === 'running' ? true : s === 'none_found' ? false : null
 }
 
 function qrSvg(text: string): string {
@@ -109,11 +116,11 @@ export function buildScanData(businessId: number, lang?: ScanLang): ScanData {
   const comp = compareCompetitors(businessId)
   const competitors = comp
     ? [
-        { name: b.name, rating: comp.lead.rating, reviews: comp.lead.reviewCount, website: comp.lead.hasWebsite, ads: comp.lead.runningAds, instagram: comp.lead.instagramActive, isLead: true },
+        { name: b.name, rating: comp.lead.rating, reviews: comp.lead.reviewCount, website: comp.lead.hasWebsite, ads: adsYesNo(businessId), instagram: comp.lead.instagramActive, isLead: true },
         ...[comp.best, ...comp.others]
           .filter((x): x is NonNullable<typeof x> => !!x)
           .slice(0, 3)
-          .map((c) => ({ name: c.name, rating: c.rating, reviews: c.reviewCount, website: c.hasWebsite, ads: c.runningAds, instagram: c.instagramActive }))
+          .map((c) => ({ name: c.name, rating: c.rating, reviews: c.reviewCount, website: c.hasWebsite, ads: adsYesNo(c.id), instagram: c.instagramActive }))
       ]
     : []
   const phoneDigits = a.phone.replace(/[^0-9]/g, '')

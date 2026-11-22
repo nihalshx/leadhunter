@@ -98,6 +98,13 @@ export function createNote(input: { parentId?: number | null; title?: string; te
   return getNote(id)!
 }
 
+/** "Send price list @tomorrow 4pm" → "Send price list" (the date is shown separately). */
+export function todoTitle(text: string): string {
+  const t = text.replace(LEAD_LINK, '$1')
+  const w = dueWords(text)
+  return (w ? t.slice(0, t.lastIndexOf('@')) : t).trim()
+}
+
 /** To-dos and lead links from the blocks (kept in sync on every save). */
 function syncDerived(noteId: number, doc: NoteDoc): void {
   const db = getDb()
@@ -126,7 +133,7 @@ function syncDerived(noteId: number, doc: NoteDoc): void {
        ON CONFLICT(note_id, block_id) DO UPDATE SET text = excluded.text, due_at = excluded.due_at, done = excluded.done, business_id = excluded.business_id`
     )
     for (const t of todos)
-      up.run(noteId, t.block.id, t.block.text.replace(LEAD_LINK, '$1').trim() || '(to-do)', t.due, t.block.checked ? 1 : 0, t.lead && exists.get(t.lead) ? t.lead : null)
+      up.run(noteId, t.block.id, todoTitle(t.block.text) || '(to-do)', t.due, t.block.checked ? 1 : 0, t.lead && exists.get(t.lead) ? t.lead : null)
   })()
 }
 

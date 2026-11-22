@@ -78,6 +78,11 @@ function businessCountry(id: number): string {
   return ((getDb().prepare('SELECT country FROM businesses WHERE id = ?').pluck().get(id) as string | null) || getSettings().scraping.defaultRegion || DEFAULT_COUNTRY).toUpperCase()
 }
 
+/** Running / no ads found / unknown for one business (used by reports). */
+export function leadAdsState(id: number) {
+  return currentAdsState(id)
+}
+
 function currentAdsState(id: number) {
   const db = getDb()
   const wa = db.prepare('SELECT data_json FROM website_audits WHERE business_id = ?').pluck().get(id) as string | undefined
