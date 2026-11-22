@@ -52,7 +52,8 @@ export function hotLeadIds(): number[] {
       .pluck()
       .all(...CLOSED_STATUSES, TOP_BY_SCORE) as number[]
   )
-  return [...ids]
+  const excluded = new Set(db.prepare('SELECT id FROM businesses WHERE excluded_reason IS NOT NULL').pluck().all() as number[])
+  return [...ids].filter((id) => !excluded.has(id))
 }
 
 /** The closest rivals that are doing better (or simply nearest) for one lead. */

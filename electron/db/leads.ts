@@ -174,6 +174,7 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  excluded_reason: string | null
   name: string
   category: string | null
   area: string | null
@@ -206,7 +207,7 @@ export function listLeads(): LeadRow[] {
   const rows = getDb()
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
-         b.maps_url, b.created_at, c.status, c.follow_up_date, li.opportunity_score AS score,
+         b.maps_url, b.created_at, b.excluded_reason, c.status, c.follow_up_date, li.opportunity_score AS score,
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
          (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
@@ -237,6 +238,7 @@ export function listLeads(): LeadRow[] {
     const websiteStatus: LeadRow['websiteStatus'] = !r.website_url ? 'none' : !audit ? 'not_checked' : audit.reachable ? 'ok' : 'down'
     return {
       websiteStatus,
+      excludedReason: r.excluded_reason ?? null,
       mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,
       runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
       emailCount: r.email_count,

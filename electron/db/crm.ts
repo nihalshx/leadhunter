@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { NOT_EXCLUDED, recomputeExclusion } from '../exclusions'
 import { FIXABLE_THEMES } from '@shared/reviews'
 import { getDb } from './index'
 import { emitEvent } from '../events'
@@ -74,6 +75,7 @@ function gatherFacts(businessId: number): LeadFacts | null {
 
 /** Recalculate one lead's score, problems, services and (rules) pitch. */
 export function scoreBusiness(businessId: number): LeadInsights | null {
+  recomputeExclusion(businessId)
   const facts = gatherFacts(businessId)
   if (!facts) return null
   const insights = computeInsights(facts, getSettings())
@@ -289,11 +291,11 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
   const today = todayLocal()
   const closed = CLOSED_STATUSES.map(() => '?').join(',')
   const due = db
-    .prepare(`${QUEUE_SELECT} WHERE c.follow_up_date IS NOT NULL AND c.follow_up_date <= ? AND c.status NOT IN (${closed}) ORDER BY c.follow_up_date, score DESC`)
+    .prepare(`${QUEUE_SELECT} WHERE c.follow_up_date IS NOT NULL AND c.follow_up_date <= ? AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED} ORDER BY c.follow_up_date, score DESC`)
     .all(today, ...CLOSED_STATUSES)
     .map(toQueueRow)
   const fresh = db
-    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
+    .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND ${NOT_EXCLUDED} AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
         AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') ORDER BY score DESC, b.id LIMIT 100`)
     .all(today)
     .map(toQueueRow)
@@ -324,7 +326,7 @@ export function dashboard(): DashboardData {
         .prepare(
           `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json
            FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
-           WHERE li.callable = 1 AND c.status NOT IN (${closed}) ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
+           WHERE li.callable = 1 AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED} ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
         )
         .all(...CLOSED_STATUSES) as any[]
     ).map((r) => ({

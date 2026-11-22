@@ -10,7 +10,7 @@ import {
   type RowSelectionState,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X, Ban } from 'lucide-react'
 import { CRM_STATUSES, EMPTY_FILTERS, type LeadFilters, type LeadRow, type SavedView } from '@shared/leads'
 import type { AppSettings } from '@shared/settings'
 import { useToast } from '@/components/Toast'
@@ -164,6 +164,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
     if (f.hasEmail && !l.emailCount) return false
     if (f.mobileOnly && l.phoneType !== 'mobile') return false
     if (f.callableOnly && !l.callable) return false
+    if (!f.showExcluded && l.excludedReason) return false
     if (text) {
       const hay = `${l.name} ${l.category ?? ''} ${l.area ?? ''} ${l.city ?? ''} ${l.phoneDisplay ?? ''} ${l.phoneE164 ?? ''} ${l.address ?? ''}`.toLowerCase()
       if (!hay.includes(text)) return false
@@ -199,7 +200,8 @@ const CHECKS: [keyof LeadFilters, string][] = [
   ['poorInstagram', 'Poor / no Instagram'],
   ['hasEmail', 'Has email'],
   ['mobileOnly', 'Mobile only'],
-  ['callableOnly', 'Callable only']
+  ['callableOnly', 'Callable only'],
+  ['showExcluded', 'Show excluded']
 ]
 
 export function LeadsPage() {
@@ -325,6 +327,15 @@ export function LeadsPage() {
   async function bulkReviews() {
     const s = await api.reviews.start(selectedIds)
     toast(s.running ? `Reading Google reviews for ${s.total} lead${s.total === 1 ? '' : 's'} in the background` : (s.message ?? 'Could not start'), s.running ? undefined : 'error')
+  }
+
+  async function bulkExclude() {
+    const reason = window.prompt(`Never pitch these ${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'}? They are hidden from calls, sequences, alerts and exports (nothing is deleted). Reason (optional):`, '')
+    if (reason === null) return
+    for (const id of selectedIds) await api.exclusions.excludeLead(id, 'business', reason || null)
+    setSelection({})
+    toast(`${selectedIds.length} lead${selectedIds.length === 1 ? '' : 's'} added to the never-pitch list`)
+    await reload()
   }
 
   async function bulkDelete() {
@@ -507,6 +518,9 @@ export function LeadsPage() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
             <Download className="h-3.5 w-3.5" /> Export selected
+          </Button>
+          <Button size="sm" variant="outline" onClick={bulkExclude} title="Never pitch: hide from calls, sequences, alerts and exports">
+            <Ban className="h-3.5 w-3.5" /> Exclude
           </Button>
           <Button size="sm" variant="danger" onClick={bulkDelete}>
             <Trash2 className="h-3.5 w-3.5" /> Delete

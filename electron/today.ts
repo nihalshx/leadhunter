@@ -14,10 +14,10 @@ export function todayPlan(): TodayPlan {
   const closed = CLOSED_STATUSES.map(() => '?').join(',')
   const n = (sql: string, ...args: unknown[]) => (db.prepare(sql).pluck().get(...args) as number) ?? 0
   const hotSql = `FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
-     WHERE li.callable = 1 AND c.status = 'New' AND li.opportunity_score >= ?`
+     WHERE li.callable = 1 AND c.status = 'New' AND li.opportunity_score >= ? AND b.excluded_reason IS NULL`
   return {
-    overdue: n(`SELECT COUNT(*) FROM crm WHERE follow_up_date IS NOT NULL AND follow_up_date < ? AND status NOT IN (${closed})`, today, ...CLOSED_STATUSES),
-    dueToday: n(`SELECT COUNT(*) FROM crm WHERE follow_up_date = ? AND status NOT IN (${closed})`, today, ...CLOSED_STATUSES),
+    overdue: n(`SELECT COUNT(*) FROM crm WHERE follow_up_date IS NOT NULL AND follow_up_date < ? AND status NOT IN (${closed}) AND business_id IN (SELECT id FROM businesses WHERE excluded_reason IS NULL)`, today, ...CLOSED_STATUSES),
+    dueToday: n(`SELECT COUNT(*) FROM crm WHERE follow_up_date = ? AND status NOT IN (${closed}) AND business_id IN (SELECT id FROM businesses WHERE excluded_reason IS NULL)`, today, ...CLOSED_STATUSES),
     hotNew: n(`SELECT COUNT(*) ${hotSql}`, HOT_SCORE),
     hotLeads: db
       .prepare(`SELECT b.id, b.name, b.area, li.opportunity_score AS score ${hotSql} ORDER BY li.opportunity_score DESC, b.id LIMIT 5`)

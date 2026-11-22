@@ -26,7 +26,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | built |
 | 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | built |
 | 4 | Signed remote selectors + layered extraction + daily self-test (R10) | built — owner: add the SELECTORS_SIGNING_KEY secret |
-| 5 | Feature 1: exclusion list + do-not-call import | |
+| 5 | Feature 1: exclusion list + do-not-call import | built |
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | |
 | 7 | Feature 3: money estimate (R2) | |
 | 8 | Feature 4: scan report (PDF + phone image) | |
@@ -41,6 +41,20 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 5 — Feature 1: exclusion list (built)
+
+- Migration v13: `exclusions(kind, value, reason, UNIQUE(kind, value))`, cached `businesses.excluded_reason`.
+- `shared/exclusions.ts` (pure): phone exact E.164, domain = host without www + subdomains, keyword = whole word,
+  case-insensitive, Unicode (Apollo ≠ Apollonia), CSV/list import parser.
+- Cache recalculated for one business on every scoring, for all businesses (one transaction) when a rule changes.
+- Enforced at: Call tracker (due + new), due sequence steps, events (→ Telegram, webhooks), Excel/CSV export
+  (→ Google Sheets sync), MCP (find/details/summary), weekly report, Today plan / tray, hot-lead refresh,
+  dashboard top opportunities. One test per exit point (`tests/unit/exclusions.test.ts`).
+- UI: Leads bulk **Exclude**, **Show excluded** filter, lead detail **Exclude…** (this lead / mark as client / block
+  phone / block website), red "Never pitch · reason" badge with **Undo**, Settings → **Exclusion list** (add, search,
+  remove, import a do-not-call CSV). Marking a lead **Won** offers "Mark as client (never pitch)".
+- Hides only; Undo removes every rule that matches the lead; notes and history stay.
 
 ## Step 4 — layout changes (R10, built)
 

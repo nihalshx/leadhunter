@@ -259,6 +259,18 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Never pitch (exclusion list)
+
+Some businesses should never get a sales call: your current clients, big chains, or numbers on a do-not-call list.
+
+- On a lead's page, use **Exclude…** → *Never pitch this lead*, *Mark as client*, *Block this phone number* or
+  *Block this website*. In **Leads**, select several and press **Exclude**.
+- When you set a lead to **Won**, NextLead offers to mark it as a client so it is never pitched again.
+- **Settings → Exclusion list**: add a word (for example *Apollo* hides "Apollo Dental" but not "Apollonia"), a phone
+  number or a website, or **Import do-not-call list…** (a CSV or text file with phone numbers and/or websites).
+- Excluded leads disappear from Leads, the Call tracker, sequences, Telegram/webhook alerts, exports, Google Sheets and
+  AI apps. Nothing is deleted: tick **Show excluded** in Leads, or press **Undo** on the lead, to bring them back.
+
 ### Background work (Jobs page)
 
 Some small checks run slowly in the background between searches (for example, refreshing a rival's rating).

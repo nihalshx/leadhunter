@@ -163,6 +163,15 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  exclusions: {
+    list: (search) => invoke('exclusions:list', search),
+    add: (kind, value, reason) => invoke('exclusions:add', kind, value, reason),
+    remove: (id) => invoke('exclusions:remove', id),
+    import: (text, reason) => invoke('exclusions:import', text, reason),
+    excludeLead: (id, by, reason) => invoke('exclusions:excludeLead', id, by, reason),
+    unexcludeLead: (id) => invoke('exclusions:unexcludeLead', id),
+    counts: () => invoke('exclusions:counts')
+  },
   tasks: {
     state: () => invoke('tasks:state'),
     setPaused: (paused) => invoke('tasks:setPaused', paused),

@@ -383,5 +383,18 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE businesses ADD COLUMN country TEXT;
   UPDATE searches SET country = 'IN' WHERE country IS NULL;
   UPDATE businesses SET country = 'IN' WHERE country IS NULL;
+  `,
+
+  /* v13: exclusion list ("never pitch": clients, chains, do-not-call numbers) */ `
+  CREATE TABLE exclusions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL,          -- business | place_id | phone | domain | keyword | client
+    value      TEXT NOT NULL,          -- normalised: E.164, host without www, lowercase keyword, business id
+    reason     TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(kind, value)
+  );
+  ALTER TABLE businesses ADD COLUMN excluded_reason TEXT;   -- cached result, NULL = not excluded
+  CREATE INDEX businesses_excluded ON businesses(excluded_reason);
   `
 ]

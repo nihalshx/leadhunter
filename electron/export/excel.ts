@@ -63,11 +63,13 @@ function parse<T>(json: string | null | undefined, fallback: T): T {
 
 function leadIds(opts: ExportOptions): number[] {
   const db = getDb()
-  if (opts.scope.kind === 'ids') return opts.scope.ids
+  // Excluded leads ("never pitch") are never exported.
+  const allowed = new Set(db.prepare('SELECT id FROM businesses WHERE excluded_reason IS NULL').pluck().all() as number[])
+  if (opts.scope.kind === 'ids') return opts.scope.ids.filter((id) => allowed.has(id))
   if (opts.scope.kind === 'search') {
-    return db.prepare('SELECT business_id FROM search_results WHERE search_id = ?').pluck().all(opts.scope.searchId) as number[]
+    return (db.prepare('SELECT business_id FROM search_results WHERE search_id = ?').pluck().all(opts.scope.searchId) as number[]).filter((id) => allowed.has(id))
   }
-  return db.prepare('SELECT id FROM businesses').pluck().all() as number[]
+  return [...allowed]
 }
 
 export function loadLeads(opts: ExportOptions): ExportLead[] {

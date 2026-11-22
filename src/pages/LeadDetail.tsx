@@ -143,6 +143,7 @@ export function LeadDetailPage() {
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
+              <ExcludeControl lead={lead} onChange={() => void api.leads.get(lead.id).then(setLead)} />
             </div>
             </div>
           </div>
@@ -558,6 +559,11 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
     try {
       onChange(await api.crm.update(lead.id, patch))
       toast(message)
+      if (patch.status === 'Won' && !lead.excludedReason && window.confirm(`${lead.name} is now a client. Mark as client so NextLead never pitches them again (calls, sequences, alerts, exports)? You can undo this.`)) {
+        await api.exclusions.excludeLead(lead.id, 'client', 'Client')
+        onChange(await api.leads.get(lead.id))
+        toast('Marked as client (never pitch)')
+      }
     } catch {
       toast('Could not save', 'error')
     }
@@ -806,5 +812,50 @@ function InstagramPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Le
         )}
       </CardBody>
     </Card>
+  )
+}
+
+/** Never-pitch: badge with the reason + Undo, or an Exclude menu. */
+function ExcludeControl({ lead, onChange }: { lead: LeadDetail; onChange: () => void }) {
+  const toast = useToast()
+  if (lead.excludedReason)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Badge tone="danger" title="Never pitched: hidden from calls, sequences, alerts and exports">
+          Never pitch · {lead.excludedReason}
+        </Badge>
+        <button
+          type="button"
+          className="text-xs text-link hover:underline"
+          onClick={async () => {
+            await api.exclusions.unexcludeLead(lead.id)
+            toast('Back in your leads (notes kept)')
+            onChange()
+          }}
+        >
+          Undo
+        </button>
+      </span>
+    )
+  const primary = lead.phones.find((p) => p.e164)
+  return (
+    <select
+      className="h-6 rounded-md border bg-background px-1.5 text-xs text-muted-foreground"
+      value=""
+      title="Never pitch this lead (clients, chains, do-not-call). Nothing is deleted."
+      onChange={async (e) => {
+        const by = e.target.value as 'business' | 'client' | 'phone' | 'domain'
+        if (!by) return
+        await api.exclusions.excludeLead(lead.id, by, by === 'client' ? 'Client' : null)
+        toast('Added to the never-pitch list')
+        onChange()
+      }}
+    >
+      <option value="">Exclude…</option>
+      <option value="business">Never pitch this lead</option>
+      <option value="client">Mark as client</option>
+      {primary && <option value="phone">Block this phone number ({primary.display})</option>}
+      {lead.websiteUrl && <option value="domain">Block this website (and its subdomains)</option>}
+    </select>
   )
 }

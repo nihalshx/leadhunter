@@ -88,6 +88,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const insightsPending = db.prepare('SELECT ai_pending FROM lead_insights WHERE business_id = ?').pluck().get(id) as number | undefined
   return {
     id: b.id,
+    excludedReason: b.excluded_reason ?? null,
     name: b.name,
     category: b.category,
     address: b.address,

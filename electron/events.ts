@@ -2,6 +2,7 @@
 // changed…) and the integrations (webhooks, Telegram) listen. Keeps the database code free of
 // network code.
 
+import { isExcluded } from './exclusions'
 import { EventEmitter } from 'node:events'
 
 export interface AppEvents {
@@ -16,6 +17,9 @@ const bus = new EventEmitter()
 bus.setMaxListeners(20)
 
 export function emitEvent<K extends keyof AppEvents>(name: K, payload: AppEvents[K]): void {
+  // Excluded leads ("never pitch") never reach Telegram, webhooks or other listeners.
+  const bid = (payload as { businessId?: number }).businessId
+  if (typeof bid === 'number' && isExcluded(bid)) return
   // Listeners must never break the database write that announced the event.
   setImmediate(() => {
     try {

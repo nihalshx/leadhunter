@@ -16,6 +16,8 @@ export type PhoneType = 'mobile' | 'landline' | 'unknown'
 
 export interface LeadRow {
   id: number
+  /** Why this lead is on the never-pitch list (null = may be pitched). */
+  excludedReason: string | null
   name: string
   category: string | null
   area: string | null
@@ -60,6 +62,8 @@ export interface LeadPhone {
 
 export interface LeadDetail {
   id: number
+  /** On the never-pitch list (null = may be pitched). */
+  excludedReason: string | null
   name: string
   category: string | null
   address: string | null
@@ -109,6 +113,8 @@ export interface LeadFilters {
   hasEmail: boolean
   mobileOnly: boolean
   callableOnly: boolean
+  /** Also show leads on the never-pitch list (hidden by default). */
+  showExcluded?: boolean
 }
 
 export const EMPTY_FILTERS: LeadFilters = {

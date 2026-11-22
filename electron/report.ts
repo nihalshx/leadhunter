@@ -44,7 +44,7 @@ function numbers(from: string, to: string): WeekNumbers {
       from,
       to
     ),
-    newLeads: n(`SELECT COUNT(*) FROM businesses WHERE ${inRange('created_at')}`, from, to),
+    newLeads: n(`SELECT COUNT(*) FROM businesses WHERE excluded_reason IS NULL AND ${inRange('created_at')}`, from, to),
     searches: n(`SELECT COUNT(*) FROM searches WHERE ${inRange('created_at')}`, from, to),
     interested: became('Interested'),
     meetingSet: became('Meeting set'),

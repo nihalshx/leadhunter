@@ -40,6 +40,8 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { addExclusion, excludeLead, exclusionCounts, importExclusions, listExclusions, removeExclusion, unexcludeLead } from './exclusions'
+import { EXCLUSION_KINDS, type ExclusionKind } from '@shared/exclusions'
 import { backgroundState, runSelfTestNow, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
 import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
 import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
@@ -316,6 +318,18 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('exclusions:list', (search?: string) => listExclusions(String(search ?? '')))
+  handle('exclusions:add', (kind: ExclusionKind, value: string, reason?: string | null) => {
+    if (!(EXCLUSION_KINDS as readonly string[]).includes(kind)) throw new Error('Unknown kind of rule')
+    return addExclusion(kind, String(value), reason ?? null)
+  })
+  handle('exclusions:remove', (id: number) => removeExclusion(Number(id)))
+  handle('exclusions:import', (text: string, reason?: string) => importExclusions(String(text ?? ''), reason || undefined))
+  handle('exclusions:excludeLead', (id: number, by?: 'business' | 'client' | 'phone' | 'domain', reason?: string | null) =>
+    excludeLead(Number(id), by ?? 'business', reason ?? null)
+  )
+  handle('exclusions:unexcludeLead', (id: number) => unexcludeLead(Number(id)))
+  handle('exclusions:counts', () => exclusionCounts())
   handle('tasks:state', () => backgroundState())
   handle('tasks:setPaused', (paused: boolean) => setBackgroundPaused(!!paused))
   handle('tasks:retryFailed', () => retryFailedTasks())

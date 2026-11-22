@@ -21,6 +21,7 @@ import type { WeeklyReport } from './report'
 import type { AutoBackupStatus } from './backup'
 import type { OnboardingStatus } from './onboarding'
 import type { BackgroundState } from './tasks'
+import type { ExclusionKind, ExclusionRule } from './exclusions'
 import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
@@ -239,6 +240,19 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Never-pitch list: clients, chains, do-not-call numbers. Excluding hides; it never deletes. */
+  exclusions: {
+    list(search?: string): Promise<ExclusionRule[]>
+    add(kind: ExclusionKind, value: string, reason?: string | null): Promise<{ added: boolean; excludedLeads: number }>
+    remove(id: number): Promise<number>
+    /** A CSV or list of phone numbers / websites (do-not-call list). */
+    import(text: string, reason?: string): Promise<{ phones: number; domains: number; skipped: number; excludedLeads: number }>
+    /** Returns the lead's exclusion reason afterwards. */
+    excludeLead(id: number, by?: 'business' | 'client' | 'phone' | 'domain', reason?: string | null): Promise<string | null>
+    /** Undo: removes every rule that matches this lead. */
+    unexcludeLead(id: number): Promise<number>
+    counts(): Promise<{ rules: number; excludedLeads: number }>
   }
   /** Background work: re-checks and refreshes that run between searches. */
   tasks: {
