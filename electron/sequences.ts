@@ -32,7 +32,7 @@ function cleanSteps(steps: unknown): SequenceStep[] {
   const list = (Array.isArray(steps) ? steps : [])
     .map((s) => ({
       day: Math.max(1, Math.min(90, Math.round(Number((s as SequenceStep).day)) || 1)),
-      kind: (s as SequenceStep).kind === 'call' ? ('call' as const) : ('whatsapp' as const),
+      kind: (s as SequenceStep).kind === 'call' ? ('call' as const) : (s as SequenceStep).kind === 'scan_report' ? ('scan_report' as const) : ('whatsapp' as const),
       text: String((s as SequenceStep).text ?? '').slice(0, 1000)
     }))
     .slice(0, 10)

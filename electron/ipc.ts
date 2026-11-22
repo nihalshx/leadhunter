@@ -40,6 +40,9 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
+import { SCAN_LANGS, type ScanLang } from './reports/scanHtml'
+import { enqueue, nudgeTasks } from './tasks/queue'
 import { calibrateFromClient, computeEstimate, estimateTestList, getEstimate, recomputeAllEstimates, recordEstimateVerdict } from './estimate'
 import { addExclusion, excludeLead, exclusionCounts, importExclusions, listExclusions, removeExclusion, unexcludeLead } from './exclusions'
 import { EXCLUSION_KINDS, type ExclusionKind } from '@shared/exclusions'
@@ -319,6 +322,24 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('scan:latest', (id: number) => latestScanReport(Number(id)))
+  handle('scan:make', (id: number, lang?: ScanLang) => makeScanReport(Number(id), lang && lang in SCAN_LANGS ? lang : undefined))
+  handle('scan:send', (id: number, channel: 'whatsapp' | 'sms' | 'email') => {
+    if (!['whatsapp', 'sms', 'email'].includes(channel)) throw new Error('Unknown channel')
+    return sendScanReport(Number(id), channel)
+  })
+  handle('scan:open', async (id: number, which: 'pdf' | 'png') => {
+    const err = await openScanReport(Number(id), which === 'png' ? 'png' : 'pdf')
+    if (err) throw new Error(err)
+  })
+  handle('scan:bulk', (ids: number[], lang?: ScanLang) => {
+    let n = 0
+    for (const id of (Array.isArray(ids) ? ids : []).map(Number)) {
+      if (enqueue('scan_report', { businessId: id, payload: { lang: lang ?? null }, dedupeKey: `scan_report:${id}` }) != null) n++
+    }
+    nudgeTasks()
+    return n
+  })
   handle('estimate:get', (id: number) => getEstimate(Number(id)))
   handle('estimate:recompute', (id: number) => (computeEstimate(Number(id)), getEstimate(Number(id))))
   handle('estimate:recomputeAll', () => recomputeAllEstimates())

@@ -24,6 +24,17 @@ import type { BackgroundState } from './tasks'
 import type { ExclusionKind, ExclusionRule } from './exclusions'
 import type { EstimateResult } from './estimate'
 
+export interface ScanReportInfo {
+  id: number
+  businessId: number
+  pdfFile: string | null
+  pngFile: string | null
+  lang: string
+  createdAt: string
+  sentAt: string | null
+  exists: boolean
+}
+
 export interface EstimateView {
   result: EstimateResult | null
   computedAt: string | null
@@ -251,6 +262,17 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Free scan report (PDF + phone image). Nothing is sent automatically. */
+  scan: {
+    latest(businessId: number): Promise<ScanReportInfo | null>
+    /** Makes (or reuses, if nothing changed) the PDF and PNG. lang: en | hi | ml | ta | ar. */
+    make(businessId: number, lang?: string): Promise<ScanReportInfo>
+    /** Opens WhatsApp / SMS / email with a message ready and shows the file to attach. */
+    send(businessId: number, channel: 'whatsapp' | 'sms' | 'email'): Promise<ScanReportInfo>
+    open(reportId: number, which: 'pdf' | 'png'): Promise<void>
+    /** Queue reports for many leads (made one at a time in the background). Returns how many were queued. */
+    bulk(businessIds: number[], lang?: string): Promise<number>
   }
   /** "Money left on the table" estimate (comparison first; money only at high confidence). */
   estimate: {

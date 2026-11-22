@@ -163,6 +163,13 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  scan: {
+    latest: (id) => invoke('scan:latest', id),
+    make: (id, lang) => invoke('scan:make', id, lang),
+    send: (id, channel) => invoke('scan:send', id, channel),
+    open: (id, which) => invoke('scan:open', id, which),
+    bulk: (ids, lang) => invoke('scan:bulk', ids, lang)
+  },
   estimate: {
     get: (id) => invoke('estimate:get', id),
     recompute: (id) => invoke('estimate:recompute', id),

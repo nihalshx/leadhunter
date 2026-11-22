@@ -1,7 +1,8 @@
 // Follow-up sequences: a few planned touches (WhatsApp, call) on set days after you start.
 // NextLead reminds you when each step is due; you press Send or make the call yourself.
 
-export type SequenceStepKind = 'whatsapp' | 'call'
+/** scan_report = send the free scan report (opens WhatsApp with the file shown to attach). */
+export type SequenceStepKind = 'whatsapp' | 'call' | 'scan_report'
 
 export interface SequenceStep {
   /** Day 1 = the day you start the sequence. */

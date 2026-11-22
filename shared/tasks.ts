@@ -40,5 +40,6 @@ export const TASK_KIND_LABELS: Record<string, string> = {
   ad_check: 'Check if running ads',
   domain_age: 'Website age',
   recheck_lead: 'Re-check a lead',
-  selftest: 'Daily self-test'
+  selftest: 'Daily self-test',
+  scan_report: 'Make scan report'
 }

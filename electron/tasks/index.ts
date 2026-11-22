@@ -5,12 +5,15 @@ import { jobAlert } from '../desktop'
 import { log } from '../logger'
 import { compactSnapshots } from '../snapshots'
 import { startRefreshPlanner } from '../refresh'
+import { makeScanReport } from '../reports/scanReport'
+import { isExcluded } from '../exclusions'
+import { SCAN_LANGS, type ScanLang } from '../reports/scanHtml'
 import { lastSelfTest, planSelfTest, registerSelfTestTask, runSelfTest, setSelfTestAlert } from '../selftest'
 import { selectorsVersion } from '../scrapers/selectors'
 import { app, BrowserWindow, net } from 'electron'
 import { listHealth, resetSource, setHealthAlert } from './health'
 import { lockState } from './lock'
-import { capFor, nudgeTasks, retryFailed, startTaskQueue, taskSummary, usageToday } from './queue'
+import { registerTask, capFor, nudgeTasks, retryFailed, startTaskQueue, taskSummary, usageToday } from './queue'
 import { TASK_SOURCES, TASK_SOURCE_LABELS, type TaskSource } from '@shared/settings'
 import { TASK_KIND_LABELS, type BackgroundState } from '@shared/tasks'
 
@@ -63,6 +66,14 @@ export function initBackgroundWork(): void {
   })
   setSelfTestAlert((title, body) => jobAlert('attention', title, body))
   registerSelfTestTask()
+  registerTask('scan_report', {
+    source: null,
+    run: async (t) => {
+      if (t.businessId == null || isExcluded(t.businessId)) return
+      const lang = typeof t.payload.lang === 'string' && t.payload.lang in SCAN_LANGS ? (t.payload.lang as ScanLang) : undefined
+      await makeScanReport(t.businessId, lang)
+    }
+  })
   planSelfTest()
   setInterval(planSelfTest, 3 * 3600_000)
   startRefreshPlanner()

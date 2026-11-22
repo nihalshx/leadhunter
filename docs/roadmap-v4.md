@@ -29,7 +29,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 5 | Feature 1: exclusion list + do-not-call import | built |
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | built |
 | 7 | Feature 3: money estimate (R2) | built |
-| 8 | Feature 4: scan report (PDF + phone image) | |
+| 8 | Feature 4: scan report (PDF + phone image) | built |
 | 9 | Feature 5: rival alerts as a daily Telegram digest | |
 | 10 | Feature 6: review screen + learning score (R8) | |
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | |
@@ -41,6 +41,21 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 8 — Feature 4: free scan report (built)
+
+- `electron/reports/scanHtml.ts`: pure `renderScanHtml(data)` (snapshot-tested), every scraped value escaped, only
+  `data:` images we made, strict CSP, labels in English / Hindi / Malayalam / Tamil / Arabic (`dir="rtl"`), Noto fonts
+  for Indian scripts and Arabic bundled (offline). Narrow layout for phones.
+- `electron/reports/scanReport.ts`: `buildScanData` (score, sure + fresh problems with proof pictures, estimate —
+  comparison first, money only as "at least" when allowed — 3 nearby competitors, what we'd fix first, agency contact,
+  QR to the agency's WhatsApp), hidden sandboxed window with JavaScript off and its own session (network blocked):
+  A4 PDF via `printToPDF`, phone PNG laid out at 540 px and drawn at 2× (1080 px wide) via `capturePage`. Verified in
+  real Electron (PDF 63 KB, PNG 1080×2408, Malayalam).
+- Migration v16 `scan_reports` with a data hash: unchanged data reuses the files. Saved in Documents/NextLead scan reports.
+- Lead detail **Free scan report** (language, Make, Open PDF / phone image, Send on WhatsApp / SMS / Email — opens the
+  chat with a message and shows the file to attach, logs "Scan report sent"), Leads bulk **Make scan reports**
+  (`scan_report` background tasks, one at a time), sequence step **Send scan report**. Excluded leads get none.
 
 ## Step 7 — Feature 3: money estimate with R2 safety rules (built)
 

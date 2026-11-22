@@ -11,7 +11,7 @@ import {
   type RowSelectionState,
   type SortingState
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X, Ban } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, Download, Globe, MapPin, MessageCircle, MessageSquareQuote, Phone, Search, Star, Trash2, Users, X, Ban, FileText } from 'lucide-react'
 import { CRM_STATUSES, EMPTY_FILTERS, type LeadFilters, type LeadRow, type SavedView } from '@shared/leads'
 import type { AppSettings } from '@shared/settings'
 import { useToast } from '@/components/Toast'
@@ -533,6 +533,17 @@ export function LeadsPage() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => exportIds(selectedIds, `${selectedIds.length} selected leads`)}>
             <Download className="h-3.5 w-3.5" /> Export selected
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            title="One-page reports (PDF + phone image), made one at a time in the background"
+            onClick={async () => {
+              const n = await api.scan.bulk(selectedIds)
+              toast(`${n} scan report${n === 1 ? '' : 's'} queued — see Jobs → Background work`)
+            }}
+          >
+            <FileText className="h-3.5 w-3.5" /> Make scan reports
           </Button>
           <Button size="sm" variant="outline" onClick={bulkExclude} title="Never pitch: hide from calls, sequences, alerts and exports">
             <Ban className="h-3.5 w-3.5" /> Exclude

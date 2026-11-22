@@ -35,6 +35,7 @@ import { CompetitorsPanel } from '@/components/Competitors'
 import { ReviewsPanel } from '@/components/Reviews'
 import { ProblemList } from '@/components/ProblemList'
 import { EstimatePanel } from '@/components/Estimate'
+import { ScanReportPanel } from '@/components/ScanReport'
 import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
@@ -266,6 +267,7 @@ export function LeadDetailPage() {
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
           <EstimatePanel leadId={lead.id} version={lead.insights?.score ?? 0} />
+          <ScanReportPanel leadId={lead.id} excluded={!!lead.excludedReason} hasPhone={lead.phones.some((p) => p.e164)} hasEmail={lead.emails.length > 0} />
           <ProposalsPanel lead={lead} />
           <CompetitorsPanel leadId={lead.id} />
           <ReviewsPanel leadId={lead.id} hasMaps={!!lead.mapsUrl} onRescored={() => void api.leads.get(lead.id).then(setLead)} />

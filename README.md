@@ -259,6 +259,18 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Free scan report
+
+A one-page report you can send a lead: their score, the problems with proof, how nearby competitors compare, and what
+you'd fix first, with your contact details and a QR code to your WhatsApp.
+
+- On a lead's page, **Free scan report** → pick a language (English, Malayalam, Hindi, Tamil, Arabic) → **Make report**.
+  You get a PDF (for email) and a phone image (for WhatsApp), saved in *Documents → NextLead scan reports*.
+- **Send on WhatsApp / SMS / Email** opens the chat with a short message ready and shows the file. Attach it and press
+  Send yourself; NextLead never sends anything on its own.
+- In **Leads**, select several and press **Make scan reports** (made one by one in the background). A follow-up sequence
+  can include a **Send scan report** step.
+
 ### Customers going to rivals (estimate)
 
 On a lead's page, **Customers going to rivals** compares how fast the lead gets new Google reviews with the busiest

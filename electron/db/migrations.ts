@@ -436,5 +436,19 @@ export const MIGRATIONS: string[] = [
     created_at          TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX estimate_calibrations_niche ON estimate_calibrations(niche, country);
+  `,
+
+  /* v16: free scan reports (Feature 4) */ `
+  CREATE TABLE scan_reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    data_hash   TEXT NOT NULL,
+    pdf_file    TEXT,
+    png_file    TEXT,
+    lang        TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    sent_at     TEXT
+  );
+  CREATE INDEX scan_reports_biz ON scan_reports(business_id);
   `
 ]
