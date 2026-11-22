@@ -25,8 +25,11 @@ export function todayPlan(): TodayPlan {
     changes: n(`SELECT COUNT(*) FROM lead_changes WHERE good_for_us = 1 AND seen = 0 AND at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days')`),
     recentChanges: db
       .prepare(
-        `SELECT lc.id, lc.business_id AS businessId, b.name, lc.text FROM lead_changes lc JOIN businesses b ON b.id = lc.business_id
-         WHERE lc.good_for_us = 1 AND lc.seen = 0 AND lc.at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days') ORDER BY lc.id DESC LIMIT 5`
+        `SELECT lc.id, lc.business_id AS businessId, b.name, lc.text, lc.opener FROM lead_changes lc JOIN businesses b ON b.id = lc.business_id
+         LEFT JOIN crm c ON c.business_id = b.id LEFT JOIN lead_insights li ON li.business_id = b.id
+         WHERE lc.good_for_us = 1 AND lc.seen = 0 AND lc.at >= strftime('%Y-%m-%dT%H:%M:%fZ','now','-14 days')
+           AND b.excluded_reason IS NULL AND COALESCE(c.status, 'New') NOT IN ('Won', 'Lost')
+         ORDER BY COALESCE(li.opportunity_score, 0) DESC, lc.id DESC LIMIT 8`
       )
       .all() as TodayPlan['recentChanges']
   }

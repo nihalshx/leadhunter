@@ -259,6 +259,16 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Fresh reasons to call (rival alerts)
+
+For your hot leads, NextLead keeps an eye on their 3 closest competitors and tells you when something changes, for
+example *"Smile Dental got 14 new reviews recently; Pearl Dental got 1"* or *"their Google rating dropped from 4.4 to
+4.2"*. Each alert comes with a friendly opening line you can copy.
+
+- Alerts appear on **Home → Fresh reasons to call** and in the **morning Telegram message** (one message a day, grouped
+  by lead). Each alert is sent only once.
+- Leads marked Won or Lost, and excluded leads, never get alerts.
+
 ### Free scan report
 
 A one-page report you can send a lead: their score, the problems with proof, how nearby competitors compare, and what

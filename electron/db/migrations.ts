@@ -450,5 +450,21 @@ export const MIGRATIONS: string[] = [
     sent_at     TEXT
   );
   CREATE INDEX scan_reports_biz ON scan_reports(business_id);
+  `,
+
+  /* v17: pinned rivals + no-repeat rival alerts (Feature 5) */ `
+  CREATE TABLE lead_rivals (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    rival_id    INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    rank        INTEGER NOT NULL,
+    picked_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (business_id, rival_id)
+  );
+  CREATE INDEX lead_rivals_rival ON lead_rivals(rival_id);
+  ALTER TABLE lead_changes ADD COLUMN dedupe_key TEXT;
+  ALTER TABLE lead_changes ADD COLUMN rival_id INTEGER;
+  ALTER TABLE lead_changes ADD COLUMN opener TEXT;
+  ALTER TABLE lead_changes ADD COLUMN digested_at TEXT;
+  CREATE UNIQUE INDEX lead_changes_dedupe ON lead_changes(dedupe_key);
   `
 ]

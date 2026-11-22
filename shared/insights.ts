@@ -126,5 +126,5 @@ export interface TodayPlan {
   hotLeads: { id: number; name: string; area: string | null; score: number }[]
   /** New reasons to call found by re-checks in the last 14 days, not yet looked at. */
   changes: number
-  recentChanges: { id: number; businessId: number; name: string; text: string }[]
+  recentChanges: { id: number; businessId: number; name: string; text: string; opener?: string | null }[]
 }

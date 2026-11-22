@@ -370,16 +370,26 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
         {plan.recentChanges.length > 0 && (
           <div className="w-full max-w-md min-w-64 flex-1">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <RefreshCcw className="h-3.5 w-3.5" /> Changed since last check — new reasons to call
+              <RefreshCcw className="h-3.5 w-3.5" /> Fresh reasons to call
             </div>
             <ul className="space-y-1.5">
               {plan.recentChanges.map((c) => (
                 <li key={c.id}>
-                  <Link to={`/leads/${c.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                  <Link to={`/leads/${c.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted" title={c.opener ? `Opener: ${c.opener}` : undefined}>
                     <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
                     <span className="min-w-0 truncate font-medium">{c.name}</span>
                     <span className="truncate text-xs text-muted-foreground">{c.text}</span>
                   </Link>
+                  {c.opener && (
+                    <button
+                      type="button"
+                      className="ml-5 text-left text-xs text-link hover:underline"
+                      onClick={() => void navigator.clipboard.writeText(c.opener!)}
+                      title={c.opener}
+                    >
+                      Copy opener
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

@@ -30,7 +30,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | built |
 | 7 | Feature 3: money estimate (R2) | built |
 | 8 | Feature 4: scan report (PDF + phone image) | built |
-| 9 | Feature 5: rival alerts as a daily Telegram digest | |
+| 9 | Feature 5: rival alerts as a daily Telegram digest | built |
 | 10 | Feature 6: review screen + learning score (R8) | |
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | |
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | |
@@ -41,6 +41,21 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 9 — Feature 5: "lost to a rival" alerts (built)
+
+- Migration v17: `lead_rivals` (top 3 by strength, same category, ≤ 10 km, re-picked after 30 days or when a rival is
+  excluded/deleted); `lead_changes` gains `dedupe_key` (unique), `rival_id`, `opener`, `digested_at`.
+- `shared/rivals.ts` (pure): `rivalChanges` with thresholds — review surge (≥ 5 and ≥ 2× the lead within ~30 days),
+  rating overtaken (+0.2), new website / started ads / Instagram active flips, own rating drop (≥ 0.2); each with a
+  polite rules opener. Dedupe key `kind:lead:rival:month`.
+- `electron/rivals.ts`: `rival_refresh` tasks (Maps place page under the browser lock, `maps` cap and circuit breaker,
+  snapshot), only for hot leads: weekly for Call back / Interested / in a sequence, monthly for the other hot leads;
+  shared rivals once. After each refresh every lead linked to that business is re-checked. Excluded, Won and Lost
+  leads get no alerts. Step 3's "3 rivals" now use the pinned rivals.
+- Delivery: `lead.changed` → webhooks at once; Telegram only in the **morning digest** ("Fresh reasons to call",
+  grouped per lead with the opener, each alert sent once). Home card **Fresh reasons to call** sorted by score with
+  **Copy opener**.
 
 ## Step 8 — Feature 4: free scan report (built)
 

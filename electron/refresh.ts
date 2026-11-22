@@ -14,7 +14,7 @@ import { todayLocal } from './db/crm'
 import { getSearchRecord } from './db/searches'
 import { log } from './logger'
 import { getSettings } from './settings'
-import { compareCompetitors } from './competitors'
+import { pickRivals, planRivalRefresh, registerRivalTasks } from './rivals'
 import { activeSequenceLeads } from './sequences'
 import { readLeadReviews } from './reviews'
 import { takeSnapshot } from './snapshots'
@@ -58,9 +58,7 @@ export function hotLeadIds(): number[] {
 
 /** The closest rivals that are doing better (or simply nearest) for one lead. */
 export function rivalsFor(businessId: number, n = RIVALS_PER_LEAD): number[] {
-  const c = compareCompetitors(businessId)
-  if (!c) return []
-  return [c.best, ...c.others].filter((x): x is NonNullable<typeof x> => !!x).slice(0, n).map((x) => x.id)
+  return pickRivals(businessId).slice(0, n)
 }
 
 /** Hot leads and their rivals, each once (rivals shared by several leads are refreshed once). */
@@ -112,6 +110,8 @@ export async function planRefresh(): Promise<{ reviewChecks: number; areaRefresh
     if (!rec || rec.input.kind === 'recheck' || !Number.isFinite(rec.input.lat) || !Number.isFinite(rec.input.lng)) continue
     if (enqueue('area_refresh', { payload: { searchId: sid }, dedupeKey: `area_refresh:${sid}:${weekKey()}` }) != null) out.areaRefreshes++
   }
+  const rivalRefreshes = planRivalRefresh(hot)
+  if (rivalRefreshes) log.info(`Rival refresh planned: ${rivalRefreshes} place pages`)
   if (out.reviewChecks || out.areaRefreshes) {
     log.info(`Background refresh planned: ${out.reviewChecks} review checks, ${out.areaRefreshes} area refreshes`)
     nudgeTasks()
@@ -197,6 +197,7 @@ export function registerRefreshTasks(): void {
 let timer: NodeJS.Timeout | null = null
 export function startRefreshPlanner(): void {
   registerRefreshTasks()
+  registerRivalTasks()
   const run = () => void planRefresh().catch((err) => log.warn('Planning background refresh failed', err))
   setTimeout(run, 60_000)
   if (timer) clearInterval(timer)
