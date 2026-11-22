@@ -39,7 +39,9 @@ export function LeadChatPanel({ lead, onChange }: { lead: LeadDetail; onChange: 
   const end = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => void api.chat.timeline(lead.id).then(setItems), [lead.id, lead.status, lead.followUpDate])
-  useEffect(() => end.current?.scrollIntoView({ block: 'nearest' }), [items.length])
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [items.length])
 
   const send = async () => {
     if (!text.trim()) return
