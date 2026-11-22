@@ -1,0 +1,76 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`computeInsights > noPhone matches the recorded result 1`] = `
+{
+  "callable": false,
+  "pitchCall": "Hi, am I speaking with No Phone Clinic? I'm Rahul from Codifykit. I was looking at dentists in Kakkanad online and noticed that you're not running Facebook, Instagram or Google ads yet. We help local businesses like yours with online ads, and I had a couple of simple ideas that could bring you more customers. Would you have 10 minutes this week for a quick chat?",
+  "pitchWhatsapp": "Hi! This is Rahul from Codifykit. I came across No Phone Clinic on Google and noticed that you're not running Facebook, Instagram or Google ads yet. We help businesses in Kakkanad with online ads. Could I share a couple of quick ideas? 🙂",
+  "problems": [
+    "notRunningAds +10: Not running online ads (no Meta Pixel or Google Ads tag) [Meta / Google Ads]",
+  ],
+  "score": 10,
+  "services": [
+    "Meta / Google Ads",
+  ],
+}
+`;
+
+exports[`computeInsights > noWebsite matches the recorded result 1`] = `
+{
+  "callable": true,
+  "pitchCall": "Hi, am I speaking with Bright Smile Dental Studio? I'm Rahul from Codifykit. I was looking at dentists in Kakkanad online and noticed that you don't have a website yet and I couldn't find your business on Instagram. We help local businesses like yours with websites, Google search visibility and social media & poster design, and I had a couple of simple ideas that could bring you more customers. Would you have 10 minutes this week for a quick chat?",
+  "pitchWhatsapp": "Hi! This is Rahul from Codifykit. I came across Bright Smile Dental Studio on Google and noticed that you don't have a website yet. We help businesses in Kakkanad with websites, Google search visibility and social media & poster design. Could I share a couple of quick ideas? 🙂",
+  "problems": [
+    "noWebsite +35: No website [Website, SEO]",
+    "noInstagram +12: No Instagram found [Social media management / poster design]",
+  ],
+  "score": 47,
+  "services": [
+    "Website",
+    "SEO",
+    "Social media management / poster design",
+  ],
+}
+`;
+
+exports[`computeInsights > outdated matches the recorded result 1`] = `
+{
+  "callable": true,
+  "pitchCall": "Hi, am I speaking with Pearl Dental Care? I'm Rahul from Codifykit. I was looking at dentists in Kakkanad online and noticed that your website design looks a bit dated compared to others nearby and your Instagram posts could look much more professional. We help local businesses like yours with websites, Google search visibility and social media & poster design, and I had a couple of simple ideas that could bring you more customers. Would you have 10 minutes this week for a quick chat?",
+  "pitchWhatsapp": "Hi! This is Rahul from Codifykit. I came across Pearl Dental Care on Google and noticed that your website design looks a bit dated compared to others nearby. We help businesses in Kakkanad with websites, Google search visibility and social media & poster design. Could I share a couple of quick ideas? 🙂",
+  "problems": [
+    "poorWebsiteDesign +12: Website design looks outdated (AI score 3/10) [Website]",
+    "poorPosters +12: Instagram posters look low quality (AI score 3/10) [Social media management / poster design]",
+    "notMobileFriendly +10: Website is not mobile-friendly [Website]",
+    "notRunningAds +10: Not running online ads (no Meta Pixel or Google Ads tag) [Meta / Google Ads]",
+    "instagramInactive +10: Instagram not active since March 2026 [Social media management / poster design]",
+    "notHttps +8: Website is not secure (no HTTPS) [Website]",
+    "slowSite +6: Slow website (4.3 s to respond) [Website]",
+    "reviewComplaints +6: Reviews mention: long waiting time, hard to reach by phone [WhatsApp / automation, Website]",
+    "missingSeoBasics +5: Missing meta description (SEO) [SEO]",
+    "noContactOrWhatsApp +5: No contact form or WhatsApp button on the website [WhatsApp / automation, Website]",
+    "lowReputation +5: Google rating only 3.9 [Meta / Google Ads, SEO]",
+    "brokenLinks +4: 1 broken link on the website [Website]",
+    "outdated +0: Website looks old (copyright 2016) [Website]",
+  ],
+  "score": 93,
+  "services": [
+    "Website",
+    "SEO",
+    "Social media management / poster design",
+    "Meta / Google Ads",
+    "WhatsApp / automation",
+  ],
+}
+`;
+
+exports[`computeInsights > strong matches the recorded result 1`] = `
+{
+  "callable": true,
+  "pitchCall": "Hi, am I speaking with Dr. Menon’s Dental Care? I'm Rahul from Codifykit. Your online presence already looks good — we help dentists in Kakkanad get even more customers through online ads and social media. Would you be open to a quick 10-minute chat this week?",
+  "pitchWhatsapp": "Hi! This is Rahul from Codifykit. I came across Dr. Menon’s Dental Care on Google — great reviews! We help businesses in Kakkanad get more customers with online ads and social media. Could I share a couple of quick ideas? 🙂",
+  "problems": [],
+  "score": 0,
+  "services": [],
+}
+`;

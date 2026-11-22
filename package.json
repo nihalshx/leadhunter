@@ -17,7 +17,9 @@
     "dist": "electron-vite build && electron-builder --publish never",
     "dist:win": "electron-vite build && electron-builder --win --x64 --publish never",
     "dist:mac": "electron-vite build && electron-builder --mac --x64 --arm64 --publish never",
-    "postinstall": "node scripts/patch-node-llama-cpp.cjs"
+    "postinstall": "node scripts/patch-node-llama-cpp.cjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
@@ -57,7 +59,8 @@
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
   },
   "build": {
     "appId": "com.codifykit.nextlead",

@@ -251,6 +251,14 @@ your **current streak** (days in a row with at least one call), your **longest s
 and it stays alive until the end of today, so one call today keeps it going. The red number on
 **Call Tracker** in the sidebar is how many follow-ups are due (red when some are overdue).
 
+### Automatic tests (for whoever changes the code)
+
+`npm test` runs about 80 quick checks that lock in how NextLead behaves today: phone numbers, the
+opportunity score and pitch, reading websites, "what changed" alerts, database upgrades from every older
+version (no lead, note or call may be lost) and the Excel export. The GitHub build runs them before making
+installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
+is being built next.
+
 ### Proposals (PDF)
 
 First fill in **Settings → Agency profile**: agency name, phone, email, website, your logo, and a

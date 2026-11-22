@@ -1,0 +1,58 @@
+# NextLead v4 roadmap (NEW-FEATURES.md)
+
+Built on the branch `claude/ai-models`, one step at a time; after each step: tests, real test, stop,
+owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-FEATURES.md`.
+
+## Check of the plan against the app and the real websites (22 Nov 2026)
+
+| Finding | What it means | Proposed handling |
+|---|---|---|
+| **Google hides review counts from signed-out visitors.** Tested live: the Maps results data still has the rating, but the review-count field is now empty for every place (it was index `[4][8]`). | Features 3 (money estimate), 5 (rival review surge), 7a ("≤ 10 reviews") and R1 (refresh from the list) need review counts. Signed out, only the rating is available. | Read counts and review dates through the signed-in **Google reviews** browser (spare account, Settings → Google reviews), within its daily cap — or use rating-only rules. **Owner decides before Step 3.** |
+| Meta Ad Library website works signed out (tested). | Feature 7c / R3 are possible without a Facebook login. | As planned: hidden window, hot leads only, small daily cap, stop on any login wall. |
+| Google Ads Transparency Center works signed out (tested: domain search shows the ad count). | R3 "three-state ads" is possible. | As planned, hot leads only. |
+| crt.sh is slow and flaky (tested: one 502 error, then 21 s for one keyword) and returns some non-domain names (company addresses). | Feature 7b must expect failures and filter names. | As planned (task queue with backoff, whole-word matching, endings filter). Off by default for India. |
+| Feature 2 "no website found in socials **and search**". | "Search" would mean scraping Google Search: more blocking risk. | Use Maps + website socials + Instagram bio link only. |
+| Feature 3 India defaults for "average customer value". | These are guesses. | Ship them as clearly marked starter values; money is shown only when calibrated from your own clients (R2), so a guess never reaches a pitch. |
+| R10.4 "token-less GitHub issue form". | GitHub has no way to create issues without a token. | Opt-in reports to a free Vercel function (already used for the website), or leave for later (only needed when selling). |
+| R10.1 signed selector file. | Needs a private signing key that only the owner keeps. | Generate the key pair once; the private key lives as a GitHub Actions secret, never in the app or the repo. |
+| Already built: start with the computer (setting exists, off by default), catch-up of missed schedules, weekly report, deals with retainer months, QR, competitors, reviews, sequences, Ask NextLead with Confirm cards, voice notes, iCal calendar. | Steps 11, 14, 16, 19 reuse these. | R6.1 changes only the default for new installs. |
+| D3 Tiptap: the core and most extensions are MIT, some extensions are paid ("Pro"). | — | Use only MIT parts; licence checked before adding. |
+
+## Steps
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Tests that lock in today's behaviour + CI gate (R4) | built — owner testing |
+| 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | |
+| 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | |
+| 4 | Signed remote selectors + layered extraction + daily self-test (R10) | |
+| 5 | Feature 1: exclusion list + do-not-call import | |
+| 6 | Feature 2: evidence + confidence, three-state ads (R3) | |
+| 7 | Feature 3: money estimate (R2) | |
+| 8 | Feature 4: scan report (PDF + phone image) | |
+| 9 | Feature 5: rival alerts as a daily Telegram digest | |
+| 10 | Feature 6: review screen + learning score (R8) | |
+| 11 | Start with the computer, catch-up, stay awake while working (R6) | |
+| 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | |
+| 13 | Feature 8: template detection (off by default) | |
+| 14 | Simple CRM upgrade (Part C) | |
+| 15 | Callback date + time (D1) | |
+| 16 | Calendar page (D2) | |
+| 17 | Notes and to-dos (D3) | |
+| 18 | Lead chat (D4) | |
+| 19 | AI agent (D5) | |
+
+## Step 1 — what is tested (`npm test`)
+
+- `tests/unit/phone.test.ts`: E.164, display format, mobile/landline for IN, AE, GB, US; tel: and wa.me links.
+- `tests/unit/scoring.test.ts`: score, problems, services and the template pitch for four saved example leads
+  (snapshot), score cap, weights from settings, unknown review count.
+- `tests/unit/website.test.ts`: website reading from saved pages (WordPress with Meta Pixel + Google tags,
+  Wix without tags): SEO basics, tags, builder, contact options, emails, links, social profiles.
+- `tests/unit/changes.test.ts`: every "what changed" kind.
+- `tests/unit/migrations.test.ts`: a database from **every** older schema version (v1–v10) with sample leads,
+  phones, CRM notes, follow-ups and calls upgrades to the newest without losing anything.
+- `tests/unit/export.test.ts`: the real Excel file — sheets, columns, order, phone format, tel:/wa.me links,
+  status dropdown, notes, dates, filters; CSV with BOM.
+
+The GitHub build runs `npm run typecheck` and `npm test` before building installers: a failing test means no installer.
