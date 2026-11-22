@@ -1,6 +1,6 @@
 // Demo data for the 1.2 tour (made-up businesses only), on top of seed.cjs.
 const L = require('./rec-lib.cjs'); const fs = require('fs'); const http = require('http')
-const D = require('/home/user/leadhunter/node_modules/better-sqlite3')
+const D = require(__dirname + '/node_modules/better-sqlite3')
 const SP = '/tmp/claude-0/-home-user-leadhunter/5878fe74-6f8f-5ed0-8b32-a2064cadf64a/scratchpad'
 const fixture = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(fs.readFileSync(SP + '/p4/fixture/place.html')) }).listen(47411, '127.0.0.1')
 ;(async () => {

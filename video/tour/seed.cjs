@@ -1,6 +1,6 @@
 // Demo profile for the explainer: made-up businesses only. XDG_CONFIG_HOME → profile/NextLead
 const { _electron } = require('playwright'); const fs = require('fs'); const path = require('path')
-const D = require('/home/user/leadhunter/node_modules/better-sqlite3')
+const D = require(__dirname + '/node_modules/better-sqlite3')
 const PROFILE = __dirname + '/profile'; const UD = PROFILE + '/NextLead'
 const env = { ...process.env, NODE_OPTIONS: '', XDG_CONFIG_HOME: PROFILE }
 ;(async () => {
