@@ -4,7 +4,6 @@
 
 import { takeSnapshot } from './snapshots'
 import { recordCheck, recordFailure, recordSuccess } from './tasks/health'
-import { bumpUsage } from './tasks/queue'
 import { BrowserWindow } from 'electron'
 import { getDb } from './db'
 import { scoreBusiness } from './db/crm'
@@ -58,7 +57,6 @@ export async function readLeadReviews(businessId: number): Promise<LeadReviews> 
     if (r.total != null) getDb().prepare('UPDATE businesses SET review_count = ? WHERE id = ?').run(r.total, businessId)
     if (r.avg != null) getDb().prepare('UPDATE businesses SET rating = ? WHERE id = ?').run(r.avg, businessId)
     recordSuccess('maps_reviews')
-    bumpUsage('maps_reviews')
     if (!r.reviews.length) save(businessId, 'no_reviews', [], null, null)
     else save(businessId, 'ok', r.reviews, await reviewInsights(b.name, b.category, r.reviews), null)
   } catch (err) {

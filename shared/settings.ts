@@ -95,6 +95,11 @@ export interface AppSettings {
     pauseDuringSearch: boolean
     /** Most requests per day to each outside source. */
     caps: Record<TaskSource, number>
+    /** Outside checks only run between these hours (your computer's time), spread out over the day. */
+    activeFrom: number
+    activeTo: number
+    /** Refresh hot leads (and their 3 nearest rivals) in the background. */
+    hotRefresh: boolean
   }
   /** Reading Google reviews (needs a Google login in Settings). */
   reviews: {
@@ -275,7 +280,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tasks: {
     paused: false,
     pauseDuringSearch: true,
-    caps: { maps: 300, maps_reviews: 60, adlibrary: 100, adstransparency: 100, crtsh: 50, website: 500 }
+    caps: { maps: 300, maps_reviews: 60, adlibrary: 100, adstransparency: 100, crtsh: 50, website: 500 },
+    activeFrom: 9,
+    activeTo: 20,
+    hotRefresh: true
   },
   reviews: {
     dailyCap: 60,

@@ -13,6 +13,7 @@ import type { BrokenLink, TrackingFlags, WebsiteAudit } from '@shared/website'
 import { extractSocials } from './social'
 import { defaultUserAgent, getWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
+import { bumpUsage } from '../tasks/queue'
 import { mediaPath } from '../media'
 import { getSettings, getSecret } from '../settings'
 import { log } from '../logger'
@@ -488,6 +489,7 @@ export async function auditWebsite(rawUrl: string, businessId: number, logLine: 
 }
 
 async function auditWebsiteInner(rawUrl: string, businessId: number, logLine: (m: string) => void): Promise<WebsiteAudit> {
+  bumpUsage('website')
   const inputUrl = normaliseInputUrl(rawUrl)
   const audit = emptyAudit(inputUrl, true)
 

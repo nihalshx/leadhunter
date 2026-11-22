@@ -130,7 +130,14 @@ export function LeadDetailPage() {
               {lead.category && <span>{lead.category}</span>}
               {lead.rating != null && (
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)} ({lead.reviewCount ?? 0} reviews)
+                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)}{' '}
+                  {lead.reviewCount != null ? (
+                    `(${lead.reviewCount} reviews)`
+                  ) : (
+                    <Link to="/settings?tab=Google%20reviews" className="text-xs text-link hover:underline" title="Signed out, Google shows only the rating. Sign in with a spare Google account to see review counts.">
+                      (rating only · sign in to Google for review data)
+                    </Link>
+                  )}
                 </span>
               )}
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>

@@ -6,6 +6,7 @@
 import type { BrowserWindow } from 'electron'
 import { getWindow, showWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
+import { bumpUsage } from '../tasks/queue'
 import { MAPS, REVIEWS, REVIEWS_DOM_SCRIPT } from './selectors'
 import { getDb } from '../db'
 import { getSettings } from '../settings'
@@ -155,6 +156,7 @@ async function readGoogleReviewsInner(mapsUrl: string, max: number): Promise<Rea
   for (let i = 0; i < 30 && !(await js<boolean>(w, `!!document.querySelector('h1')`)); i++) await sleep(500)
   await sleep(1500)
   countRead()
+  bumpUsage('maps_reviews')
   let opened = false
   for (let i = 0; i < 10 && !opened; i++) {
     opened = !!(await js<boolean>(w, clickMatching(REVIEWS.tab, REVIEWS.tabText)))

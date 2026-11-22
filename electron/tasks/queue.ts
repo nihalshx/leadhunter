@@ -58,7 +58,7 @@ function tomorrowMorning(): Date {
   const d = new Date()
   d.setDate(d.getDate() + 1)
   d.setHours(0, 5, 0, 0)
-  return d
+  return nextActiveStart(d)
 }
 const jitter = (ms: number) => Math.round(ms * (0.8 + Math.random() * 0.4))
 
@@ -76,8 +76,37 @@ export function bumpUsage(source: string, n = 1): void {
 }
 
 export function capFor(source: string): number {
-  return (getSettings().tasks.caps as Record<string, number>)[source] ?? Infinity
+  const s = getSettings()
+  const cap = (s.tasks.caps as Record<string, number>)[source] ?? Infinity
+  return source === 'maps_reviews' ? Math.min(cap, Math.max(1, s.reviews.dailyCap)) : cap
 }
+
+// ---------- Daytime only, spread across the day (R1.5) ----------
+
+/** Is `d` inside the owner's working hours (Settings → tasks.activeFrom / activeTo)? */
+export function inActiveHours(d = new Date()): boolean {
+  const { activeFrom, activeTo } = getSettings().tasks
+  const h = d.getHours() + d.getMinutes() / 60
+  return activeFrom <= activeTo ? h >= activeFrom && h < activeTo : h >= activeFrom || h < activeTo
+}
+
+/** The next moment working hours start. */
+export function nextActiveStart(d = new Date()): Date {
+  const { activeFrom } = getSettings().tasks
+  const n = new Date(d)
+  n.setHours(Math.floor(activeFrom), Math.round((activeFrom % 1) * 60), 0, 0)
+  if (n <= d) n.setDate(n.getDate() + 1)
+  return n
+}
+
+/** Minutes to leave between two checks of the same source, so a day's cap is spread over the day. */
+export function spreadMinutes(source: string): number {
+  const { activeFrom, activeTo } = getSettings().tasks
+  const span = ((activeTo - activeFrom + 24) % 24 || 24) * 60
+  const cap = capFor(source)
+  return Number.isFinite(cap) && cap > 0 ? Math.max(1, Math.min(60, span / cap)) : 1
+}
+const lastStart = new Map<string, number>()
 export const underCap = (source: string) => usageToday(source) < capFor(source)
 
 // ---------- Adding tasks ----------
@@ -164,6 +193,13 @@ export function claimNext(): TaskRow | null {
           setStatus(t.id, { status: 'queued', runAfter: tomorrowMorning() })
           continue
         }
+        if (!inActiveHours()) {
+          setStatus(t.id, { status: 'queued', runAfter: nextActiveStart() })
+          continue
+        }
+        const last = lastStart.get(h.source)
+        if (last && Date.now() - last < spreadMinutes(h.source) * 60_000) continue
+        lastStart.set(h.source, Date.now())
       }
       setStatus(t.id, { status: 'running' })
       return { ...t, status: 'running' as const }
@@ -176,7 +212,7 @@ export function claimNext(): TaskRow | null {
 export async function runTask(t: TaskRow): Promise<'done' | 'retry' | 'failed'> {
   const h = handlers.get(t.kind)!
   try {
-    if (h.source) bumpUsage(h.source)
+    // Usage is counted where the request is made (scrapers / handlers), so searches count too.
     await runWithPriority(PRIORITY.background, () => h.run(t))
     if (h.source) recordSuccess(h.source)
     setStatus(t.id, { status: 'done', lastError: null })
@@ -306,6 +342,7 @@ export function taskSummary(): TaskSummary {
 /** Tests only. */
 export function _resetQueueForTests(): void {
   handlers.clear()
+  lastStart.clear()
   busy = false
 }
 // isOpen is re-exported for callers that only import the queue.

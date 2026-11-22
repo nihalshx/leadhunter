@@ -94,12 +94,44 @@ export function BackgroundWorkPanel() {
             })}
           </div>
         </div>
+        {s.sources.some((x) => x.cap > 0 && x.usedToday / x.cap >= 0.8) && (
+          <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+            {s.sources
+              .filter((x) => x.cap > 0 && x.usedToday / x.cap >= 0.8)
+              .map((x) => x.label)
+              .join(', ')}{' '}
+            used most of today's limit. The rest waits until tomorrow, which keeps the risk of being blocked low.
+          </p>
+        )}
         <Switch
           checked={s.pauseDuringSearch}
           onChange={(v) => void api.settings.save({ tasks: { pauseDuringSearch: v } }).then(() => api.tasks.state().then(setS))}
           label="Hold background work while a search runs"
         />
+        <Switch
+          checked={s.hotRefresh}
+          onChange={(v) => void api.settings.save({ tasks: { hotRefresh: v } }).then(() => api.tasks.state().then(setS))}
+          label="Keep hot leads fresh (Call back, Interested, in a sequence, today's calls, top 30) and their 3 nearest rivals"
+        />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Only check outside sites between</span>
+          <HourSelect value={s.activeFrom} onChange={(v) => void api.settings.save({ tasks: { activeFrom: v } }).then(() => api.tasks.state().then(setS))} />
+          <span className="text-muted-foreground">and</span>
+          <HourSelect value={s.activeTo} onChange={(v) => void api.settings.save({ tasks: { activeTo: v } }).then(() => api.tasks.state().then(setS))} />
+        </div>
       </CardBody>
     </Card>
+  )
+}
+
+function HourSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <select className="h-8 rounded-lg border bg-background px-2 text-sm" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {Array.from({ length: 25 }, (_, h) => (
+        <option key={h} value={h}>
+          {h === 24 ? 'midnight' : new Date(2026, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' })}
+        </option>
+      ))}
+    </select>
   )
 }

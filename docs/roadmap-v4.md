@@ -24,7 +24,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 |---|---|---|
 | 1 | Tests that lock in today's behaviour + CI gate (R4) | built — owner testing |
 | 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | built |
-| 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | |
+| 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | built |
 | 4 | Signed remote selectors + layered extraction + daily self-test (R10) | |
 | 5 | Feature 1: exclusion list + do-not-call import | |
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | |
@@ -41,6 +41,22 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 3 — scraping limits (built)
+
+- **Hot leads** (`electron/refresh.ts`): Call back, Interested, active sequence, follow-up due/overdue, top 30 by score
+  (never closed ones). Background refresh covers only them plus their 3 nearest rivals, each once.
+- **Review counts, the mix chosen by the owner:** with the spare Google account signed in (`persist:reviews`),
+  `review_count` tasks read counts + latest review dates for those leads, at most once a week each. Cap =
+  the lower of Settings → reviews.dailyCap and tasks.caps.maps_reviews (60), spread out (one every ~13 min in
+  9–20 h), daytime only. Any Google check pauses the source ≥ 6 h. Signed out, the tasks wait and the lead shows
+  "rating only · sign in to Google for review data". Everyone else keeps the manual **Read reviews** button.
+- **List-only refresh:** `area_refresh` re-runs a hot lead's original area search and only reads the results list
+  (no place pages), updating ratings (and counts when shown), then snapshots. Once per search per ISO week, ≤ 5 a round.
+- **Caches:** hot review data 7 days, Maps 7 days, Ad Library 14 days, reviews 30 days (`FRESH_DAYS`).
+- **Behave like a person:** daytime hours (Background work panel, default 9–20), gap between checks of a source =
+  working minutes ÷ daily cap, one browser at a time.
+- **Usage meter:** every Maps page, website audit and review read is counted (searches too); amber warning at 80 %.
 
 ## Step 2 — shared foundation (built)
 

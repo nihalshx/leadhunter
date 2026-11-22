@@ -14,7 +14,8 @@ import {
   RetryLaterError,
   runTask,
   SourceCheckError,
-  usageToday
+  usageToday,
+  spreadMinutes
 } from '../../electron/tasks/queue'
 import { FAILURES_TO_OPEN, isOpen, openUntil, recordFailure, recordSuccess, resetSource } from '../../electron/tasks/health'
 
@@ -23,7 +24,7 @@ const status = (id: number) => getDb().prepare('SELECT status, attempts, run_aft
 beforeEach(() => {
   openDatabase(tempDir())
   _resetQueueForTests()
-  saveSettings({ tasks: { paused: false, pauseDuringSearch: true, caps: { maps: 300, maps_reviews: 60, adlibrary: 2, adstransparency: 100, crtsh: 50, website: 500 } } })
+  saveSettings({ tasks: { paused: false, pauseDuringSearch: true, caps: { maps: 300, maps_reviews: 60, adlibrary: 2, adstransparency: 100, crtsh: 50, website: 500 }, activeFrom: 0, activeTo: 24 } })
 })
 afterEach(() => vi.useRealTimers())
 
@@ -121,5 +122,28 @@ describe('source health (circuit breaker)', () => {
       resetSource('maps')
     }
     expect(hours).toEqual([6, 12, 24, 48, 48])
+  })
+})
+
+describe('daytime only, spread out (R1)', () => {
+  it('waits until working hours for outside sources', () => {
+    saveSettings({ tasks: { activeFrom: 9, activeTo: 20 } })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 22, 23, 30))
+    registerTask('ads', { source: 'adlibrary', run: async () => {} })
+    const id = enqueue('ads')!
+    expect(claimNext()).toBeNull()
+    const next = new Date(status(id).run_after.replace(' ', 'T') + 'Z')
+    expect(next.getHours()).toBe(9)
+    expect(next.getDate()).toBe(23)
+  })
+
+  it('leaves a gap between checks of the same source', () => {
+    registerTask('rev', { source: 'maps_reviews', run: async () => {} })
+    enqueue('rev')
+    enqueue('rev')
+    expect(claimNext()).not.toBeNull()
+    expect(claimNext()).toBeNull() // second one waits for the gap (24 h / 60 a day = 24 min)
+    expect(spreadMinutes('maps_reviews')).toBe(24)
   })
 })

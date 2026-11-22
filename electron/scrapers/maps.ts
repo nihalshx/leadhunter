@@ -6,6 +6,7 @@ import type { BBox } from '@shared/jobs'
 import { MAPS, MAPS_FIELDS, MAPS_URL, PLACE_DOM_SCRIPT } from './selectors'
 import { getWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
+import { bumpUsage } from '../tasks/queue'
 
 export interface MapsPlace {
   placeId: string | null
@@ -363,6 +364,7 @@ async function newGoogleSession(win: BrowserWindow): Promise<void> {
 }
 
 export function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
+  bumpUsage('maps')
   return withPartition('persist:maps', () => searchTileInner(niche, tile, cb, allowFresh), 'Maps search')
 }
 
@@ -522,6 +524,7 @@ export interface PlaceDetails {
 
 /** Open one place page and read its details from the page (backup path). */
 export function readPlacePage(url: string): Promise<PlaceDetails | null> {
+  bumpUsage('maps')
   return withPartition('persist:maps', () => readPlacePageInner(url), 'Maps place')
 }
 

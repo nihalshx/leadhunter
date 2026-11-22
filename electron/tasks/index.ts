@@ -5,6 +5,7 @@ import { isJobRunning } from '../jobs/runner'
 import { jobAlert } from '../desktop'
 import { log } from '../logger'
 import { compactSnapshots } from '../snapshots'
+import { startRefreshPlanner } from '../refresh'
 import { listHealth, resetSource, setHealthAlert } from './health'
 import { lockState } from './lock'
 import { capFor, nudgeTasks, retryFailed, startTaskQueue, taskSummary, usageToday } from './queue'
@@ -25,6 +26,9 @@ export function backgroundState(): BackgroundState {
   return {
     paused: t.paused,
     pauseDuringSearch: t.pauseDuringSearch,
+    hotRefresh: t.hotRefresh,
+    activeFrom: t.activeFrom,
+    activeTo: t.activeTo,
     queued: s.queued,
     running: s.running,
     failed: s.failed,
@@ -50,6 +54,7 @@ export function backgroundState(): BackgroundState {
 
 export function initBackgroundWork(): void {
   setHealthAlert((title, body) => jobAlert('attention', title, body))
+  startRefreshPlanner()
   startTaskQueue({ isSearchRunning: isJobRunning, onChange: broadcast })
   try {
     const n = compactSnapshots()

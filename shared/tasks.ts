@@ -15,6 +15,9 @@ export interface SourceStatus {
 export interface BackgroundState {
   paused: boolean
   pauseDuringSearch: boolean
+  hotRefresh: boolean
+  activeFrom: number
+  activeTo: number
   queued: number
   running: number
   failed: number
@@ -30,6 +33,7 @@ export interface BackgroundState {
 export const TASK_KIND_LABELS: Record<string, string> = {
   rival_refresh: 'Refresh rival ratings',
   review_count: 'Read review counts',
+  area_refresh: 'Refresh ratings in an area (list only)',
   ad_check: 'Check if running ads',
   domain_age: 'Website age',
   recheck_lead: 'Re-check a lead',
