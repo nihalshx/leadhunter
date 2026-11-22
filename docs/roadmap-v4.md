@@ -37,10 +37,30 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 13 | Feature 8: template detection (off by default) | built |
 | 14 | Simple CRM upgrade (Part C) | built |
 | 15 | Callback date + time (D1) | built |
-| 16 | Calendar page (D2) | |
-| 17 | Notes and to-dos (D3) | |
+| 16 | Calendar page (D2) | built |
+| 17 | Notes and to-dos (D3) | built |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 17 — D3: Notes and to-dos (built)
+
+- Migration v23: `notes` (nested, pinned), `note_todos` (from checklist blocks; due date/time; done; linked lead),
+  `note_versions` (autosave keeps one per minute, last 20), `note_links` (lead mentions), FTS5 `notes_fts` with triggers.
+- Editor (no new dependency; a simple block editor of our own): text, headings, bullets, numbered, to-dos, quote,
+  divider, pasted images (saved in the media folder); `/` command menu; Enter / Backspace behave like Notion.
+  `@tomorrow 4pm` / `@15 Jan` on a to-do → due date (D1 parser, shown as a chip); `@name` → lead link (popup);
+  mic button types speech; full-text search; editable **Templates** folder (Daily plan, Meeting notes, Campaign plan);
+  autosave every 2 s; version history with Restore. Lead page shows "Mentioned in: …". Due to-dos on Home → Today's
+  tasks. Tables were left out (keeps the editor simple).
+
+## Step 16 — D2: Calendar page (built)
+
+- Its own sidebar item and page, separate from the Pipeline board (which is unchanged). Day / Week / Month / Agenda
+  (Agenda is the default on narrow windows). Shows callbacks (D1 times), lead meetings, Not now / retry dates, every
+  sequence step in range, renewals, note to-dos and the owner's iCal calendar (read-only), with colour filters.
+- Drag a callback / to-do to another day or hour to reschedule (lead follow-up or to-do date — the note text follows),
+  **Undo move**; click opens the lead / note / meeting link; double-click an empty slot adds a to-do there. Ticking a
+  to-do on the Calendar ticks it in the note. No calendar library: a Tailwind grid.
 
 ## Step 15 — D1: callback date and time (built)
 

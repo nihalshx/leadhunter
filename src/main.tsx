@@ -1,3 +1,5 @@
+import { NotesPage } from './pages/Notes'
+import { CalendarPage } from './pages/CalendarPage'
 import { ReviewPage } from './pages/Review'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -42,6 +44,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="pipeline" element={<PipelinePage />} />
               <Route path="calls" element={<CallTrackerPage />} />
               <Route path="review" element={<ReviewPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="notes" element={<NotesPage />} />
               <Route path="meetings" element={<MeetingsPage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<SettingsPage />} />

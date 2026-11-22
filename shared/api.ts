@@ -24,6 +24,8 @@ import type { BackgroundState } from './tasks'
 import type { ExclusionKind, ExclusionRule } from './exclusions'
 import type { EstimateResult } from './estimate'
 import type { Suggestion } from './learn'
+import type { CalItem } from './agenda'
+import type { Note, NoteDoc, NoteListItem } from './notes'
 
 export interface ImageFlagView {
   kind: 'templateImage' | 'repetitiveFeed'
@@ -279,6 +281,32 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Notes and to-dos (D3). */
+  notes: {
+    list(): Promise<NoteListItem[]>
+    get(id: number): Promise<Note | null>
+    create(input?: { parentId?: number | null; title?: string; templateId?: number | null }): Promise<Note>
+    /** Autosave. */
+    save(id: number, title: string, doc: NoteDoc): Promise<Note>
+    remove(id: number): Promise<void>
+    pin(id: number, pinned: boolean): Promise<void>
+    move(id: number, parentId: number | null): Promise<void>
+    search(q: string): Promise<{ id: number; title: string; snippet: string }[]>
+    versions(id: number): Promise<{ id: number; title: string; savedAt: string }[]>
+    restore(versionId: number): Promise<Note>
+    templates(): Promise<{ id: number; title: string }[]>
+    addTodo(text: string, due: string | null, businessId?: number | null): Promise<number>
+    mentioning(businessId: number): Promise<{ id: number; title: string }[]>
+    /** Saves a pasted image; returns its media path. */
+    saveImage(dataUrl: string): Promise<string>
+  }
+  /** Calendar page (D2): callbacks, meetings, sequence steps, renewals, to-dos, your calendar. */
+  agenda: {
+    items(from: string, to: string): Promise<CalItem[]>
+    /** Reschedule (lead follow-up or to-do). Returns what Undo needs. */
+    move(id: string, date: string, time: string | null): Promise<{ undo: { id: string; date: string; time: string | null } }>
+    todoDone(todoId: number, done: boolean): Promise<void>
   }
   /** Template / stock-photo matches (Feature 8): Confirm before they are ever pitched. */
   images: {

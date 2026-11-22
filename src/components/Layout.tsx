@@ -21,7 +21,7 @@ import {
   Sun,
   Users,
   Flame,
-  Kanban, ClipboardCheck } from 'lucide-react'
+  Kanban, ClipboardCheck, CalendarDays, NotebookPen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
 import { useAiMode } from '@/lib/aiMode'
@@ -37,6 +37,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/', label: 'Home', icon: Home, end: true },
       { to: '/review', label: 'Review', icon: ClipboardCheck },
       { to: '/calls', label: 'Call Tracker', icon: PhoneCall },
+      { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+      { to: '/notes', label: 'Notes', icon: NotebookPen },
       { to: '/ask', label: 'Ask NextLead', icon: MessageSquare }
     ]
   },

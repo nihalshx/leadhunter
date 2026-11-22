@@ -148,6 +148,7 @@ export function LeadDetailPage() {
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
               {lead.radarKind && <Badge tone="primary">{lead.radarKind === 'recently_opened' ? 'Recently opened' : lead.radarKind === 'new_domain' ? 'New website' : lead.radarKind}</Badge>}
+              <MentionedIn leadId={lead.id} />
               <ExcludeControl lead={lead} onChange={() => void api.leads.get(lead.id).then(setLead)} />
             </div>
             </div>
@@ -984,5 +985,25 @@ function CrmExtras({ lead, save }: { lead: LeadDetail; save: (patch: Parameters<
         </Field>
       </div>
     </div>
+  )
+}
+
+/** D3: "Mentioned in: Monday plan". */
+function MentionedIn({ leadId }: { leadId: number }) {
+  const [notes, setNotes] = useState<{ id: number; title: string }[]>([])
+  useEffect(() => void api.notes.mentioning(leadId).then(setNotes), [leadId])
+  if (!notes.length) return null
+  return (
+    <span className="text-xs text-muted-foreground">
+      Mentioned in:{' '}
+      {notes.map((n, i) => (
+        <span key={n.id}>
+          {i > 0 && ', '}
+          <Link to={`/notes?id=${n.id}`} className="text-link hover:underline">
+            {n.title}
+          </Link>
+        </span>
+      ))}
+    </span>
   )
 }

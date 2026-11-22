@@ -564,5 +564,53 @@ export const MIGRATIONS: string[] = [
   /* v22: callback time (D1) */ `
   ALTER TABLE crm ADD COLUMN follow_up_at TEXT;       -- local 'YYYY-MM-DDTHH:MM' when a time was given
   ALTER TABLE crm ADD COLUMN reminded_at TEXT;        -- reminder shown for this follow_up_at
+  `,
+
+  /* v23: Notes and to-dos (D3), also shown on the Calendar (D2) */ `
+  CREATE TABLE notes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    parent_id    INTEGER REFERENCES notes(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL DEFAULT 'Untitled',
+    content_json TEXT NOT NULL DEFAULT '{}',
+    plain_text   TEXT NOT NULL DEFAULT '',
+    pinned       INTEGER NOT NULL DEFAULT 0,
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE note_todos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id     INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    block_id    TEXT NOT NULL,
+    text        TEXT NOT NULL,
+    due_at      TEXT,                          -- 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM' (local)
+    done        INTEGER NOT NULL DEFAULT 0,
+    business_id INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    UNIQUE(note_id, block_id)
+  );
+  CREATE INDEX note_todos_due ON note_todos(due_at);
+  CREATE TABLE note_versions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id      INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    content_json TEXT NOT NULL,
+    saved_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE note_links (
+    note_id     INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    PRIMARY KEY (note_id, business_id)
+  );
+  CREATE VIRTUAL TABLE notes_fts USING fts5(title, plain_text, content='notes', content_rowid='id');
+  CREATE TRIGGER notes_ai AFTER INSERT ON notes BEGIN
+    INSERT INTO notes_fts(rowid, title, plain_text) VALUES (new.id, new.title, new.plain_text);
+  END;
+  CREATE TRIGGER notes_ad AFTER DELETE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, title, plain_text) VALUES ('delete', old.id, old.title, old.plain_text);
+  END;
+  CREATE TRIGGER notes_au AFTER UPDATE ON notes BEGIN
+    INSERT INTO notes_fts(notes_fts, rowid, title, plain_text) VALUES ('delete', old.id, old.title, old.plain_text);
+    INSERT INTO notes_fts(rowid, title, plain_text) VALUES (new.id, new.title, new.plain_text);
+  END;
   `
 ]

@@ -404,8 +404,8 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
                 </div>
                 <ul className="mb-3 space-y-1.5">
                   {plan.tasks!.map((t) => (
-                    <li key={`${t.kind}-${t.businessId}`}>
-                      <Link to={`/leads/${t.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                    <li key={`${t.kind}-${t.businessId}-${t.noteId ?? 0}-${t.text}`}>
+                      <Link to={t.noteId ? `/notes?id=${t.noteId}` : `/leads/${t.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
                         <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
                         <span className="min-w-0 truncate font-medium">{t.name}</span>
                         <span className="truncate text-xs text-muted-foreground">{t.text}</span>

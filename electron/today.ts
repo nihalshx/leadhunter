@@ -1,6 +1,7 @@
 // "What to do today": follow-ups due and overdue, and hot new leads (score 70+ never called).
 // Used by the Home screen, the tray menu and the morning notification.
 
+import { todosDue } from './notes'
 import { getDb } from './db'
 import { todayLocal } from './db/crm'
 import { CLOSED_STATUSES, OPEN_STATUSES, SERVICES } from '@shared/insights'
@@ -51,6 +52,7 @@ export function todayTasks(): TodayTask[] {
     const extra = SERVICES.filter((s) => !have.some((h) => h.toLowerCase().includes(s.split(' ')[0].toLowerCase()))).slice(0, 2)
     out.push({ kind: 'renewal', businessId: r.id, name: r.name, text: `Renewal / upsell call — retainer ends ${r.ends}${extra.length ? `; they don't have: ${extra.join(', ')}` : ''}` })
   }
+  for (const t of todosDue()) out.push({ kind: 'todo', businessId: 0, noteId: t.noteId, name: 'To-do', text: `${t.text}${t.due.length > 10 ? ` (${t.due.slice(11, 16)})` : ''}` })
   return out
 }
 

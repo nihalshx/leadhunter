@@ -163,6 +163,27 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  notes: {
+    list: () => invoke('notes:list'),
+    get: (id) => invoke('notes:get', id),
+    create: (input) => invoke('notes:create', input),
+    save: (id, title, doc) => invoke('notes:save', id, title, doc),
+    remove: (id) => invoke('notes:remove', id),
+    pin: (id, pinned) => invoke('notes:pin', id, pinned),
+    move: (id, parentId) => invoke('notes:move', id, parentId),
+    search: (q) => invoke('notes:search', q),
+    versions: (id) => invoke('notes:versions', id),
+    restore: (versionId) => invoke('notes:restore', versionId),
+    templates: () => invoke('notes:templates'),
+    addTodo: (text, due, businessId) => invoke('notes:addTodo', text, due, businessId),
+    mentioning: (businessId) => invoke('notes:mentioning', businessId),
+    saveImage: (dataUrl) => invoke('notes:saveImage', dataUrl)
+  },
+  agenda: {
+    items: (from, to) => invoke('agenda:items', from, to),
+    move: (id, date, time) => invoke('agenda:move', id, date, time),
+    todoDone: (todoId, done) => invoke('agenda:todoDone', todoId, done)
+  },
   images: {
     flags: (id) => invoke('images:flags', id),
     verdict: (id, kind, v) => invoke('images:verdict', id, kind, v)

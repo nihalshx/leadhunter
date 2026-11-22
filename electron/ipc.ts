@@ -41,6 +41,9 @@ import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoB
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
 import { imageFlags, setImageFlag } from './images'
+import { addTodo, createNote, deleteNote, getNote, listNotes, listTemplates, moveNote, noteVersions, notesMentioning, pinNote, restoreVersion, saveNote, saveNoteImage, searchNotes } from './notes'
+import type { NoteDoc } from '@shared/notes'
+import { calendarItems, moveCalendarItem, setTodoDone } from './agenda'
 import { checkAdsNow, domainWatchStats, planAdChecks, planDomainWatch } from './radar'
 import { applyStarterWeights, applySuggested, decide, learningStatus, reviewQueue, rollbackWeights, undoDecision, weightHistory, type Decision } from './review'
 import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
@@ -325,6 +328,23 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('notes:list', () => listNotes())
+  handle('notes:get', (id: number) => getNote(Number(id)))
+  handle('notes:create', (input?: { parentId?: number | null; title?: string; templateId?: number | null }) => createNote(input ?? {}))
+  handle('notes:save', (id: number, title: string, doc: NoteDoc) => saveNote(Number(id), String(title ?? ''), doc))
+  handle('notes:remove', (id: number) => deleteNote(Number(id)))
+  handle('notes:pin', (id: number, pinned: boolean) => pinNote(Number(id), !!pinned))
+  handle('notes:move', (id: number, parentId: number | null) => moveNote(Number(id), parentId == null ? null : Number(parentId)))
+  handle('notes:search', (q: string) => searchNotes(String(q ?? '')))
+  handle('notes:versions', (id: number) => noteVersions(Number(id)))
+  handle('notes:restore', (versionId: number) => restoreVersion(Number(versionId)))
+  handle('notes:templates', () => listTemplates())
+  handle('notes:addTodo', (text: string, due: string | null, businessId?: number | null) => addTodo(String(text), due ? String(due) : null, businessId ?? null))
+  handle('notes:mentioning', (businessId: number) => notesMentioning(Number(businessId)))
+  handle('notes:saveImage', (dataUrl: string) => saveNoteImage(String(dataUrl)))
+  handle('agenda:items', (from: string, to: string) => calendarItems(String(from), String(to)))
+  handle('agenda:move', (id: string, date: string, time: string | null) => moveCalendarItem(String(id), String(date), time ? String(time) : null))
+  handle('agenda:todoDone', (todoId: number, done: boolean) => setTodoDone(Number(todoId), !!done))
   handle('images:flags', (id: number) => imageFlags(Number(id)))
   handle('images:verdict', (id: number, kind: string, v: 'confirm' | 'reject') => (setImageFlag(Number(id), String(kind), v === 'confirm' ? 'confirm' : 'reject'), imageFlags(Number(id))))
   handle('radar:stats', () => domainWatchStats())

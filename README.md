@@ -271,6 +271,20 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Calendar
+
+**Calendar** (sidebar) shows your week: callbacks, meetings, "not now" dates, sequence steps, renewals, your to-dos and
+your own Google / Outlook calendar. Drag a callback or to-do to another day or time to move it (**Undo move** if you
+slip), click to open, double-click an empty spot to add a to-do. Switch between Day, Week, Month and Agenda.
+
+### Notes and to-dos
+
+**Notes** (sidebar) is for your own plans: "Monday plan", "Diwali campaign ideas". Type `/` for headings, lists,
+to-dos, quotes and dividers; paste pictures; press the mic to speak. On a to-do, add a date like `@tomorrow 4pm` and it
+appears on the Calendar and on Home. Type `@` and a lead's name to link the lead. Notes save themselves every 2 seconds,
+and the clock button brings back earlier versions. Start from a template (Daily plan, Meeting notes, Campaign plan) —
+the templates are pages you can edit.
+
 ### Callback times
 
 When you log a call, tap **Today evening**, **Tomorrow 11 am**, **3 days**, **1 week**, or pick a date and time — or

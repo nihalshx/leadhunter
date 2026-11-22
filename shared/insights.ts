@@ -155,8 +155,10 @@ export interface TodayPlan {
 }
 
 export interface TodayTask {
-  kind: 'reengage' | 'proposal' | 'renewal' | 'unreachable_retry'
+  kind: 'reengage' | 'proposal' | 'renewal' | 'unreachable_retry' | 'todo'
+  /** 0 for a note to-do (then noteId is set). */
   businessId: number
+  noteId?: number
   name: string
   text: string
 }

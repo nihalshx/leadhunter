@@ -173,6 +173,17 @@ export function meetingsFromText(text: string, days = 1, now = new Date()): Cale
   return out.sort((a, b) => a.start.localeCompare(b.start))
 }
 
+/** Calendar meetings in a date range (D2 Calendar page). */
+export async function meetingsInRange(from: Date, days: number): Promise<CalendarMeeting[]> {
+  const text = await calendarText()
+  if (!text) return []
+  try {
+    return meetingsFromText(text, days, from)
+  } catch {
+    return []
+  }
+}
+
 export async function todaysMeetings(days = 1): Promise<CalendarMeeting[]> {
   const text = await calendarText()
   if (!text) return []
