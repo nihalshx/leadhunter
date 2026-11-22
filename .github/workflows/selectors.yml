@@ -1,10 +1,16 @@
 # Publish a fixed selectors.json (Google Maps / Instagram layout fix) to every installed app,
 # without building new installers. Edit electron/scrapers/selectors.json, raise "version",
-# push, then run this workflow (Actions → Publish selector fix → Run workflow).
+# push, then run this workflow (Actions → Publish selector fix → Run workflow) with
+# "Test only" UNTICKED. Ticked (the default) it only signs and checks the key, and publishes nothing.
 name: Publish selector fix
 
 on:
   workflow_dispatch:
+    inputs:
+      test_only:
+        description: 'Test only: sign and check the key, publish nothing (untick to really publish the fix)'
+        type: boolean
+        default: true
 
 jobs:
   publish:
@@ -21,10 +27,16 @@ jobs:
       - name: Check secrets
         run: |
           [ -n "$SELECTORS_SIGNING_KEY" ] || { echo "::error::Add the SELECTORS_SIGNING_KEY secret first"; exit 1; }
-          [ -n "$GH_TOKEN" ] || { echo "::error::Add the RELEASES_TOKEN secret first"; exit 1; }
+          if [ "${{ inputs.test_only }}" != "true" ]; then
+            [ -n "$GH_TOKEN" ] || { echo "::error::Add the RELEASES_TOKEN secret first"; exit 1; }
+          fi
       - name: Sign
         run: node scripts/sign-selectors.cjs out
+      - name: Test result
+        if: inputs.test_only
+        run: echo "Key works - it matches the app. Nothing was published (test only)."
       - name: Attach to the latest public release
+        if: ${{ !inputs.test_only }}
         run: |
           TAG=$(gh release view --repo "$PUBLIC_REPO" --json tagName -q .tagName)
           gh release upload "$TAG" out/selectors.json out/selectors.json.sig --repo "$PUBLIC_REPO" --clobber
