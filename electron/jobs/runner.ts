@@ -29,6 +29,7 @@ import {
   savePlace,
   unlinkFromSearch
 } from '../db/leads'
+import { autoDecide } from '../review'
 import { takeSnapshot } from '../snapshots'
 import { PRIORITY, runWithPriority } from '../tasks/lock'
 import { recordCheck } from '../tasks/health'
@@ -566,6 +567,7 @@ function stageScoring(job: Running): void {
   for (const id of ids) {
     scoreBusiness(id)
     takeSnapshot(id, getSearchRecord(job.id)!.input.kind === 'recheck' ? 'recheck' : 'search')
+    autoDecide(id)
     markScoringDone(job.id, id)
   }
   if (ids.length) jobLog(job.id, `Scored ${ids.length} businesses as sales opportunities`)

@@ -1,3 +1,4 @@
+import { ReviewPage } from './pages/Review'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="pipeline" element={<PipelinePage />} />
               <Route path="calls" element={<CallTrackerPage />} />
+              <Route path="review" element={<ReviewPage />} />
               <Route path="meetings" element={<MeetingsPage />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<SettingsPage />} />

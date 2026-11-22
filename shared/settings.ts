@@ -89,6 +89,14 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** Review screen (Feature 6): approve / skip new leads before they reach the call lists. */
+  review: {
+    enabled: boolean
+    /** New leads with at least this score skip the Review screen (0 = never). */
+    autoApproveMin: number
+    /** New leads without a phone number are skipped automatically. */
+    autoSkipNoPhone: boolean
+  }
   /** "Money left on the table" estimate (Feature 3, R2). */
   estimate: {
     enabled: boolean
@@ -300,6 +308,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
   estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },
   evidence: { staleDays: 30 },
   privacy: { healthReports: false },

@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { freezeAtFirstCall } from '../review'
 import { log } from '../logger'
 import { computeEstimate, estimatePitchLine } from '../estimate'
 import { NOT_EXCLUDED, recomputeExclusion } from '../exclusions'
@@ -221,6 +222,7 @@ function statusFor(outcome: string): string {
  */
 export function logCall(businessId: number, input: LogCallInput): void {
   if (!(CALL_OUTCOMES as readonly string[]).includes(input.outcome)) throw new Error(`Unknown outcome: ${input.outcome}`)
+  freezeAtFirstCall(businessId)
   const db = getDb()
   const status = statusFor(input.outcome)
   let followUp: string | null | undefined = input.followUpDate
@@ -317,6 +319,13 @@ function toQueueRow(r: any): CallQueueRow {
   }
 }
 
+/** Review screen gate (Feature 6): approved leads only; with Review off, everything except skipped. */
+function reviewGate(): string {
+  return getSettings().review?.enabled
+    ? "b.id IN (SELECT business_id FROM lead_decisions WHERE decision = 'approve')"
+    : "b.id NOT IN (SELECT business_id FROM lead_decisions WHERE decision IN ('skip', 'exclude'))"
+}
+
 export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today: string } {
   const db = getDb()
   const today = todayLocal()
@@ -327,7 +336,7 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
     .map(toQueueRow)
   const fresh = db
     .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND ${NOT_EXCLUDED} AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
-        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') ORDER BY score DESC, b.id LIMIT 100`)
+        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') AND ${reviewGate()} ORDER BY score DESC, b.id LIMIT 100`)
     .all(today)
     .map(toQueueRow)
   return { due, fresh, today }

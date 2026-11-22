@@ -259,6 +259,18 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Review new leads (and a score that learns)
+
+New leads from a search wait on the **Review** page, one at a time, with their problems, screenshots and pitch.
+Press **A** to approve (it goes to *New leads to call*), **S** to skip, **X** to never pitch, **Enter** to open the
+lead, **U** to undo. Leads with a score of 70+ are approved automatically, and leads without a phone are skipped
+(change this in Settings → Scoring).
+
+NextLead learns from what happens next (approved/skipped, answered, Interested, Won, Lost). After about 80 results,
+**Settings → Scoring → Learn from your results** may suggest better weights and shows how much better they would have
+done. Press **Apply** or **Ignore**; every change can be rolled back. You can also start with weights made for your
+kind of business (dental, salon, gym, restaurant, real estate).
+
 ### Fresh reasons to call (rival alerts)
 
 For your hot leads, NextLead keeps an eye on their 3 closest competitors and tells you when something changes, for

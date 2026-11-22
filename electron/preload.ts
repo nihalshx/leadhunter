@@ -163,6 +163,18 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  review: {
+    queue: () => invoke('review:queue'),
+    decide: (id, d) => invoke('review:decide', id, d),
+    undo: (id) => invoke('review:undo', id)
+  },
+  learning: {
+    status: () => invoke('learning:status'),
+    apply: () => invoke('learning:apply'),
+    starter: (niche) => invoke('learning:starter', niche),
+    rollback: (id) => invoke('learning:rollback', id),
+    history: () => invoke('learning:history')
+  },
   scan: {
     latest: (id) => invoke('scan:latest', id),
     make: (id, lang) => invoke('scan:make', id, lang),

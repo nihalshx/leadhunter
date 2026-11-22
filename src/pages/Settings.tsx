@@ -1,3 +1,4 @@
+import { LearningCard } from '@/components/Learning'
 import { EstimateSettingsTab } from '@/components/EstimateSettings'
 import { ExclusionsTab } from '@/components/Exclusions'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -856,6 +857,20 @@ function ScrapingTab({ s, update }: { s: AppSettings; update: Updater }) {
 function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; onReset: () => void }) {
   return (
     <>
+    <Card className="mb-6">
+      <CardHeader
+        title="Review screen"
+        description="New leads wait on the Review page (A approve · S skip · X never pitch) before they reach “New leads to call”. Your decisions also teach the score."
+      />
+      <CardBody className="space-y-3">
+        <Switch checked={s.review.enabled} onChange={(v) => update('review', { enabled: v })} label="Review new leads before calling (off = they go straight to the Call Tracker)" />
+        <Field label="Approve automatically when the score is at least (0 = never)">
+          <Input type="number" min={0} max={100} className="w-28" value={s.review.autoApproveMin} onChange={(e) => update('review', { autoApproveMin: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+        </Field>
+        <Switch checked={s.review.autoSkipNoPhone} onChange={(v) => update('review', { autoSkipNoPhone: v })} label="Skip leads without a phone number automatically" />
+      </CardBody>
+    </Card>
+    <LearningCard onApplied={(w) => update('scoring', w)} />
     <Card className="mb-6">
       <CardHeader
         title="Proof and confidence"

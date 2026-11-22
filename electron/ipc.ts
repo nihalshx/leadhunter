@@ -40,6 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { applyStarterWeights, applySuggested, decide, learningStatus, reviewQueue, rollbackWeights, undoDecision, weightHistory, type Decision } from './review'
 import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
 import { SCAN_LANGS, type ScanLang } from './reports/scanHtml'
 import { enqueue, nudgeTasks } from './tasks/queue'
@@ -322,6 +323,18 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('review:queue', () => reviewQueue())
+  handle('review:decide', (id: number, d: Decision) => {
+    if (!['approve', 'skip', 'exclude'].includes(d)) throw new Error('Unknown decision')
+    decide(Number(id), d)
+    return reviewQueue()
+  })
+  handle('review:undo', (id: number) => (undoDecision(Number(id)), reviewQueue()))
+  handle('learning:status', () => learningStatus())
+  handle('learning:apply', () => applySuggested())
+  handle('learning:starter', (niche: string) => applyStarterWeights(String(niche)))
+  handle('learning:rollback', (id: number) => rollbackWeights(Number(id)))
+  handle('learning:history', () => weightHistory())
   handle('scan:latest', (id: number) => latestScanReport(Number(id)))
   handle('scan:make', (id: number, lang?: ScanLang) => makeScanReport(Number(id), lang && lang in SCAN_LANGS ? lang : undefined))
   handle('scan:send', (id: number, channel: 'whatsapp' | 'sms' | 'email') => {

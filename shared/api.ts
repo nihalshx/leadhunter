@@ -1,7 +1,7 @@
 // The typed bridge between the UI (renderer) and the main process.
 // The preload script exposes an object of this shape as `window.api`.
 
-import type { AppSettings, DeepPartial, SecretKey, SecretStatus } from './settings'
+import type { AppSettings, DeepPartial, ScoringWeights, SecretKey, SecretStatus } from './settings'
 import type { GeocodeResult, JobLogLine, JobView, NewSearchInput } from './jobs'
 import type { LeadDetail, LeadRow } from './leads'
 import type { CallQueueRow, CrmUpdate, DashboardData, LogCallInput } from './insights'
@@ -23,6 +23,13 @@ import type { OnboardingStatus } from './onboarding'
 import type { BackgroundState } from './tasks'
 import type { ExclusionKind, ExclusionRule } from './exclusions'
 import type { EstimateResult } from './estimate'
+import type { Suggestion } from './learn'
+
+export interface ReviewQueue {
+  total: number
+  cards: { id: number; name: string; category: string | null; area: string | null; score: number | null; estimateLow: number | null; estimateCurrency: string | null; radar: string | null }[]
+}
+export type LearningStatus = Suggestion & { current: ScoringWeights }
 
 export interface ScanReportInfo {
   id: number
@@ -262,6 +269,20 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Review screen: approve / skip / exclude new leads (A / S / X). */
+  review: {
+    queue(): Promise<ReviewQueue>
+    decide(businessId: number, decision: 'approve' | 'skip' | 'exclude'): Promise<ReviewQueue>
+    undo(businessId: number): Promise<ReviewQueue>
+  }
+  /** Self-learning score: suggestions only; the owner applies or ignores. */
+  learning: {
+    status(): Promise<LearningStatus>
+    apply(): Promise<ScoringWeights>
+    starter(niche: string): Promise<ScoringWeights>
+    rollback(versionId: number): Promise<ScoringWeights>
+    history(): Promise<{ id: number; weights: ScoringWeights; source: string; metrics: unknown; appliedAt: string }[]>
   }
   /** Free scan report (PDF + phone image). Nothing is sent automatically. */
   scan: {

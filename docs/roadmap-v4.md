@@ -31,7 +31,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 7 | Feature 3: money estimate (R2) | built |
 | 8 | Feature 4: scan report (PDF + phone image) | built |
 | 9 | Feature 5: rival alerts as a daily Telegram digest | built |
-| 10 | Feature 6: review screen + learning score (R8) | |
+| 10 | Feature 6: review screen + learning score (R8) | built |
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | |
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | |
 | 13 | Feature 8: template detection (off by default) | |
@@ -41,6 +41,24 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 10 — Feature 6: Review screen + learning score (built)
+
+- Migration v18: `lead_decisions` (decision, score and **frozen features** at decision time, source owner/auto/migration),
+  `lead_features` (frozen at the first call when there was no decision), `weight_versions`, `businesses.radar_kind`.
+  Leads that existed before are marked approved (source migration) so nothing disappears from the Call Tracker.
+- **Review** page (sidebar): one card at a time — score, problems with proof, pitch, screenshots, estimate, rivals.
+  Keys A / S / X / Enter / U (last 20). Queue: recently opened (radar) → score → estimate; excluded / decided / closed
+  left out. Settings → Scoring: Review on/off, auto-approve at score ≥ X (default 70), auto-skip without phone. With
+  Review on, only approved leads reach "New leads to call"; off → everything except skipped.
+- `shared/learn.ts` (pure): logistic regression with L2 **towards the current weights**, class weighting,
+  standardised binary features, batch gradient descent; AUC, top-20 hit rate; time split 80/20; suggests only with
+  ≥ 80 useful results (≥ 10 good, ≥ 10 not good) **and** when it beats the current weights; coefficients → points
+  (same max, 0–50, never negative). R8 ladder: review 0.2, answered 0.4, Interested/Meeting 0.7, Won/Lost/Not
+  interested 1.0. Features never taken from after the outcome.
+- Settings → Scoring → **Learn from your results**: progress bar, current vs suggested per signal, "would have found
+  N of your recent good leads in the top 20 (now: M)", Apply / Ignore, starter weights per niche (dental, salon, gym,
+  restaurant, real estate), history with **Roll back**. Weights never change silently.
 
 ## Step 9 — Feature 5: "lost to a rival" alerts (built)
 

@@ -466,5 +466,33 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE lead_changes ADD COLUMN opener TEXT;
   ALTER TABLE lead_changes ADD COLUMN digested_at TEXT;
   CREATE UNIQUE INDEX lead_changes_dedupe ON lead_changes(dedupe_key);
+  `,
+
+  /* v18: Review queue decisions, frozen features, weight history (Feature 6, R8) */ `
+  CREATE TABLE lead_decisions (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    decision      TEXT NOT NULL,                 -- approve | skip | exclude
+    decided_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    score_then    INTEGER,
+    features_json TEXT NOT NULL,                 -- scoring signals at decision time
+    source        TEXT NOT NULL DEFAULT 'owner'  -- owner | auto | migration
+  );
+  CREATE TABLE lead_features (
+    business_id   INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    features_json TEXT NOT NULL,                 -- frozen at the first call (when there is no decision)
+    frozen_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE weight_versions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    weights_json TEXT NOT NULL,
+    source       TEXT NOT NULL,                  -- defaults | learned | manual | rollback | starter:<niche>
+    metrics_json TEXT,
+    applied_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  -- Radar (Feature 7): why a business was found (recently_opened, adlib, new_domain …).
+  ALTER TABLE businesses ADD COLUMN radar_kind TEXT;
+  -- Leads that existed before the Review screen stay in the calling lists.
+  INSERT INTO lead_decisions (business_id, decision, score_then, features_json, source)
+    SELECT b.id, 'approve', li.opportunity_score, '[]', 'migration' FROM businesses b LEFT JOIN lead_insights li ON li.business_id = b.id;
   `
 ]
