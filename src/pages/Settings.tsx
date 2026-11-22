@@ -801,6 +801,7 @@ function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
           NextLead only works while it is open: the morning plan, rival checks and background work need it running. It starts quietly in the tray and uses almost nothing while idle.
         </p>
         <CallRules s={s} update={update} />
+        <CallbackSettings s={s} update={update} />
         <Switch checked={d.keepAwake} onChange={(v) => update('desktop', { keepAwake: v })} label="Keep the computer awake while a search or background work is running (it can sleep again as soon as the work is done)" />
         <p className="text-xs text-muted-foreground">To close NextLead completely, right-click its tray icon and choose Quit NextLead.</p>
       </CardBody>
@@ -1171,6 +1172,53 @@ function CallRules({ s, update }: { s: AppSettings; update: Updater }) {
       {num('unreachableDays', 'days before an Unreachable lead comes back for one more try', 7, 365)}
       {num('proposalStaleDays', 'days without a reply → “Follow up on proposal”', 1, 30)}
       {num('renewalDays', 'days before a retainer ends → “Renewal / upsell call”', 7, 90)}
+    </div>
+  )
+}
+
+/** D1: callback times, reminders and festival dates. */
+function CallbackSettings({ s, update }: { s: AppSettings; update: Updater }) {
+  const f = s.followUp
+  const t = (k: 'morning' | 'afternoon' | 'evening' | 'night', label: string) => (
+    <label className="flex items-center gap-2 text-sm">
+      <Input type="time" className="w-28" value={f[k]} onChange={(e) => update('followUp', { [k]: e.target.value || f[k] })} />
+      <span className="text-muted-foreground">“{label}”</span>
+    </label>
+  )
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <div className="text-sm font-medium">Callback times and reminders</div>
+      <div className="grid grid-cols-2 gap-2">
+        {t('morning', 'morning')}
+        {t('afternoon', 'afternoon')}
+        {t('evening', 'evening')}
+        {t('night', 'night / tonight')}
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <Input type="number" className="w-20" min={0} max={120} value={f.remindMinutes} onChange={(e) => update('followUp', { remindMinutes: Math.max(0, Math.min(120, Number(e.target.value) || 0)) })} />
+        <span className="text-muted-foreground">minutes before a callback, show a reminder</span>
+      </label>
+      <Switch checked={f.telegram} onChange={(v) => update('followUp', { telegram: v })} label="Also send callback reminders to Telegram" />
+      <div className="text-xs text-muted-foreground">Festivals for “after Diwali” etc. — one line each: names, then dates (YYYY-MM-DD). Please check the dates each year.</div>
+      <Textarea
+        rows={6}
+        className="font-mono text-xs"
+        defaultValue={f.festivals.map((x) => `${x.names.join(' / ')}: ${x.dates.join(', ')}`).join('\n')}
+        onBlur={(e) =>
+          update('followUp', {
+            festivals: e.target.value
+              .split('\n')
+              .map((line) => {
+                const [names, dates] = line.split(':')
+                return {
+                  names: (names ?? '').split('/').map((x) => x.trim().toLowerCase()).filter(Boolean),
+                  dates: (dates ?? '').split(',').map((x) => x.trim()).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x))
+                }
+              })
+              .filter((x) => x.names.length && x.dates.length)
+          })
+        }
+      />
     </div>
   )
 }

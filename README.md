@@ -271,6 +271,14 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Callback times
+
+When you log a call, tap **Today evening**, **Tomorrow 11 am**, **3 days**, **1 week**, or pick a date and time — or
+just type or say it: *"call him after Diwali evening"* or *"15 January at 4 pm"*. NextLead always shows what it
+understood (for example *Thu, 14 Jan 2027, 4:00 pm*) before saving. A reminder pops up 10 minutes before, with
+**Call**, **WhatsApp**, **Snooze 1 h** and **Tomorrow** (optional Telegram reminder). Festival dates for "after …"
+live in Settings → Reminders & startup — check them once a year.
+
 ### Simpler sales steps
 
 - New statuses: **Proposal sent** (set automatically when you make a proposal), **Not now** (pick when to come back —

@@ -10,7 +10,7 @@ import { FIXABLE_THEMES } from '@shared/reviews'
 import { getDb } from './index'
 import { emitEvent } from '../events'
 import { todayPlan } from '../today'
-import { followUpFromNote } from '@shared/followup'
+import { followUpFromNote, type FollowUpOptions } from '@shared/followup'
 import { normalisePhone } from '../phone'
 import { computeInsights, type LeadFacts } from '../scoring'
 import { getSettings } from '../settings'
@@ -193,6 +193,12 @@ export function recordStatusChange(businessId: number, from: string | null, to: 
   getDb().prepare('INSERT INTO status_changes (business_id, from_status, to_status) VALUES (?, ?, ?)').run(businessId, from, to)
 }
 
+/** Day-part times and festival dates from Settings (D1). */
+export function followUpOptions(): FollowUpOptions {
+  const f = getSettings().followUp
+  return { dayparts: { morning: f.morning, afternoon: f.afternoon, evening: f.evening, night: f.night }, festivals: f.festivals }
+}
+
 export function updateCrm(businessId: number, patch: CrmUpdate): void {
   const sets: string[] = []
   const values: unknown[] = []
@@ -202,7 +208,11 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
   }
   if (patch.followUpDate !== undefined) {
     if (patch.followUpDate && !/^\d{4}-\d{2}-\d{2}$/.test(patch.followUpDate)) throw new Error('Follow-up date must be YYYY-MM-DD')
+    if (patch.followUpTime && !/^\d{2}:\d{2}$/.test(patch.followUpTime)) throw new Error('Follow-up time must be HH:MM')
     sets.push('follow_up_date = ?'), values.push(patch.followUpDate || null)
+    // D1: the time goes with the date; a new date without a time clears the old time.
+    sets.push('follow_up_at = ?'), values.push(patch.followUpDate && patch.followUpTime ? `${patch.followUpDate}T${patch.followUpTime}` : null)
+    sets.push('reminded_at = NULL')
   }
   if (patch.tags !== undefined) sets.push('tags = ?'), values.push(patch.tags.trim())
   if (patch.notes !== undefined) sets.push('notes = ?'), values.push(patch.notes)
@@ -269,8 +279,9 @@ export function logCall(businessId: number, input: LogCallInput): void {
   const status = input.outcome === 'Wrong number' ? wrongNumber(businessId, before0) : statusFor(input.outcome)
   let followUp: string | null | undefined = input.followUpDate
   // A date in the note ("call back next Thursday") wins over the automatic one.
-  const fromNote = followUp === undefined && !CLOSED_STATUSES.includes(status) ? followUpFromNote(input.note) : null
-  if (fromNote) followUp = fromNote.date
+  const fromNote = followUp === undefined && !CLOSED_STATUSES.includes(status) ? followUpFromNote(input.note, new Date(), followUpOptions()) : null
+  let followUpTime: string | null | undefined = input.followUpTime
+  if (fromNote) (followUp = fromNote.date), (followUpTime = fromNote.time ?? null)
   if (followUp === undefined) {
     if (input.outcome === 'No answer') followUp = todayLocal(1)
     else if (input.outcome === 'Call back') followUp = todayLocal(2)
@@ -293,7 +304,7 @@ export function logCall(businessId: number, input: LogCallInput): void {
     )
     db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
     db.prepare("UPDATE crm SET attempts = attempts + 1, status = ?, updated_at = datetime('now') WHERE business_id = ?").run(status, businessId)
-    if (followUp !== undefined) updateCrm(businessId, { followUpDate: followUp })
+    if (followUp !== undefined) updateCrm(businessId, { followUpDate: followUp, followUpTime: followUpTime ?? null })
   })()
   emitEvent('call.logged', {
     businessId,
@@ -336,7 +347,7 @@ export function getCrm(businessId: number): { status: string; followUpDate: stri
 
 const QUEUE_SELECT = `
   SELECT b.id, b.name, b.category, b.area, COALESCE(li.opportunity_score, 0) AS score,
-    p.e164, p.raw, p.type, c.status, c.follow_up_date, c.attempts, li.pitch_call, li.pitch_whatsapp, li.problems_json,
+    p.e164, p.raw, p.type, c.status, c.follow_up_date, c.follow_up_at, c.attempts, li.pitch_call, li.pitch_whatsapp, li.problems_json,
     (SELECT MAX(at) FROM call_logs WHERE business_id = b.id) AS last_call_at
   FROM businesses b
   JOIN crm c ON c.business_id = b.id
@@ -356,6 +367,7 @@ function toQueueRow(r: any): CallQueueRow {
     phoneType: r.type === 'unknown' && n ? n.type : r.type,
     status: r.status,
     followUpDate: r.follow_up_date,
+    followUpTime: r.follow_up_at ? String(r.follow_up_at).slice(11, 16) : null,
     attempts: r.attempts,
     pitchCall: r.pitch_call,
     pitchWhatsapp: r.pitch_whatsapp,
@@ -376,7 +388,7 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
   const today = todayLocal()
   const closed = CLOSED_STATUSES.map(() => '?').join(',')
   const due = db
-    .prepare(`${QUEUE_SELECT} WHERE c.follow_up_date IS NOT NULL AND c.follow_up_date <= ? AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED} ORDER BY c.follow_up_date, score DESC`)
+    .prepare(`${QUEUE_SELECT} WHERE c.follow_up_date IS NOT NULL AND c.follow_up_date <= ? AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED} ORDER BY c.follow_up_date, COALESCE(c.follow_up_at, c.follow_up_date || 'T99'), score DESC`)
     .all(today, ...CLOSED_STATUSES)
     .map(toQueueRow)
   const fresh = db

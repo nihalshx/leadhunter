@@ -69,7 +69,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const db = getDb()
   const b = db
     .prepare(
-      `SELECT b.*, c.status, c.follow_up_date, c.notes, c.lost_reason, c.lost_note, c.decision_maker, c.budget FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
+      `SELECT b.*, c.status, c.follow_up_date, c.follow_up_at, c.notes, c.lost_reason, c.lost_note, c.decision_maker, c.budget FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
     )
     .get(id) as any
   if (!b) return null
@@ -114,6 +114,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
     instagram: getLeadInstagram(id),
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
+    followUpTime: b.follow_up_at ? String(b.follow_up_at).slice(11, 16) : null,
     notes: b.notes ?? '',
     lostReason: b.lost_reason ?? null,
     lostNote: b.lost_note ?? null,

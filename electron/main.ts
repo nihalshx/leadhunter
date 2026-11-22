@@ -9,6 +9,7 @@ import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
 import { initBackgroundWork } from './tasks'
+import { startReminders } from './reminders'
 import { initRemoteSelectors } from './scrapers/remoteSelectors'
 import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
@@ -62,6 +63,7 @@ async function start(): Promise<void> {
   initRemoteSelectors()
   initJobs()
   initBackgroundWork()
+  startReminders()
   startSheetsTimer()
   initSchedules()
   initWebhooks()

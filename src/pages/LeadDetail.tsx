@@ -21,7 +21,7 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallOutcome } from '@shared/insights'
-import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { CallbackPicker, FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
 import { api } from '@/lib/api'
@@ -596,7 +596,17 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         </Field>
         <CrmExtras lead={lead} save={save} />
         <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
-          <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
+          <div className="flex gap-2">
+            <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null, followUpTime: lead.followUpTime }, 'Follow-up saved')} />
+            <Input
+              type="time"
+              className="w-32"
+              value={lead.followUpTime ?? ''}
+              disabled={!lead.followUpDate}
+              title="Callback time (a reminder pops up a few minutes before)"
+              onChange={(e) => save({ followUpDate: lead.followUpDate, followUpTime: e.target.value || null }, e.target.value ? `Callback at ${e.target.value}` : 'Time cleared')}
+            />
+          </div>
           <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
           {lead.followUpDate && (
             <a
@@ -606,6 +616,7 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
               href={googleCalendarLink({
                 title: `${lead.status === 'Meeting set' ? 'Meeting' : 'Call'}: ${lead.name}`,
                 date: lead.followUpDate,
+                time: lead.followUpTime ?? undefined,
                 location: lead.address ?? undefined,
                 details: [lead.phones[0] && `Phone: ${lead.phones[0].display}`, lead.notes && `Notes: ${lead.notes.slice(0, 500)}`, 'From NextLead']
                   .filter(Boolean)
@@ -661,11 +672,13 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
   const [outcome, setOutcome] = useState<CallOutcome>('No answer')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [when, setWhen] = useState<{ date: string; time: string | null } | null>(null)
 
   async function log() {
     setBusy(true)
     try {
-      onChange(await api.crm.logCall(lead.id, { outcome, note }))
+      onChange(await api.crm.logCall(lead.id, when ? { outcome, note, followUpDate: when.date, followUpTime: when.time } : { outcome, note }))
+      setWhen(null)
       activityChanged()
       setNote('')
       toast(`Call logged: ${outcome}`)
@@ -704,7 +717,8 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
           </Select>
           <Textarea rows={2} placeholder="What happened? e.g. “call back next Thursday 4 pm”" value={note} onChange={(e) => setNote(e.target.value)} />
           <VoiceNoteButton onText={(t) => setNote((n) => (n.trim() ? `${n.trim()} ${t}` : t))} />
-          <NoteDateHint note={note} />
+          {!when && <NoteDateHint note={note} />}
+          <CallbackPicker value={when} onChange={setWhen} />
           <Button className="w-full" onClick={log} disabled={busy}>
             <Phone className="h-4 w-4" /> Save call
           </Button>

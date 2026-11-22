@@ -105,6 +105,7 @@ export interface LeadDetail {
   instagram: import('./instagram').LeadInstagram | null
   status: string
   followUpDate: string | null
+  followUpTime: string | null
   notes: string
   tags: string
   attempts: number

@@ -67,3 +67,26 @@ describe('Part C: simple CRM upgrade', () => {
     expect(todayTasks()).toContainEqual(expect.objectContaining({ kind: 'renewal', businessId: lotus }))
   })
 })
+
+describe('D1: callback time and reminders', () => {
+  it('a time is stored with the date; a new date without a time clears it', () => {
+    updateCrm(lotus, { followUpDate: '2027-01-15', followUpTime: '16:00' })
+    expect(getDb().prepare('SELECT follow_up_at FROM crm WHERE business_id = ?').pluck().get(lotus)).toBe('2027-01-15T16:00')
+    updateCrm(lotus, { followUpDate: '2027-01-16' })
+    expect(getDb().prepare('SELECT follow_up_at FROM crm WHERE business_id = ?').pluck().get(lotus)).toBeNull()
+  })
+  it('a note with a time sets the callback time', () => {
+    logCall(lotus, { outcome: 'Call back', note: 'call me tomorrow at 4 pm' })
+    expect(String(getDb().prepare('SELECT follow_up_at FROM crm WHERE business_id = ?').pluck().get(lotus))).toMatch(/T16:00$/)
+  })
+  it('reminders come 10 minutes before, once', async () => {
+    const { dueReminders } = await import('../../electron/reminders')
+    const soon = new Date(Date.now() + 5 * 60_000)
+    const d = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`
+    const t = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`
+    updateCrm(lotus, { followUpDate: d, followUpTime: t })
+    expect(dueReminders().map((r) => r.id)).toContain(lotus)
+    getDb().prepare('UPDATE crm SET reminded_at = follow_up_at WHERE business_id = ?').run(lotus)
+    expect(dueReminders().map((r) => r.id)).not.toContain(lotus)
+  })
+})

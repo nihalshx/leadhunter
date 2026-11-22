@@ -81,6 +81,8 @@ export interface CallLog {
 export interface CrmUpdate {
   status?: string
   followUpDate?: string | null
+  /** HH:MM; sent with followUpDate (null = no time). */
+  followUpTime?: string | null
   tags?: string
   notes?: string
   /** Why a lead became Lost / Not interested / Not now (one tap). */
@@ -103,6 +105,8 @@ export interface LogCallInput {
   note: string
   /** YYYY-MM-DD, or null to clear. Undefined = automatic (see logCall). */
   followUpDate?: string | null
+  /** HH:MM with followUpDate (callback time). */
+  followUpTime?: string | null
 }
 
 export interface CallQueueRow {
@@ -116,6 +120,8 @@ export interface CallQueueRow {
   phoneType: string | null
   status: string
   followUpDate: string | null
+  /** HH:MM when a callback time was set. */
+  followUpTime?: string | null
   attempts: number
   pitchCall: string | null
   pitchWhatsapp: string | null

@@ -36,11 +36,24 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | built |
 | 13 | Feature 8: template detection (off by default) | built |
 | 14 | Simple CRM upgrade (Part C) | built |
-| 15 | Callback date + time (D1) | |
+| 15 | Callback date + time (D1) | built |
 | 16 | Calendar page (D2) | |
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 15 — D1: callback date and time (built)
+
+- Migration v22: `crm.follow_up_at` (local `YYYY-MM-DDTHH:MM`), `reminded_at`; `follow_up_date` stays filled.
+- `shared/followup.ts`: times ("4 pm") and day parts (morning 10:00, afternoon 15:00, evening 18:00, night 20:00 —
+  editable), festivals ("after Diwali / Onam / Pongal / Eid / the new year" → the day after the next date) from an
+  editable list in Settings (starter India dates for this year and next; check yearly). Tests: "call him after Diwali
+  evening" → 30 Oct 2027, 6 pm.
+- Call log: quick picks Today evening · Tomorrow 11 am · 3 days · 1 week · date-and-time picker, and the understood
+  date is always shown ("Call back: Thu, 14 Jan 2027, 4:00 pm — Change") before saving. CRM panel: time box next to the
+  date. Call tracker sorted by date then time, time shown. "Add to Google Calendar" includes the time.
+- `electron/reminders.ts`: notification N minutes before (default 10) with Call / WhatsApp / Snooze 1 h / Tomorrow
+  (buttons on macOS; click opens the lead), once per time; optional Telegram reminder.
 
 ## Step 14 — Simple CRM upgrade, Part C (built)
 

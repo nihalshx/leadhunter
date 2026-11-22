@@ -559,5 +559,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE crm ADD COLUMN decision_maker TEXT;
   ALTER TABLE crm ADD COLUMN budget TEXT;
   ALTER TABLE phones ADD COLUMN invalid INTEGER NOT NULL DEFAULT 0;
+  `,
+
+  /* v22: callback time (D1) */ `
+  ALTER TABLE crm ADD COLUMN follow_up_at TEXT;       -- local 'YYYY-MM-DDTHH:MM' when a time was given
+  ALTER TABLE crm ADD COLUMN reminded_at TEXT;        -- reminder shown for this follow_up_at
   `
 ]

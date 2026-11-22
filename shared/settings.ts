@@ -6,6 +6,7 @@ import type { AiProviderId } from './aiProviders'
 import type { WebhookConfig } from './integrations'
 
 import { INDIA_STARTER_INPUTS, type EstimateInput } from './estimate'
+import { INDIA_FESTIVALS, type Festival } from './followup'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -94,6 +95,19 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** Callback times and reminders (D1). */
+  followUp: {
+    morning: string
+    afternoon: string
+    evening: string
+    night: string
+    /** Remind this many minutes before a callback with a time. */
+    remindMinutes: number
+    /** Also send the reminder to Telegram. */
+    telegram: boolean
+    /** "after Diwali" etc.: names and dates (one per year). */
+    festivals: Festival[]
   }
   /** Simple CRM rules (Part C). */
   crm: {
@@ -348,6 +362,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  followUp: { morning: '10:00', afternoon: '15:00', evening: '18:00', night: '20:00', remindMinutes: 10, telegram: false, festivals: INDIA_FESTIVALS },
   crm: { requireNextStep: true, attemptLimit: 6, attemptDays: 14, unreachableDays: 60, proposalStaleDays: 5, renewalDays: 30 },
   radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }], imageMatch: false },
   review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
