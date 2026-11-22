@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { ScoreBadge, formatDate, isOverdue } from '@/components/Crm'
+import { emitMascot } from '@/lib/mascotBus'
 import { Button, EmptyState, Input, PageHeader } from '@/components/ui'
 
 const CLOSED = ['Not interested', 'Lost']
@@ -72,6 +73,7 @@ export function PipelinePage() {
       await api.crm.update(card.id, { status: to })
       toast(`${card.name}: ${to}${to === 'Won' && card.valueKind !== 'deal' ? ' — open the lead to record the deal' : ''}`)
       window.dispatchEvent(new Event('nextlead:revenue'))
+      if (to === 'Won') emitMascot({ type: 'celebrate' })
     } catch {
       toast('Could not change the status', 'error')
     }

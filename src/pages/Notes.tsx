@@ -79,6 +79,10 @@ export function NotesPage() {
     const t = setInterval(() => void save(), 2000)
     return () => clearInterval(t)
   }, [save])
+  // …and straight away when you leave the page or open another note, so nothing typed is lost.
+  const saveNow = useRef(save)
+  saveNow.current = save
+  useEffect(() => () => void saveNow.current(), [openId])
 
   const change = (i: number, patch: Partial<Block>) => {
     dirty.current = true
