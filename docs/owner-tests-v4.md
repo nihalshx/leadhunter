@@ -56,5 +56,18 @@ automatically — every WhatsApp / SMS / email opens for you to press Send.
       With two leads of the same name, it asks which one. "Send WhatsApp to all hot leads" → it prepares messages,
       you press Send.
 
+## My mascot
+- [ ] Settings → Appearance → **My mascot**: rename it, pick another shape and colour, move the sliders — the
+      big preview changes at once. Try the state buttons (Thinking, Working, Done…), Nod and Celebrate.
+- [ ] Poke it once (bounce), three times quickly (spin). Drag it to turn it round.
+- [ ] Press **New**, make a second one, press **Use this one**. The corner buddy changes. Save it to a file with
+      the download button and load it back with the upload button.
+- [ ] Upload any simple SVG (an icon or logo outline) as a shape and move the eyes onto it.
+- [ ] With an AI key: type "a smiling tooth with a crown" → **Draw with AI**. Without a key you get a plain message.
+- [ ] Restart NextLead: it says hello with your follow-up count. Drag the corner buddy somewhere else; click it to chat.
+- [ ] Ask the Agent something: it thinks, then shows a badge if a plan waits for you. Log a call (it nods), mark a
+      lead Won (it celebrates). Start a search: on the Jobs page it is working.
+- [ ] Switch **Show my mascot** off: the plain Agent button comes back.
+
 ## If something goes wrong
 Settings → Data → **Open logs folder**, and send the newest log file.

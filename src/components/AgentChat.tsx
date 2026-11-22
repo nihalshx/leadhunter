@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { VoiceNoteButton } from '@/components/VoiceNote'
+import { emitMascot } from '@/lib/mascotBus'
 import { Badge, Button, Input, Textarea } from '@/components/ui'
 
 interface Msg {
@@ -29,20 +30,31 @@ const HELP = [
 
 function speak(text: string, mode: string) {
   if (mode === 'off' || !text) return
+  const done = () => emitMascot({ type: 'talk', on: false })
   const sys = () => {
     try {
       window.speechSynthesis.cancel()
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(text))
+      const u = new SpeechSynthesisUtterance(text)
+      u.onstart = () => emitMascot({ type: 'talk', on: true })
+      u.onend = done
+      u.onerror = done
+      window.speechSynthesis.speak(u)
     } catch {
-      /* no voices */
+      done()
     }
   }
   if (mode === 'elevenlabs')
-    void api.agent.speak(text).then((url) => (url ? void new Audio(url).play().catch(sys) : sys()))
+    void api.agent.speak(text).then((url) => {
+      if (!url) return sys()
+      const a = new Audio(url)
+      a.onplay = () => emitMascot({ type: 'talk', on: true })
+      a.onended = done
+      void a.play().catch(sys)
+    })
   else sys()
 }
 
-export function AgentChat({ compact = false }: { compact?: boolean }) {
+export function AgentChat({ compact = false, name }: { compact?: boolean; name?: string }) {
   const toast = useToast()
   const nav = useNavigate()
   const loc = useLocation()
@@ -69,8 +81,18 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
     end.current?.scrollIntoView({ block: 'nearest' })
   }, [msgs])
 
-  const updatePlan = (plan: AgentPlan | null) =>
-    plan && setMsgs((m) => m.map((x) => (x.reply?.plan?.id === plan.id ? { ...x, reply: { ...x.reply!, plan } } : x)))
+  const updatePlan = (plan: AgentPlan | null) => {
+    if (!plan) return
+    setMsgs((m) => m.map((x) => (x.reply?.plan?.id === plan.id ? { ...x, reply: { ...x.reply!, plan } } : x)))
+    const waiting = plan.steps.filter((s) => s.status === 'waiting' || s.status === 'needs_choice').length
+    const failed = plan.steps.some((s) => s.status === 'failed')
+    emitMascot({ type: 'agent', state: failed ? 'blocked' : waiting ? 'waiting' : 'done', waiting })
+  }
+  /** Approving: the mascot works while the steps run. */
+  const approving = (p: Promise<AgentPlan | null>) => {
+    emitMascot({ type: 'agent', state: 'working' })
+    return p.then(updatePlan)
+  }
 
   const lastPlan = [...msgs].reverse().find((m) => m.reply?.plan?.steps.some((s) => s.status === 'waiting'))?.reply?.plan
 
@@ -81,18 +103,22 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
     if (/^(yes|ok|okay|approve|yes,? approve|do it)\.?$/i.test(t) && lastPlan && lastPlan.steps.every((s) => s.risk !== 'big')) {
       setMsgs((m) => [...m, { role: 'user', text: t }])
       setText('')
-      updatePlan(await api.agent.approve(lastPlan.id))
+      await approving(api.agent.approve(lastPlan.id))
       return
     }
     const history: AgentTurn[] = msgs.slice(-12).map((m) => ({ role: m.role, text: m.text }))
     setMsgs((m) => [...m, { role: 'user', text: t }])
     setText('')
     setBusy(true)
+    emitMascot({ type: 'agent', state: 'thinking' })
     try {
       const reply = await api.agent.send(history, t, { route: loc.pathname })
       setMsgs((m) => [...m, { role: 'assistant', text: reply.answer, reply }])
+      const waiting = reply.plan?.steps.filter((s) => s.status === 'waiting' || s.status === 'needs_choice').length ?? 0
+      emitMascot({ type: 'agent', state: waiting ? 'waiting' : /needs an AI model|could not answer/i.test(reply.answer) ? 'blocked' : 'idle', waiting })
       speak(reply.answer, voice)
     } catch (e) {
+      emitMascot({ type: 'agent', state: 'blocked' })
       setMsgs((m) => [...m, { role: 'assistant', text: `Sorry — ${(e as Error).message}` }])
     } finally {
       setBusy(false)
@@ -133,14 +159,14 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
                 <div className="mt-1 text-xs text-danger">
                   {s.error}{' '}
                   {s.status === 'failed' && (
-                    <button type="button" className="underline" onClick={() => void api.agent.approve(plan.id, [s.id]).then(updatePlan)}>
+                    <button type="button" className="underline" onClick={() => void approving(api.agent.approve(plan.id, [s.id]))}>
                       Retry
                     </button>
                   )}
                 </div>
               )}
               {s.status === 'waiting' && waiting.length > 1 && s.risk !== 'big' && (
-                <button type="button" className="mt-1 text-xs text-link hover:underline" onClick={() => void api.agent.approve(plan.id, [s.id]).then(updatePlan)}>
+                <button type="button" className="mt-1 text-xs text-link hover:underline" onClick={() => void approving(api.agent.approve(plan.id, [s.id]))}>
                   Approve this step only
                 </button>
               )}
@@ -150,10 +176,10 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
         {waiting.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {big && <Input className="h-8 w-40" placeholder='Type "yes" to confirm' value={yes[plan.id] ?? ''} onChange={(e) => setYes((y) => ({ ...y, [plan.id]: e.target.value }))} />}
-            <Button size="sm" disabled={big && (yes[plan.id] ?? '').trim().toLowerCase() !== 'yes'} onClick={() => void api.agent.approve(plan.id, undefined, yes[plan.id]).then(updatePlan)}>
+            <Button size="sm" disabled={big && (yes[plan.id] ?? '').trim().toLowerCase() !== 'yes'} onClick={() => void approving(api.agent.approve(plan.id, undefined, yes[plan.id]))}>
               <Check className="h-3.5 w-3.5" /> Approve all
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void api.agent.cancel(plan.id).then(updatePlan)}>
+            <Button size="sm" variant="outline" onClick={() => void api.agent.cancel(plan.id).then((p) => (updatePlan(p), emitMascot({ type: 'agent', state: 'idle' })))}>
               <X className="h-3.5 w-3.5" /> Cancel
             </Button>
           </div>
@@ -167,7 +193,7 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
       <div className="flex-1 space-y-3 overflow-y-auto pr-1">
         {!msgs.length && (
           <div className="space-y-2 text-sm text-muted-foreground">
-            <p>Ask or tell NextLead what to do. It shows a plan and only changes things after you approve. It never sends messages for you.</p>
+            <p>{name ? `Hi, I'm ${name}! ` : ''}Ask or tell me what to do. I show a plan and only change things after you approve. I never send messages for you.</p>
             <div className="flex flex-wrap gap-1.5">
               {HELP.map((h) => (
                 <button key={h} type="button" className="rounded-full border px-2.5 py-1 text-xs hover:bg-muted" onClick={() => void send(h)}>
@@ -228,7 +254,7 @@ export function AgentChat({ compact = false }: { compact?: boolean }) {
         <Textarea
           rows={compact ? 2 : 3}
           value={text}
-          placeholder="Ask or tell NextLead… (Enter to send, Shift+Enter for a new line)"
+          placeholder={`Ask or tell ${name ?? 'NextLead'}… (Enter to send, Shift+Enter for a new line)`}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {

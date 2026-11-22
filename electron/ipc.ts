@@ -107,6 +107,7 @@ import { backupDatabase, clearMediaCache, dataSizes, restoreDatabase } from './d
 import { removeBusinessMedia } from './media'
 import { CRM_STATUSES } from '@shared/leads'
 import { getLeadDetail, saveWebsiteAudit } from './db/audits'
+import { drawMascot } from './ai/mascotDraw'
 import { auditWebsite, noWebsiteAudit } from './scrapers/website'
 import { callQueue, dashboard, deleteCallLog, logCall, rescoreAll, scoreBusiness, updateCrm } from './db/crm'
 
@@ -317,6 +318,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('agent:choose', (planId: string, stepId: string, leadId: number) => chooseLead(String(planId), String(stepId), Number(leadId)))
   handle('agent:actions', () => listAgentActions())
   handle('agent:undo', (id: number) => undoAgentAction(Number(id)))
+  handle('mascot:draw', (description: string) => drawMascot(String(description ?? '')))
   handle('agent:speak', (text: string) => elevenLabsSpeak(String(text ?? '').slice(0, 1500)))
   handle('ask:send', (history: AskTurn[], message: string) => askNextLead(Array.isArray(history) ? history.slice(-12) : [], String(message ?? '').slice(0, 2000)))
   handle('ask:confirm', (id: string) => confirmAskAction(String(id)))

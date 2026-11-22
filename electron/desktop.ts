@@ -8,6 +8,7 @@ import { app, BrowserWindow, Menu, Notification, Tray, nativeImage } from 'elect
 import { getDb } from './db'
 import { todayLocal } from './db/crm'
 import { getSettings } from './settings'
+import { mascotTitle } from '@shared/mascot'
 import { log } from './logger'
 import { todayPlan, todaySentence } from './today'
 import { telegramAlert } from './telegram'
@@ -59,7 +60,7 @@ function iconPath(): string {
 
 function notify(title: string, body: string, route?: string): void {
   if (!Notification.isSupported()) return
-  const n = new Notification({ title, body, icon: process.platform === 'darwin' ? undefined : iconPath(), silent: false })
+  const n = new Notification({ title: mascotTitle(getSettings().mascot, title), body, icon: process.platform === 'darwin' ? undefined : iconPath(), silent: false })
   n.on('click', () => showWindow(route))
   n.show()
 }

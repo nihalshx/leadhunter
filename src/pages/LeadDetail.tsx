@@ -24,6 +24,7 @@ import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallO
 import { CallbackPicker, FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
+import { emitMascot } from '@/lib/mascotBus'
 import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import type { LeadChange } from '@shared/schedules'
@@ -572,6 +573,7 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
     try {
       onChange(await api.crm.update(lead.id, patch))
       toast(message)
+      if (patch.status === 'Won') emitMascot({ type: 'celebrate' })
       if (patch.status === 'Won' && !lead.excludedReason && window.confirm(`${lead.name} is now a client. Mark as client so NextLead never pitches them again (calls, sequences, alerts, exports)? You can undo this.`)) {
         await api.exclusions.excludeLead(lead.id, 'client', 'Client')
         onChange(await api.leads.get(lead.id))
@@ -682,6 +684,7 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
     try {
       onChange(await api.crm.logCall(lead.id, when ? { outcome, note, followUpDate: when.date, followUpTime: when.time } : { outcome, note }))
       setWhen(null)
+      emitMascot({ type: 'nod' })
       activityChanged()
       setNote('')
       toast(`Call logged: ${outcome}`)

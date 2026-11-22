@@ -589,6 +589,23 @@ the free offline AI.
 You can also ask for changes: *"Set these to call back tomorrow"*. NextLead only **prepares** the
 change and shows **Proposed change … Confirm / Cancel** — nothing changes until you click Confirm.
 
+## My mascot (your own animated buddy)
+
+NextLead has a small animated character that lives in the bottom-right corner. **You choose it.**
+
+- **Settings → Appearance → My mascot.** Give it a name (for example "Kuttan"), pick one of 16 shapes
+  (tooth, ghost, heart, cat, rocket, shop, phone, plant…), or **upload your own SVG outline**, or type a
+  description and press **Draw with AI** (needs an AI model; without one, pick a shape or upload).
+- Change everything: body colour, eye colour, thickness, turn and tilt, calm or happy mood, size.
+  Make several and press **Use this one** on your favourite. Save one to a file to share with your team.
+- **Play with it:** poke it and it bounces (three quick pokes and it spins), drag it to move it around
+  the screen, drag it in the Agent or the studio to turn it round. Leave the computer and it looks
+  around, then dozes off; it wakes up with a hop.
+- **It shows what is happening:** thinking while the Agent plans, a badge when a plan waits for your
+  approval, working while a search runs (Jobs page), a nod when you log a call, a celebration when a
+  lead is **Won**, and a little bob while the Agent talks. Desktop reminders use its name.
+- Click it to chat with the Agent. Do not want it? Switch **Show my mascot** off.
+
 ## Recording client meetings
 
 For Zoom / Google Meet / WhatsApp Desktop calls on this laptop. Open the lead → **Record meeting**

@@ -331,6 +331,12 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 - **Jobs → Background work** panel: waiting/failed counts, Retry failed, today's use per source, paused sources with
   "Test now", browsers in use, pause switch.
 
+## Extra — My mascot (built)
+
+User-made animated mascots (open-bot-avatar, MIT): 16 shapes, SVG upload, AI drawing with a no-AI fallback,
+name, colours, depth, pose, mood, size, several mascots, export/import; floating draggable buddy with greeting,
+states from the Agent and Jobs, nod/celebrate reactions, idle life. Tested in `tests/unit/mascot.test.ts`.
+
 ## Step 1 — what is tested (`npm test`)
 
 - `tests/unit/phone.test.ts`: E.164, display format, mobile/landline for IN, AE, GB, US; tel: and wa.me links.

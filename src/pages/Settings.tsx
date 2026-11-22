@@ -2,6 +2,7 @@ import { RadarSettingsTab } from '@/components/RadarSettings'
 import { LearningCard } from '@/components/Learning'
 import { EstimateSettingsTab } from '@/components/EstimateSettings'
 import { ExclusionsTab } from '@/components/Exclusions'
+import { MascotStudio } from '@/components/MascotStudio'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { AiPendingButton } from '@/components/AiPending'
@@ -1151,6 +1152,7 @@ function AppearanceTab() {
     { value: 'dark', label: 'Dark' }
   ]
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader title="Appearance" description="Saved instantly." />
       <CardBody className="flex gap-2">
@@ -1161,6 +1163,8 @@ function AppearanceTab() {
         ))}
       </CardBody>
     </Card>
+    <MascotStudio />
+    </div>
   )
 }
 

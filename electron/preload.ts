@@ -172,6 +172,9 @@ const api: NextLeadApi = {
     undo: (id) => invoke('agent:undo', id),
     speak: (text) => invoke('agent:speak', text)
   },
+  mascot: {
+    draw: (description) => invoke('mascot:draw', description)
+  },
   chat: {
     timeline: (id) => invoke('chat:timeline', id),
     add: (id, text, audio) => invoke('chat:add', id, text, audio),

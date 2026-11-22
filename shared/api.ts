@@ -297,6 +297,10 @@ export interface NextLeadApi {
     /** ElevenLabs voice (only with a key in Settings); audio as a data URL. */
     speak(text: string): Promise<string | null>
   }
+  /** My mascot: draw a shape with AI (no AI → a plain message). */
+  mascot: {
+    draw(description: string): Promise<{ ok: true; definition: import('open-bot-avatar').AvatarDefinition } | { ok: false; error: string }>
+  }
   /** Lead chat (D4): one timeline per lead; suggestions are only applied when you tap them. */
   chat: {
     timeline(businessId: number): Promise<ChatItem[]>

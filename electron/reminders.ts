@@ -5,6 +5,7 @@
 import { Notification, shell } from 'electron'
 import { getDb } from './db'
 import { getSettings } from './settings'
+import { mascotTitle } from '@shared/mascot'
 import { log } from './logger'
 import { showWindow } from './desktop'
 import { telegramAlert } from './telegram'
@@ -48,7 +49,7 @@ function show(r: DueReminder): void {
   telegramAlert('reminder', `Callback: ${r.name}`, body)
   if (!Notification.isSupported()) return
   const actions = [{ type: 'button' as const, text: 'Call' }, { type: 'button' as const, text: 'WhatsApp' }, { type: 'button' as const, text: 'Snooze 1 h' }, { type: 'button' as const, text: 'Tomorrow' }]
-  const n = new Notification({ title: `Callback: ${r.name}`, body, actions, timeoutType: 'never' })
+  const n = new Notification({ title: mascotTitle(getSettings().mascot, `Callback: ${r.name}`), body, actions, timeoutType: 'never' })
   n.on('click', () => showWindow(`/leads/${r.id}`))
   n.on('action', (_e, i) => {
     try {

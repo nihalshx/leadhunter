@@ -7,6 +7,7 @@ import type { WebhookConfig } from './integrations'
 
 import { INDIA_STARTER_INPUTS, type EstimateInput } from './estimate'
 import { INDIA_FESTIVALS, type Festival } from './followup'
+import { DEFAULT_MASCOTS, type MascotSettings } from './mascot'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 
@@ -96,6 +97,8 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** The user's own animated mascot for the Agent. */
+  mascot: MascotSettings
   /** AI agent (D5). */
   agent: {
     /** Read replies aloud: off, the computer's own voices (free, offline), or ElevenLabs (needs a key, costs money beyond its small free tier). */
@@ -373,6 +376,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  mascot: DEFAULT_MASCOTS,
   agent: { speakReplies: 'off', elevenVoiceId: '' },
   chat: { keepAudio: false },
   followUp: { morning: '10:00', afternoon: '15:00', evening: '18:00', night: '20:00', remindMinutes: 10, telegram: false, festivals: INDIA_FESTIVALS },

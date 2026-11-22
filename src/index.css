@@ -124,3 +124,15 @@ body {
   border-radius: 8px;
   border: 2px solid var(--background);
 }
+
+/* Mascot play (the avatar itself is animated by open-bot-avatar) */
+.mascot { transform-origin: 50% 90%; }
+.mascot-poke { animation: mascot-poke 0.6s cubic-bezier(.3,1.6,.5,1); }
+.mascot-hop { animation: mascot-hop 0.7s ease-out 2; }
+.mascot-talk { animation: mascot-talk 0.42s ease-in-out infinite alternate; }
+.mascot-doze { animation: mascot-doze 3.2s ease-in-out infinite; opacity: 0.85; }
+@keyframes mascot-poke { 0% { transform: scale(1, 1) } 30% { transform: scale(1.18, 0.82) } 60% { transform: scale(0.92, 1.1) translateY(-4px) } 100% { transform: scale(1, 1) } }
+@keyframes mascot-hop { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(-14%) } 70% { transform: translateY(0) scale(1.06, 0.94) } }
+@keyframes mascot-talk { from { transform: translateY(0) scale(1, 1) } to { transform: translateY(-4%) scale(1.03, 0.98) } }
+@keyframes mascot-doze { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.03, 0.97) } }
+@media (prefers-reduced-motion: reduce) { .mascot-poke, .mascot-hop, .mascot-talk, .mascot-doze { animation: none } }
