@@ -84,6 +84,7 @@ export function weekKey(d = new Date()): string {
 /** Queue this round of background refreshes. Returns what was added. */
 export async function planRefresh(): Promise<{ reviewChecks: number; areaRefreshes: number }> {
   const out = { reviewChecks: 0, areaRefreshes: 0 }
+  planReengageChecks()
   if (!getSettings().tasks.hotRefresh) return out
   const db = getDb()
   const { hot, all } = refreshTargets()
@@ -144,7 +145,38 @@ export function applyListRefresh(places: Pick<MapsPlace, 'placeId' | 'rating' | 
 
 // ---------- Task handlers ----------
 
+/** Part C: before a Not now / Unreachable lead comes back, check its website, ads and reviews again. */
+export function planReengageChecks(): number {
+  const db = getDb()
+  const ids = db
+    .prepare(
+      `SELECT business_id FROM crm WHERE status IN ('Not now', 'Unreachable') AND follow_up_date IS NOT NULL
+         AND follow_up_date BETWEEN date('now', 'localtime') AND date('now', 'localtime', '+1 day')`
+    )
+    .pluck()
+    .all() as number[]
+  let n = 0
+  for (const id of ids) if (enqueue('recheck_lead', { businessId: id, dedupeKey: `recheck_lead:${id}:${localDay()}` }) != null) n++
+  return n
+}
+
 export function registerRefreshTasks(): void {
+  registerTask('recheck_lead', {
+    source: 'website',
+    run: async (t) => {
+      if (t.businessId == null) return
+      const { auditWebsite, noWebsiteAudit } = await import('./scrapers/website')
+      const { saveWebsiteAudit } = await import('./db/audits')
+      const { scoreBusiness } = await import('./db/crm')
+      const db = getDb()
+      const b = db.prepare('SELECT website_url, country FROM businesses WHERE id = ?').get(t.businessId) as { website_url: string | null; country: string | null } | undefined
+      if (!b) return
+      const audit = b.website_url ? await auditWebsite(b.website_url, t.businessId) : noWebsiteAudit()
+      saveWebsiteAudit(t.businessId, audit, b.country || getSettings().scraping.defaultRegion)
+      takeSnapshot(t.businessId, 'recheck')
+      scoreBusiness(t.businessId)
+    }
+  })
   registerTask('review_count', {
     source: 'maps_reviews',
     run: async (t) => {

@@ -60,6 +60,8 @@ export const CALL_OUTCOMES = [
   'Interested',
   'Not interested',
   'Meeting set',
+  'Proposal sent',
+  'Not now',
   'Won',
   'Lost',
   'Wrong number'
@@ -81,7 +83,20 @@ export interface CrmUpdate {
   followUpDate?: string | null
   tags?: string
   notes?: string
+  /** Why a lead became Lost / Not interested / Not now (one tap). */
+  lostReason?: string | null
+  lostNote?: string | null
+  /** Small qualification (optional): who decides, and the budget range. */
+  decisionMaker?: string | null
+  budget?: string | null
 }
+
+/** One-tap reasons (Part C). */
+export const LOSS_REASONS = ['Price', 'Already has an agency', 'No budget', 'Not the decision maker', 'Bad timing', 'Other'] as const
+/** Statuses that ask for a reason. */
+export const REASON_STATUSES = ['Lost', 'Not interested', 'Not now']
+/** Open leads: each needs a next step (follow-up date or an active sequence). */
+export const OPEN_STATUSES = ['No answer', 'Call back', 'Interested', 'Meeting set', 'Proposal sent']
 
 export interface LogCallInput {
   outcome: CallOutcome
@@ -127,4 +142,15 @@ export interface TodayPlan {
   /** New reasons to call found by re-checks in the last 14 days, not yet looked at. */
   changes: number
   recentChanges: { id: number; businessId: number; name: string; text: string; opener?: string | null }[]
+  /** Part C "Today" tasks. */
+  tasks?: TodayTask[]
+  /** Open leads without a next step. */
+  noNextStep?: { id: number; name: string; status: string }[]
+}
+
+export interface TodayTask {
+  kind: 'reengage' | 'proposal' | 'renewal' | 'unreachable_retry'
+  businessId: number
+  name: string
+  text: string
 }

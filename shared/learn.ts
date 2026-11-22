@@ -14,7 +14,7 @@ export interface Example {
 }
 
 /** R8 outcome ladder. */
-export const LADDER = { review: 0.2, answered: 0.4, interested: 0.7, final: 1 } as const
+export const LADDER = { review: 0.2, answered: 0.4, interested: 0.7, proposal: 0.8, final: 1 } as const
 
 export const NEED_USEFUL = 80
 export const NEED_POS = 10

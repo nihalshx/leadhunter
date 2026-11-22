@@ -94,6 +94,22 @@ export function weeklyReport(offset = 0): WeeklyReport {
   if (best && best.c > 1) highlights.push(`Best day: ${fmtDay(best.d, { weekday: 'long' })} with ${best.c} calls.`)
   if (streak > 1) highlights.push(`Current streak: ${streak} days in a row.`)
   if (followUpsNextWeek) highlights.push(`${plural(followUpsNextWeek, 'follow-up')} planned for the next 7 days.`)
+  // Part C: why leads were lost, and won vs lost by kind of business (last 90 days).
+  const reasons = getDb()
+    .prepare(
+      `SELECT lost_reason AS r, COUNT(*) AS n FROM crm WHERE lost_reason IS NOT NULL AND status IN ('Lost', 'Not interested', 'Not now')
+         AND updated_at >= datetime('now', '-90 days') GROUP BY lost_reason ORDER BY n DESC LIMIT 3`
+    )
+    .all() as { r: string; n: number }[]
+  if (reasons.length) highlights.push(`Top reasons for no (90 days): ${reasons.map((x) => `${x.r.toLowerCase()} (${x.n})`).join(', ')}.`)
+  const byNiche = getDb()
+    .prepare(
+      `SELECT COALESCE(b.category, 'Other') AS niche, SUM(c.status = 'Won') AS won, SUM(c.status IN ('Lost', 'Not interested')) AS lost
+       FROM crm c JOIN businesses b ON b.id = c.business_id WHERE c.updated_at >= datetime('now', '-90 days') AND c.status IN ('Won', 'Lost', 'Not interested')
+       GROUP BY niche ORDER BY won DESC, lost DESC LIMIT 3`
+    )
+    .all() as { niche: string; won: number; lost: number }[]
+  if (byNiche.length) highlights.push(`Won vs lost by kind (90 days): ${byNiche.map((x) => `${x.niche} ${x.won}–${x.lost}`).join(', ')}.`)
 
   const title = offset === 0 ? `This week so far (${label})` : `Your week (${label})`
   return {

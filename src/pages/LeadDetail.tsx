@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
-import { CALL_OUTCOMES, type CallOutcome } from '@shared/insights'
+import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallOutcome } from '@shared/insights'
 import { FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
@@ -594,6 +594,7 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         <Field label="Status">
           <StatusSelect value={lead.status} onChange={(v) => save({ status: v }, `Status: ${v}`)} className="w-full" />
         </Field>
+        <CrmExtras lead={lead} save={save} />
         <Field label={<span className={cn(isOverdue(lead.followUpDate) && 'text-danger')}>Follow-up date{isOverdue(lead.followUpDate) ? ' (overdue)' : ''}</span>}>
           <Input type="date" value={lead.followUpDate ?? ''} onChange={(e) => save({ followUpDate: e.target.value || null }, 'Follow-up saved')} />
           <FollowUpQuick onPick={(v) => save({ followUpDate: v }, v ? `Follow-up: ${formatDate(v)}` : 'Follow-up cleared')} />
@@ -680,6 +681,21 @@ function CallLogPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Lead
       <CardHeader title="Call log" />
       <CardBody className="space-y-4">
         <div className="space-y-2 rounded-lg border p-3">
+          {lead.suggestUnreachable && lead.status !== 'Unreachable' && (
+            <div className="rounded-md bg-warning/10 p-2 text-xs">
+              Many tries with no answer recently.{' '}
+              <button
+                type="button"
+                className="font-medium text-link hover:underline"
+                onClick={async () => {
+                  onChange(await api.crm.update(lead.id, { status: 'Unreachable' }))
+                  toast('Moved to Unreachable — it comes back later for one more try')
+                }}
+              >
+                Move to Unreachable
+              </button>
+            </div>
+          )}
           <div className="text-xs font-medium">Log a call</div>
           <Select value={outcome} onChange={(e) => setOutcome(e.target.value as CallOutcome)}>
             {CALL_OUTCOMES.map((o) => (
@@ -875,5 +891,84 @@ function ExcludeControl({ lead, onChange }: { lead: LeadDetail; onChange: () => 
       {primary && <option value="phone">Block this phone number ({primary.display})</option>}
       {lead.websiteUrl && <option value="domain">Block this website (and its subdomains)</option>}
     </select>
+  )
+}
+
+/** Part C: one-tap reason, Not now date, next step, qualification. */
+function CrmExtras({ lead, save }: { lead: LeadDetail; save: (patch: Parameters<typeof api.crm.update>[1], message?: string) => Promise<void> }) {
+  const [inSequence, setInSequence] = useState(false)
+  const [requireNext, setRequireNext] = useState(true)
+  const [other, setOther] = useState('')
+  useEffect(() => {
+    void api.sequences.run(lead.id).then((r) => setInSequence(r?.status === 'active'))
+    void api.settings.get().then((s) => setRequireNext(s.crm.requireNextStep))
+  }, [lead.id, lead.status])
+  const ymd = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const needsReason = REASON_STATUSES.includes(lead.status) && !lead.lostReason
+  const noNext = OPEN_STATUSES.includes(lead.status) && !lead.followUpDate && !inSequence
+  return (
+    <div className="space-y-3">
+      {needsReason && (
+        <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm">
+          <div className="mb-2 font-medium">Why? (one tap)</div>
+          <div className="flex flex-wrap gap-1.5">
+            {LOSS_REASONS.filter((r) => r !== 'Other').map((r) => (
+              <Button key={r} size="sm" variant="outline" onClick={() => void save({ lostReason: r }, 'Reason saved')}>
+                {r}
+              </Button>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-1.5">
+            <Input placeholder="Other reason…" value={other} onChange={(e) => setOther(e.target.value)} />
+            <Button size="sm" variant="outline" disabled={!other.trim()} onClick={() => void save({ lostReason: 'Other', lostNote: other.trim() }, 'Reason saved')}>
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+      {lead.lostReason && REASON_STATUSES.includes(lead.status) && (
+        <p className="text-xs text-muted-foreground">
+          Reason: {lead.lostReason}
+          {lead.lostNote ? ` — ${lead.lostNote}` : ''}
+        </p>
+      )}
+      {lead.status === 'Not now' && (
+        <div className="text-sm">
+          <div className="mb-1 text-xs text-muted-foreground">Comes back on {lead.followUpDate ? formatDate(lead.followUpDate) : '—'} as “Re-engage” (after a fresh check). Change:</div>
+          <div className="flex flex-wrap gap-1.5">
+            {([['1 month', 30], ['3 months', 91], ['6 months', 182]] as const).map(([l, d]) => (
+              <Button key={l} size="sm" variant="outline" onClick={() => void save({ followUpDate: ymd(d) }, `Back on ${formatDate(ymd(d))}`)}>
+                {l}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {noNext && (
+        <div className={cn('rounded-lg p-3 text-sm', requireNext ? 'border border-danger/40 bg-danger/5' : 'bg-muted/60')}>
+          <div className="mb-2 font-medium">{requireNext ? 'Next step needed' : 'Suggestion: set a next step'} — when do you call again?</div>
+          <div className="flex flex-wrap gap-1.5">
+            {([['Tomorrow', 1], ['3 days', 3], ['1 week', 7]] as const).map(([l, d]) => (
+              <Button key={l} size="sm" variant="outline" onClick={() => void save({ followUpDate: ymd(d) }, `Follow-up: ${formatDate(ymd(d))}`)}>
+                {l}
+              </Button>
+            ))}
+            <span className="self-center text-xs text-muted-foreground">or pick a date below, or start a sequence</span>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Decision maker">
+          <Input defaultValue={lead.decisionMaker ?? ''} placeholder="Name, role" onBlur={(e) => e.target.value !== (lead.decisionMaker ?? '') && void save({ decisionMaker: e.target.value || null })} />
+        </Field>
+        <Field label="Budget">
+          <Input defaultValue={lead.budget ?? ''} placeholder="e.g. 20–40k" onBlur={(e) => e.target.value !== (lead.budget ?? '') && void save({ budget: e.target.value || null })} />
+        </Field>
+      </div>
+    </div>
   )
 }

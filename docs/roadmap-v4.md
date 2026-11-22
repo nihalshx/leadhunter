@@ -35,12 +35,30 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | built |
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | built |
 | 13 | Feature 8: template detection (off by default) | built |
-| 14 | Simple CRM upgrade (Part C) | |
+| 14 | Simple CRM upgrade (Part C) | built |
 | 15 | Callback date + time (D1) | |
 | 16 | Calendar page (D2) | |
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 14 — Simple CRM upgrade, Part C (built)
+
+- Statuses added (never renamed): **Proposal sent**, **Not now**, **Unreachable**; also call outcomes Proposal sent /
+  Not now. Sequences stop on them. Pipeline, Excel dropdown, filters, Sheets and MCP use `CRM_STATUSES`, so they follow.
+  R8 ladder: Proposal sent = 0.8. Making a proposal moves the lead to Proposal sent (follow-up in 5 days).
+- Migration v21: `crm.lost_reason`, `lost_note`, `decision_maker`, `budget`; `phones.invalid`.
+- One-tap reason (Price, Already has an agency, No budget, Not the decision maker, Bad timing, Other + note) for
+  Lost / Not interested / Not now; weekly report: top reasons and won vs lost by kind (90 days).
+- Next step: open leads (No answer, Call back, Interested, Meeting set, Proposal sent) without a follow-up date or an
+  active sequence show "Next step needed" with Tomorrow / 3 days / 1 week (Settings: required or only suggested);
+  Home lists "Leads with no next step".
+- Not now: date chips (1 / 3 / 6 months; default 30 days); on the date it shows on Home → Today's tasks as
+  **Re-engage**, after a `recheck_lead` task re-audits the website the day before.
+- Attempt limit: 6 unanswered calls in 14 days → "Move to Unreachable"; back after 60 days. **Wrong number** marks that
+  phone invalid and switches to the next one (else Unreachable).
+- Decision maker and budget fields. Proposal stuck (5 days, no call since) and renewal (30 days before a retainer
+  ends, with services they don't have) as Today tasks. All numbers editable (Settings → Reminders & startup → Call rules).
 
 ## Step 13 — Feature 8: template / stock-photo detection (built, off by default)
 

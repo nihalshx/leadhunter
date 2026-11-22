@@ -2,6 +2,7 @@
 // suggest, prices — made from your agency profile. Drawn as HTML in a hidden window and printed
 // to PDF by Electron itself, so nothing extra is installed and nothing leaves the laptop.
 
+import { todayLocal, updateCrm } from './db/crm'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
@@ -271,6 +272,9 @@ export async function createProposal(input: ProposalInput): Promise<ProposalReco
     .prepare('INSERT INTO proposals (business_id, file_path, items_json, one_time, monthly) VALUES (?, ?, ?, ?, ?)')
     .run(b.id, file, JSON.stringify(items), oneTime, monthly).lastInsertRowid as number
   log.info(`Proposal saved for business ${b.id}: ${file}`)
+  // Part C: making the proposal moves the lead to "Proposal sent" (unless already decided).
+  const st = (getDb().prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(b.id) as string | undefined) ?? 'New'
+  if (!['Proposal sent', 'Won', 'Lost'].includes(st)) updateCrm(b.id, { status: 'Proposal sent', followUpDate: todayLocal(getSettings().crm.proposalStaleDays) })
   return listProposals(b.id).find((p) => p.id === id)!
 }
 

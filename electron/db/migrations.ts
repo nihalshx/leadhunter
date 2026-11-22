@@ -551,5 +551,13 @@ export const MIGRATIONS: string[] = [
     b TEXT NOT NULL,
     PRIMARY KEY (a, b)
   );
+  `,
+
+  /* v21: simple CRM upgrade (Part C): reasons, qualification, invalid phones */ `
+  ALTER TABLE crm ADD COLUMN lost_reason TEXT;
+  ALTER TABLE crm ADD COLUMN lost_note TEXT;
+  ALTER TABLE crm ADD COLUMN decision_maker TEXT;
+  ALTER TABLE crm ADD COLUMN budget TEXT;
+  ALTER TABLE phones ADD COLUMN invalid INTEGER NOT NULL DEFAULT 0;
   `
 ]

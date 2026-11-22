@@ -271,6 +271,19 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Simpler sales steps
+
+- New statuses: **Proposal sent** (set automatically when you make a proposal), **Not now** (pick when to come back —
+  the lead returns on that date as *Re-engage*), and **Unreachable** (offered after 6 unanswered calls in 2 weeks; it
+  comes back after 60 days for one more try).
+- When a lead says no or "not now", tap the reason (price, already has an agency, …). The weekly report shows the top
+  reasons.
+- Every open lead should have a next step: if it has no follow-up date, the lead page asks *Tomorrow / 3 days / 1 week*,
+  and Home lists leads with no next step.
+- **Wrong number** switches to the lead's next phone number automatically.
+- Home → **Today's tasks** also reminds you to follow up on proposals with no reply and to call clients whose retainer
+  ends soon.
+
 ### Stock photos and templates (optional)
 
 Switch on **Settings → Radar → Spot stock photos and templates** to compare Instagram and website images between

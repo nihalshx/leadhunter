@@ -57,4 +57,4 @@ export interface SequenceTask {
 export const PLACEHOLDERS = ['{name}', '{area}', '{owner}', '{agency}', '{pitch}'] as const
 
 /** Statuses that end a sequence: they replied (or said no, or you won them). */
-export const SEQUENCE_STOP_STATUSES = ['Interested', 'Meeting set', 'Won', 'Not interested', 'Lost']
+export const SEQUENCE_STOP_STATUSES = ['Interested', 'Meeting set', 'Proposal sent', 'Won', 'Not interested', 'Lost', 'Not now', 'Unreachable']

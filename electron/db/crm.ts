@@ -206,6 +206,13 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
   }
   if (patch.tags !== undefined) sets.push('tags = ?'), values.push(patch.tags.trim())
   if (patch.notes !== undefined) sets.push('notes = ?'), values.push(patch.notes)
+  if (patch.lostReason !== undefined) sets.push('lost_reason = ?'), values.push(patch.lostReason ? String(patch.lostReason).slice(0, 60) : null)
+  if (patch.lostNote !== undefined) sets.push('lost_note = ?'), values.push(patch.lostNote ? String(patch.lostNote).slice(0, 500) : null)
+  if (patch.decisionMaker !== undefined) sets.push('decision_maker = ?'), values.push(patch.decisionMaker ? String(patch.decisionMaker).slice(0, 120) : null)
+  if (patch.budget !== undefined) sets.push('budget = ?'), values.push(patch.budget ? String(patch.budget).slice(0, 60) : null)
+  // Side paths come back on a date: Unreachable after N days (one more try), Not now on its date (default 30 days).
+  if (patch.status === 'Unreachable' && patch.followUpDate === undefined) sets.push('follow_up_date = ?'), values.push(todayLocal(getSettings().crm.unreachableDays))
+  if (patch.status === 'Not now' && patch.followUpDate === undefined) sets.push('follow_up_date = COALESCE(follow_up_date, ?)'), values.push(todayLocal(30))
   if (!sets.length) return
   sets.push("updated_at = datetime('now')")
   const db = getDb()
@@ -220,9 +227,34 @@ export function updateCrm(businessId: number, patch: CrmUpdate): void {
 
 /** Status a call outcome leads to. */
 function statusFor(outcome: string): string {
-  if (outcome === 'Wrong number') return 'Lost'
   return outcome
 }
+
+/**
+ * Wrong number: mark that number invalid and switch to the next one. Returns the status to use:
+ * unchanged when another number exists, otherwise Unreachable.
+ */
+function wrongNumber(businessId: number, current: string | null): string {
+  const db = getDb()
+  const phones = db.prepare('SELECT id FROM phones WHERE business_id = ? AND e164 IS NOT NULL AND invalid = 0 ORDER BY is_primary DESC, id').pluck().all(businessId) as number[]
+  if (phones[0]) db.prepare('UPDATE phones SET invalid = 1, is_primary = 0 WHERE id = ?').run(phones[0])
+  const next = phones[1]
+  if (next) {
+    db.prepare('UPDATE phones SET is_primary = 1 WHERE id = ?').run(next)
+    return current && current !== 'New' ? current : 'No answer'
+  }
+  return 'Unreachable'
+}
+
+/** Unanswered calls in the last N days (Part C attempt limit). */
+export function recentNoAnswers(businessId: number): number {
+  const c = getSettings().crm
+  return getDb()
+    .prepare("SELECT COUNT(*) FROM call_logs WHERE business_id = ? AND outcome = 'No answer' AND at >= strftime('%Y-%m-%dT%H:%M:%fZ','now', ?)")
+    .pluck()
+    .get(businessId, `-${c.attemptDays} days`) as number
+}
+export const suggestUnreachable = (businessId: number) => recentNoAnswers(businessId) >= getSettings().crm.attemptLimit
 
 /**
  * Log a call: adds it to the timeline, adds 1 to attempts and sets the status.
@@ -233,7 +265,8 @@ export function logCall(businessId: number, input: LogCallInput): void {
   if (!(CALL_OUTCOMES as readonly string[]).includes(input.outcome)) throw new Error(`Unknown outcome: ${input.outcome}`)
   freezeAtFirstCall(businessId)
   const db = getDb()
-  const status = statusFor(input.outcome)
+  const before0 = (db.prepare('SELECT status FROM crm WHERE business_id = ?').pluck().get(businessId) as string | undefined) ?? null
+  const status = input.outcome === 'Wrong number' ? wrongNumber(businessId, before0) : statusFor(input.outcome)
   let followUp: string | null | undefined = input.followUpDate
   // A date in the note ("call back next Thursday") wins over the automatic one.
   const fromNote = followUp === undefined && !CLOSED_STATUSES.includes(status) ? followUpFromNote(input.note) : null
@@ -241,6 +274,9 @@ export function logCall(businessId: number, input: LogCallInput): void {
   if (followUp === undefined) {
     if (input.outcome === 'No answer') followUp = todayLocal(1)
     else if (input.outcome === 'Call back') followUp = todayLocal(2)
+    else if (status === 'Unreachable') followUp = todayLocal(getSettings().crm.unreachableDays)
+    else if (status === 'Not now') followUp = todayLocal(30)
+    else if (status === 'Proposal sent') followUp = todayLocal(getSettings().crm.proposalStaleDays)
     else if (CLOSED_STATUSES.includes(status)) followUp = null
     else {
       // The call that was due has now happened: clear a follow-up date that has passed.

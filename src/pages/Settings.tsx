@@ -800,6 +800,7 @@ function DesktopTab({ s, update }: { s: AppSettings; update: Updater }) {
         <p className="-mt-1 text-xs text-muted-foreground">
           NextLead only works while it is open: the morning plan, rival checks and background work need it running. It starts quietly in the tray and uses almost nothing while idle.
         </p>
+        <CallRules s={s} update={update} />
         <Switch checked={d.keepAwake} onChange={(v) => update('desktop', { keepAwake: v })} label="Keep the computer awake while a search or background work is running (it can sleep again as soon as the work is done)" />
         <p className="text-xs text-muted-foreground">To close NextLead completely, right-click its tray icon and choose Quit NextLead.</p>
       </CardBody>
@@ -1149,5 +1150,27 @@ function AppearanceTab() {
         ))}
       </CardBody>
     </Card>
+  )
+}
+
+/** Part C call rules. */
+function CallRules({ s, update }: { s: AppSettings; update: Updater }) {
+  const c = s.crm
+  const num = (k: keyof AppSettings['crm'], label: string, min: number, max: number) => (
+    <label className="flex items-center gap-2 text-sm">
+      <Input type="number" className="w-20" min={min} max={max} value={Number(c[k])} onChange={(e) => update('crm', { [k]: Math.max(min, Math.min(max, Number(e.target.value) || min)) })} />
+      <span className="text-muted-foreground">{label}</span>
+    </label>
+  )
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <div className="text-sm font-medium">Call rules</div>
+      <Switch checked={c.requireNextStep} onChange={(v) => update('crm', { requireNextStep: v })} label="Every open lead needs a next step (follow-up date or a sequence); off = only a suggestion" />
+      {num('attemptLimit', 'unanswered calls …', 2, 20)}
+      {num('attemptDays', '… within this many days → offer “Unreachable”', 3, 60)}
+      {num('unreachableDays', 'days before an Unreachable lead comes back for one more try', 7, 365)}
+      {num('proposalStaleDays', 'days without a reply → “Follow up on proposal”', 1, 30)}
+      {num('renewalDays', 'days before a retainer ends → “Renewal / upsell call”', 7, 90)}
+    </div>
   )
 }

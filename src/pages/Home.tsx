@@ -395,6 +395,44 @@ function TodayCard({ plan }: { plan: TodayPlan }) {
             </ul>
           </div>
         )}
+        {((plan.tasks?.length ?? 0) > 0 || (plan.noNextStep?.length ?? 0) > 0) && (
+          <div className="w-full max-w-md min-w-64 flex-1">
+            {(plan.tasks?.length ?? 0) > 0 && (
+              <>
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <RefreshCcw className="h-3.5 w-3.5" /> Today's tasks
+                </div>
+                <ul className="mb-3 space-y-1.5">
+                  {plan.tasks!.map((t) => (
+                    <li key={`${t.kind}-${t.businessId}`}>
+                      <Link to={`/leads/${t.businessId}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
+                        <span className="min-w-0 truncate font-medium">{t.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">{t.text}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {(plan.noNextStep?.length ?? 0) > 0 && (
+              <>
+                <div className="mb-2 text-xs font-medium text-muted-foreground">Leads with no next step</div>
+                <ul className="space-y-1.5">
+                  {plan.noNextStep!.map((l) => (
+                    <li key={l.id}>
+                      <Link to={`/leads/${l.id}`} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
+                        <span className="min-w-0 truncate font-medium">{l.name}</span>
+                        <span className="text-xs text-muted-foreground">{l.status}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
         {plan.hotLeads.length > 0 && (
           <div className="w-full max-w-md min-w-64 flex-1">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">

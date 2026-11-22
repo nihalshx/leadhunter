@@ -1,6 +1,7 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
 import { queueImageHash } from '../images'
+import { suggestUnreachable } from './crm'
 import { getDb } from './index'
 import { previousWebsiteAudit, recordWebsiteChanges } from '../changes'
 import { addPhone } from './leads'
@@ -68,7 +69,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const db = getDb()
   const b = db
     .prepare(
-      `SELECT b.*, c.status, c.follow_up_date, c.notes FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
+      `SELECT b.*, c.status, c.follow_up_date, c.notes, c.lost_reason, c.lost_note, c.decision_maker, c.budget FROM businesses b LEFT JOIN crm c ON c.business_id = b.id WHERE b.id = ?`
     )
     .get(id) as any
   if (!b) return null
@@ -114,6 +115,11 @@ export function getLeadDetail(id: number): LeadDetail | null {
     status: b.status ?? 'New',
     followUpDate: b.follow_up_date,
     notes: b.notes ?? '',
+    lostReason: b.lost_reason ?? null,
+    lostNote: b.lost_note ?? null,
+    decisionMaker: b.decision_maker ?? null,
+    budget: b.budget ?? null,
+    suggestUnreachable: suggestUnreachable(id),
     tags: getCrm(id).tags,
     attempts: getCrm(id).attempts,
     insights: getInsights(id),

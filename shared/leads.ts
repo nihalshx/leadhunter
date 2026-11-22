@@ -8,8 +8,12 @@ export const CRM_STATUSES = [
   'Interested',
   'Not interested',
   'Meeting set',
+  'Proposal sent',
   'Won',
-  'Lost'
+  'Lost',
+  // Side paths (Part C). Statuses are only ever added, never renamed or removed.
+  'Not now',
+  'Unreachable'
 ] as const
 export type CrmStatus = (typeof CRM_STATUSES)[number]
 
@@ -70,6 +74,12 @@ export interface LeadPhone {
 
 export interface LeadDetail {
   id: number
+  lostReason: string | null
+  lostNote: string | null
+  decisionMaker: string | null
+  budget: string | null
+  /** 6+ unanswered calls in 14 days: offer "Move to Unreachable". */
+  suggestUnreachable: boolean
   radarKind: string | null
   /** On the never-pitch list (null = may be pitched). */
   excludedReason: string | null

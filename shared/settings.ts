@@ -95,6 +95,21 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** Simple CRM rules (Part C). */
+  crm: {
+    /** Logging a call on an open lead asks for a next step (off = only suggested). */
+    requireNextStep: boolean
+    /** Offer "Unreachable" after this many unanswered calls … */
+    attemptLimit: number
+    /** … within this many days. */
+    attemptDays: number
+    /** Unreachable leads come back for one more try after this many days. */
+    unreachableDays: number
+    /** "Follow up on proposal" when Proposal sent has had no reply for this many days. */
+    proposalStaleDays: number
+    /** "Renewal / upsell call" this many days before a retainer ends. */
+    renewalDays: number
+  }
   /** New-business radar (Feature 7). */
   radar: {
     /** Flag businesses that opened recently (new on Maps, first review < 6 months, few reviews in a new area). */
@@ -333,6 +348,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  crm: { requireNextStep: true, attemptLimit: 6, attemptDays: 14, unreachableDays: 60, proposalStaleDays: 5, renewalDays: 30 },
   radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }], imageMatch: false },
   review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
   estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },

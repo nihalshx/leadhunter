@@ -3,10 +3,68 @@
 
 import { getDb } from './db'
 import { todayLocal } from './db/crm'
-import { CLOSED_STATUSES } from '@shared/insights'
-import type { TodayPlan } from '@shared/insights'
+import { CLOSED_STATUSES, OPEN_STATUSES, SERVICES } from '@shared/insights'
+import { getSettings } from './settings'
+import type { TodayPlan, TodayTask } from '@shared/insights'
 
 export const HOT_SCORE = 70
+
+/** Part C tasks for today: re-engage (Not now / Unreachable dates), stuck proposals, renewals. */
+export function todayTasks(): TodayTask[] {
+  const db = getDb()
+  const today = todayLocal()
+  const c = getSettings().crm
+  const out: TodayTask[] = []
+  for (const r of db
+    .prepare(
+      `SELECT b.id, b.name, cr.status FROM crm cr JOIN businesses b ON b.id = cr.business_id
+       WHERE cr.status IN ('Not now', 'Unreachable') AND cr.follow_up_date IS NOT NULL AND cr.follow_up_date <= ? AND b.excluded_reason IS NULL ORDER BY cr.follow_up_date`
+    )
+    .all(today) as { id: number; name: string; status: string }[])
+    out.push({
+      kind: r.status === 'Not now' ? 'reengage' : 'unreachable_retry',
+      businessId: r.id,
+      name: r.name,
+      text: r.status === 'Not now' ? 'Re-engage: the date they asked for has come' : 'One more try (was unreachable)'
+    })
+  for (const r of db
+    .prepare(
+      `SELECT bid AS id, name FROM (
+         SELECT b.id AS bid, b.name, COALESCE((SELECT MAX(at) FROM status_changes WHERE business_id = b.id AND to_status = 'Proposal sent'), replace(cr.updated_at, ' ', 'T') || 'Z') AS sent
+         FROM crm cr JOIN businesses b ON b.id = cr.business_id WHERE cr.status = 'Proposal sent' AND b.excluded_reason IS NULL)
+       WHERE sent <= strftime('%Y-%m-%dT%H:%M:%fZ','now', ?) AND NOT EXISTS (SELECT 1 FROM call_logs cl WHERE cl.business_id = bid AND cl.at > sent)`
+    )
+    .all(`-${c.proposalStaleDays} days`) as { id: number; name: string }[])
+    out.push({ kind: 'proposal', businessId: r.id, name: r.name, text: `Follow up on proposal (no reply for ${c.proposalStaleDays}+ days)` })
+  for (const r of db
+    .prepare(
+      `SELECT b.id, b.name, d.services_json, date(d.start_date, '+' || d.months || ' months') AS ends FROM deals d JOIN businesses b ON b.id = d.business_id
+       WHERE d.monthly > 0 AND d.months IS NOT NULL AND date(d.start_date, '+' || d.months || ' months') BETWEEN ? AND date(?, ?)`
+    )
+    .all(today, today, `+${c.renewalDays} days`) as { id: number; name: string; services_json: string; ends: string }[]) {
+    let have: string[] = []
+    try {
+      have = JSON.parse(r.services_json)
+    } catch {
+      have = []
+    }
+    const extra = SERVICES.filter((s) => !have.some((h) => h.toLowerCase().includes(s.split(' ')[0].toLowerCase()))).slice(0, 2)
+    out.push({ kind: 'renewal', businessId: r.id, name: r.name, text: `Renewal / upsell call — retainer ends ${r.ends}${extra.length ? `; they don't have: ${extra.join(', ')}` : ''}` })
+  }
+  return out
+}
+
+/** Open leads with no follow-up date and no active sequence (Part C: every open lead needs a next step). */
+export function leadsWithoutNextStep(limit = 10): { id: number; name: string; status: string }[] {
+  const open = OPEN_STATUSES.map(() => '?').join(',')
+  return getDb()
+    .prepare(
+      `SELECT b.id, b.name, cr.status FROM crm cr JOIN businesses b ON b.id = cr.business_id
+       WHERE cr.status IN (${open}) AND cr.follow_up_date IS NULL AND b.excluded_reason IS NULL
+         AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') ORDER BY cr.updated_at DESC LIMIT ?`
+    )
+    .all(...OPEN_STATUSES, limit) as { id: number; name: string; status: string }[]
+}
 
 export function todayPlan(): TodayPlan {
   const db = getDb()
@@ -31,7 +89,9 @@ export function todayPlan(): TodayPlan {
            AND b.excluded_reason IS NULL AND COALESCE(c.status, 'New') NOT IN ('Won', 'Lost')
          ORDER BY COALESCE(li.opportunity_score, 0) DESC, lc.id DESC LIMIT 8`
       )
-      .all() as TodayPlan['recentChanges']
+      .all() as TodayPlan['recentChanges'],
+    tasks: todayTasks(),
+    noNextStep: leadsWithoutNextStep()
   }
 }
 

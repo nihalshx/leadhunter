@@ -88,8 +88,9 @@ export function FollowUpQuick({ onPick }: { onPick: (ymd: string | null) => void
 
 /** Brand colours carry meaning: green = good, amber = needs a follow-up, red = closed / lost. */
 export function statusTone(status: string): 'success' | 'warning' | 'danger' | 'default' {
-  if (status === 'Interested' || status === 'Meeting set' || status === 'Won') return 'success'
-  if (status === 'Call back' || status === 'No answer') return 'warning'
+  if (status === 'Interested' || status === 'Meeting set' || status === 'Proposal sent' || status === 'Won') return 'success'
+  if (status === 'Call back' || status === 'No answer' || status === 'Not now') return 'warning'
+  if (status === 'Unreachable') return 'default'
   if (status === 'Not interested' || status === 'Lost') return 'danger'
   return 'default'
 }

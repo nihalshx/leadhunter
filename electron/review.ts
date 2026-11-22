@@ -138,6 +138,7 @@ export function learningExamples(): Example[] {
     const st = r.status ?? 'New'
     if (st === 'Won') out.push({ features, y: 1, w: LADDER.final, t })
     else if (st === 'Lost' || st === 'Not interested') out.push({ features, y: 0, w: LADDER.final, t })
+    else if (st === 'Proposal sent') out.push({ features, y: 1, w: LADDER.proposal, t })
     else if (st === 'Interested' || st === 'Meeting set') out.push({ features, y: 1, w: LADDER.interested, t })
     else if (r.answered > 0) out.push({ features, y: 1, w: LADDER.answered, t })
     else if (r.source === 'owner' && r.decision === 'approve') out.push({ features, y: 1, w: LADDER.review, t: r.decided_at ?? t })
