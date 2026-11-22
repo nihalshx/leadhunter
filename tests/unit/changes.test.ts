@@ -1,6 +1,6 @@
 // "What changed since the last check" — every change kind, locked to today's behaviour.
 import { describe, expect, it } from 'vitest'
-import { instagramChanges, websiteChanges } from '../../electron/changes'
+import { adsChanges, instagramChanges, websiteChanges } from '../../electron/changes'
 import { audit, noTracking } from '../helpers'
 
 const kinds = (cs: { kind: string; good: boolean }[]) => cs.map((c) => `${c.kind}:${c.good ? 'reason-to-call' : 'they-fixed-it'}`)
@@ -16,7 +16,12 @@ describe('websiteChanges', () => {
   it('website_down', () => expect(kinds(websiteChanges(up, down))).toEqual(['website_down:reason-to-call']))
   it('website_up', () => expect(kinds(websiteChanges(down, up))).toEqual(['website_up:they-fixed-it']))
   it('started_ads', () => expect(kinds(websiteChanges(up, ads))).toEqual(['started_ads:reason-to-call']))
-  it('stopped_ads', () => expect(kinds(websiteChanges(ads, up))).toEqual(['stopped_ads:reason-to-call']))
+  it('a removed pixel alone is not "stopped ads" (R3)', () => expect(kinds(websiteChanges(ads, up))).toEqual([]))
+  it('stopped_ads only after an ad check found none', () => {
+    expect(kinds(adsChanges('running', 'none_found'))).toEqual(['stopped_ads:reason-to-call'])
+    expect(kinds(adsChanges('running', 'unknown'))).toEqual([])
+    expect(kinds(adsChanges('unknown', 'running'))).toEqual(['started_ads:reason-to-call'])
+  })
   it('mobile_fixed', () => expect(kinds(websiteChanges(audit({ viewport: false }), up))).toEqual(['mobile_fixed:they-fixed-it']))
   it('redesign (both builders recognised)', () => {
     expect(kinds(websiteChanges(audit({ cms: 'Wix' }), audit({ cms: 'WordPress' })))).toEqual(['redesign:they-fixed-it'])

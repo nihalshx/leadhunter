@@ -87,6 +87,11 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  /** Proof shown with problems (Feature 2). */
+  evidence: {
+    /** Facts older than this many days show "may be outdated — Check again" and are left out of pitches. */
+    staleDays: number
+  }
   privacy: {
     /** Send an anonymous note (source name, versions, time — nothing else) when a source breaks. Off by default. */
     healthReports: boolean
@@ -228,7 +233,7 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   slowSite: 'Slow website (over 3 s)',
   missingSeoBasics: 'Missing title / meta description',
   brokenLinks: 'Broken links found',
-  notRunningAds: 'Not running ads (no Meta Pixel / Google Ads)',
+  notRunningAds: 'No ads found (Ad Library / Ads Transparency checked)',
   noContactOrWhatsApp: 'No contact form / WhatsApp button',
   poorWebsiteDesign: 'AI website design score 4 or below',
   weakWebsiteDesign: 'AI website design score 5–6',
@@ -281,6 +286,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  evidence: { staleDays: 30 },
   privacy: { healthReports: false },
   tasks: {
     paused: false,

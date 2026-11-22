@@ -259,6 +259,16 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Proof for every problem
+
+Each problem on a lead's page now shows **how sure** NextLead is (green = sure, amber = fairly sure, grey = unsure),
+**when** it was checked, and the **proof**: a small picture of the page on a phone, a link, or the exact text found.
+
+- **Unsure** problems are listed separately and are never used in call or WhatsApp openers.
+- Facts older than 30 days (change it in Settings → Scoring) show *may be outdated — Check again*.
+- **Ads** have three states: *Running ads*, *No ads found* (only after the Meta Ad Library or Google Ads Transparency
+  was checked) and *unknown*. A missing pixel on the website alone is never pitched as "not running ads".
+
 ### Never pitch (exclusion list)
 
 Some businesses should never get a sales call: your current clients, big chains, or numbers on a do-not-call list.

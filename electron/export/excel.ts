@@ -5,6 +5,8 @@
 //  - Summary: what was exported, totals, counts per problem and per status.
 // Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows currency symbols and Malayalam correctly.
 
+import { adsState, type AdCheck } from '../evidence'
+import { ADS_STATE_LABELS } from '@shared/insights'
 import fs from 'node:fs'
 import ExcelJS from 'exceljs'
 import { getDb } from '../db'
@@ -32,6 +34,8 @@ export interface ExportLead {
   emails: string[]
   socials: SocialLink[]
   website: WebsiteAudit | null
+  /** Running / No ads found / Unknown (R3). */
+  ads: string
   websiteAiScore: number | null
   websiteAiSummary: string | null
   instagram: { status: string; data: any; aiScore: number | null; aiSummary: string | null } | null
@@ -70,6 +74,11 @@ function leadIds(opts: ExportOptions): number[] {
     return (db.prepare('SELECT business_id FROM search_results WHERE search_id = ?').pluck().all(opts.scope.searchId) as number[]).filter((id) => allowed.has(id))
   }
   return [...allowed]
+}
+
+function adCheck(businessId: number, source: string): AdCheck | null {
+  const r = getDb().prepare('SELECT status, active_ads, url, checked_at FROM ad_checks WHERE business_id = ? AND source = ?').get(businessId, source) as any
+  return r ? { status: r.status, activeAds: r.active_ads, url: r.url, checkedAt: r.checked_at } : null
 }
 
 export function loadLeads(opts: ExportOptions): ExportLead[] {
@@ -118,6 +127,16 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
       emails: emails.all(id) as string[],
       socials: socials.all(id) as SocialLink[],
       website: parse<WebsiteAudit | null>(r.wa_json, null),
+      ads: ADS_STATE_LABELS[
+        adsState({
+          website: (() => {
+            const w = parse<WebsiteAudit | null>(r.wa_json, null)
+            return w?.reachable ? w : null
+          })(),
+          adLibrary: adCheck(r.id, 'adlibrary'),
+          adsTransparency: adCheck(r.id, 'adstransparency')
+        })
+      ],
       websiteAiScore: r.wa_ai,
       websiteAiSummary: r.wa_summary,
       instagram: r.ig_status ? { status: r.ig_status, data: parse(r.ig_json, {}), aiScore: r.ig_ai, aiSummary: r.ig_summary } : null,
@@ -344,7 +363,7 @@ export function fullDetailColumns(): DetailColumn[] {
     { header: 'Page title', width: 30, get: (l) => l.website?.title },
     { header: 'Meta description', width: 30, get: (l) => l.website?.metaDescription },
     { header: 'H1', width: 24, get: (l) => l.website?.h1 },
-    { header: 'Running ads', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.runningAds) : '') },
+    { header: 'Ads', width: 12, get: (l) => l.ads },
     { header: 'Meta Pixel', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.metaPixel) : '') },
     { header: 'Google Ads tag', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.googleAds) : '') },
     { header: 'Analytics / GTM', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.googleAnalytics || l.website.tracking.googleTagManager) : '') },

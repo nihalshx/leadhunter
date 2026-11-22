@@ -102,7 +102,7 @@ const columns = [
             {r.websiteStatus === 'not_checked' && 'Not checked'}
             {r.websiteStatus === 'down' && <span className="text-danger">Not working</span>}
             {r.websiteStatus === 'ok' &&
-              [r.mobileFriendly ? null : 'Not mobile-friendly', r.runningAds ? 'Runs ads' : 'No ads'].filter(Boolean).join(' · ')}
+              [r.mobileFriendly ? null : 'Not mobile-friendly', r.adsState === 'running' ? 'Runs ads' : r.adsState === 'none_found' ? 'No ads found' : null].filter(Boolean).join(' · ')}
           </div>
         </div>
       )
@@ -159,7 +159,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
     if (f.scoreMax != null && (l.score ?? 0) > f.scoreMax) return false
     if (f.noWebsite && l.websiteUrl) return false
     if (f.websiteNotWorking && l.websiteStatus !== 'down') return false
-    if (f.notRunningAds && l.runningAds !== false) return false
+    if (f.notRunningAds && l.adsState !== 'none_found') return false
     if (f.poorInstagram && !(l.instagramStatus === 'none' || l.instagramStatus === 'inactive' || (l.posterScore != null && l.posterScore <= 6))) return false
     if (f.hasEmail && !l.emailCount) return false
     if (f.mobileOnly && l.phoneType !== 'mobile') return false
@@ -182,7 +182,7 @@ function describeFilters(f: LeadFilters, jobs: JobView[]): string {
     f.status,
     f.noWebsite && 'no website',
     f.websiteNotWorking && 'website down',
-    f.notRunningAds && 'no ads',
+    f.notRunningAds && 'no ads found',
     f.poorInstagram && 'poor Instagram',
     f.hasEmail && 'with email',
     f.mobileOnly && 'mobile',
@@ -196,7 +196,7 @@ function describeFilters(f: LeadFilters, jobs: JobView[]): string {
 const CHECKS: [keyof LeadFilters, string][] = [
   ['noWebsite', 'No website'],
   ['websiteNotWorking', 'Website not working'],
-  ['notRunningAds', 'Not running ads'],
+  ['notRunningAds', 'No ads found'],
   ['poorInstagram', 'Poor / no Instagram'],
   ['hasEmail', 'Has email'],
   ['mobileOnly', 'Mobile only'],

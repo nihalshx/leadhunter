@@ -396,5 +396,18 @@ export const MIGRATIONS: string[] = [
   );
   ALTER TABLE businesses ADD COLUMN excluded_reason TEXT;   -- cached result, NULL = not excluded
   CREATE INDEX businesses_excluded ON businesses(excluded_reason);
+  `,
+
+  /* v14: ad checks (Meta Ad Library, Google Ads Transparency) for three-state ads (R3) */ `
+  CREATE TABLE ad_checks (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    source      TEXT NOT NULL,              -- adlibrary | adstransparency
+    status      TEXT NOT NULL,              -- ok | partial | error
+    active_ads  INTEGER,                    -- null = could not tell
+    query       TEXT,                       -- page name / domain searched
+    url         TEXT,                       -- the results page (proof)
+    checked_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (business_id, source)
+  );
   `
 ]

@@ -5,6 +5,7 @@
 import { getDb } from './db'
 import { emitEvent } from './events'
 import type { WebsiteAudit } from '@shared/website'
+import type { AdsState } from '@shared/insights'
 import type { LeadChange } from '@shared/schedules'
 
 interface Change {
@@ -39,6 +40,18 @@ export function previousWebsiteAudit(businessId: number): WebsiteAudit | null {
   return parse<WebsiteAudit>(r?.data_json)
 }
 
+/** Ads changes in three states (R3): only a real check can say "stopped". */
+export function adsChanges(before: AdsState, after: AdsState): Change[] {
+  if (before !== 'running' && after === 'running') return [{ kind: 'started_ads', text: 'Started running ads', good: true }]
+  if (before === 'running' && after === 'none_found') return [{ kind: 'stopped_ads', text: 'No active ads found any more (stopped running ads)', good: true }]
+  return []
+}
+
+/** Record ads changes for a lead (used by the Ad Library / Ads Transparency checks). */
+export function recordAdsChange(businessId: number, before: AdsState, after: AdsState): void {
+  record(businessId, adsChanges(before, after))
+}
+
 export function websiteChanges(before: WebsiteAudit | null, after: WebsiteAudit): Change[] {
   if (!before) return []
   // A blocked check (bot wall) tells us nothing new.
@@ -51,7 +64,7 @@ export function websiteChanges(before: WebsiteAudit | null, after: WebsiteAudit)
   if (before.hasWebsite && !before.reachable && after.reachable) out.push({ kind: 'website_up', text: 'Website is working again', good: false })
   if (before.reachable && after.reachable) {
     if (!before.runningAds && after.runningAds) out.push({ kind: 'started_ads', text: 'Started running ads (Meta Pixel / Google Ads found)', good: true })
-    if (before.runningAds && !after.runningAds) out.push({ kind: 'stopped_ads', text: 'Stopped running ads', good: true })
+    // A removed pixel only makes ads "unknown" (R3): "stopped running ads" needs an ad check (adsChanges).
     if (!before.viewport && after.viewport) out.push({ kind: 'mobile_fixed', text: 'Website is now mobile-friendly', good: false })
     // Only when both builders were recognised: "Custom / unknown" can just mean the check saw less.
     const known = (c: string | undefined) => !!c && !/unknown/i.test(c)

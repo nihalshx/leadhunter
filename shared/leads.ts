@@ -1,3 +1,4 @@
+import type { AdsState } from './insights'
 // Lead (business) data as shown in the Leads table.
 
 export const CRM_STATUSES = [
@@ -37,6 +38,8 @@ export interface LeadRow {
   websiteStatus: 'none' | 'not_checked' | 'down' | 'ok'
   mobileFriendly: boolean | null
   runningAds: boolean | null
+  /** Three states (R3): running / no ads found (checked) / unknown (only the pixel was checked). */
+  adsState: AdsState
   emailCount: number
   socialCount: number
   /** none = no link; link = found but not checked; active / inactive after a check. */

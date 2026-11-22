@@ -44,15 +44,29 @@ export function todayLocal(offsetDays = 0): string {
 function gatherFacts(businessId: number): LeadFacts | null {
   const db = getDb()
   const b = db
-    .prepare('SELECT name, category, area, city, rating, review_count, website_url FROM businesses WHERE id = ?')
+    .prepare('SELECT name, category, area, city, rating, review_count, website_url, updated_at FROM businesses WHERE id = ?')
     .get(businessId) as any
   if (!b) return null
   const wa = db.prepare('SELECT data_json, ai_score FROM website_audits WHERE business_id = ?').get(businessId) as any
-  const ig = db.prepare('SELECT status, data_json, ai_score FROM instagram_audits WHERE business_id = ?').get(businessId) as any
-  const igData = parse<{ lastPostAt?: string; inactive?: boolean }>(ig?.data_json, {})
-  const rv = db.prepare("SELECT insights_json FROM review_checks WHERE business_id = ? AND status = 'ok'").pluck().get(businessId) as string | undefined
-  const reviewThemes = parse<{ complaints?: { theme: string }[] }>(rv, {}).complaints ?? []
+  const ig = db.prepare('SELECT status, data_json, ai_score, audited_at FROM instagram_audits WHERE business_id = ?').get(businessId) as any
+  const igData = parse<{ lastPostAt?: string; inactive?: boolean; externalUrl?: string | null; checkedAt?: string }>(ig?.data_json, {})
+  const rvRow = db.prepare("SELECT insights_json, checked_at FROM review_checks WHERE business_id = ? AND status = 'ok'").get(businessId) as
+    | { insights_json: string; checked_at: string }
+    | undefined
+  const reviewThemes = parse<{ complaints?: { theme: string }[] }>(rvRow?.insights_json, {}).complaints ?? []
   const website = parse<WebsiteAudit | null>(wa?.data_json, null)
+  const adCheck = (source: string) => {
+    const r = db.prepare('SELECT status, active_ads, url, checked_at FROM ad_checks WHERE business_id = ? AND source = ?').get(businessId, source) as any
+    return r ? { status: r.status, activeAds: r.active_ads, url: r.url, checkedAt: r.checked_at } : null
+  }
+  // Earlier times the website did not open (from snapshots), plus this check.
+  const failTimes = (
+    db
+      .prepare("SELECT taken_at FROM business_snapshots WHERE business_id = ? AND website_reachable = 0 AND taken_at >= datetime('now', '-30 days') ORDER BY taken_at")
+      .pluck()
+      .all(businessId) as string[]
+  ).map((t) => t.replace(' ', 'T') + 'Z')
+  if (website && website.hasWebsite && !website.reachable) failTimes.push(website.auditedAt)
   return {
     name: b.name,
     category: b.category,
@@ -69,7 +83,16 @@ function gatherFacts(businessId: number): LeadFacts | null {
     instagramLastPost: igData.lastPostAt ?? null,
     instagramInactive: ig && ig.status === 'checked' ? !!igData.inactive : null,
     posterAiScore: ig?.ai_score ?? null,
-    reviewComplaints: reviewThemes.map((t) => t.theme).filter((t) => t in FIXABLE_THEMES)
+    reviewComplaints: reviewThemes.map((t) => t.theme).filter((t) => t in FIXABLE_THEMES),
+    websiteFailTimes: failTimes,
+    instagramChecked: !!ig && ig.status === 'checked',
+    instagramExternalUrl: igData.externalUrl ?? null,
+    instagramDatesClear: !!igData.lastPostAt,
+    instagramCheckedAt: ig && ig.status === 'checked' ? igData.checkedAt ?? ig.audited_at : null,
+    adLibrary: adCheck('adlibrary'),
+    adsTransparency: adCheck('adstransparency'),
+    mapsCheckedAt: b.updated_at ? String(b.updated_at).replace(' ', 'T') + (String(b.updated_at).endsWith('Z') ? '' : 'Z') : null,
+    reviewsCheckedAt: rvRow?.checked_at ?? null
   }
 }
 

@@ -33,6 +33,7 @@ import { DealPanel, ProposalsPanel } from '@/components/Deals'
 import { LeadSequencePanel } from '@/components/Sequences'
 import { CompetitorsPanel } from '@/components/Competitors'
 import { ReviewsPanel } from '@/components/Reviews'
+import { ProblemList } from '@/components/ProblemList'
 import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
@@ -390,7 +391,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
           <div>
             <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Marketing</h4>
             <Row label="Running ads">
-              <Check2 ok={a.reachable ? a.runningAds : null} good="Yes (pixel / ads tag found)" bad="No ads tracking found" />
+              <Check2 ok={a.reachable ? a.runningAds : null} good="Ad tag on the website (Meta Pixel / Google Ads)" bad="No ad tag on the website (this alone does not prove they run no ads)" />
             </Row>
             <Row label="Meta Pixel">{a.tracking.metaPixel ? 'Yes' : 'No'}</Row>
             <Row label="Google Ads tag">{a.tracking.googleAds ? 'Yes' : 'No'}</Row>
@@ -447,6 +448,14 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
   const [aiBusy, setAiBusy] = useState(false)
   const aiMode = useAiMode()
   const hasKey = aiMode.active
+  const [staleDays, setStaleDays] = useState(30)
+  useEffect(() => void api.settings.get().then((st) => setStaleDays(st.evidence?.staleDays ?? 30)), [])
+  const onRecheck = lead.websiteUrl
+    ? () => {
+        toast('Checking the website again…')
+        void api.leads.auditWebsite(lead.id).then(onChange)
+      }
+    : undefined
   if (!ins) return null
   const writeWithAi = async () => {
     setAiBusy(true)
@@ -499,21 +508,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
       <CardBody className="space-y-5">
         <div>
           <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Problems found</h4>
-          {ins.problems.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No problems found — their online presence looks good.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {ins.problems.map((p) => (
-                <li key={p.key} className="flex items-start justify-between gap-3 text-sm">
-                  <span className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
-                    {p.text}
-                  </span>
-                  {p.points > 0 && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{p.points}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ProblemList problems={ins.problems} staleDays={staleDays} onRecheck={onRecheck} />
         </div>
         {ins.services.length > 0 && (
           <div>

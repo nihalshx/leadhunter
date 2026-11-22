@@ -9,12 +9,38 @@ export const SERVICES = [
 ] as const
 export type Service = (typeof SERVICES)[number]
 
+/** Proof for a problem: a picture crop, a text snippet, a link, a date or a number. */
+export interface Evidence {
+  type: 'screenshot_crop' | 'text' | 'url' | 'date' | 'metric' | 'image_match'
+  /** Picture inside the media folder. */
+  file?: string
+  rect?: { x: number; y: number; w: number; h: number }
+  text?: string
+  url?: string
+  date?: string
+  metric?: { name: string; value: number | string }
+}
+
+export type Confidence = 'high' | 'medium' | 'low'
+export type EvidenceSource = 'website_audit' | 'instagram_audit' | 'maps' | 'reviews' | 'adlibrary' | 'image_match'
+
+/** Ads, in three states (R3): never "not running ads" from a pixel check alone. */
+export type AdsState = 'running' | 'none_found' | 'unknown'
+export const ADS_STATE_LABELS: Record<AdsState, string> = { running: 'Running ads', none_found: 'No ads found', unknown: 'Ads unknown' }
+
 export interface Problem {
   key: string
   /** Plain-English problem, e.g. "No website". */
   text: string
   points: number
   services: Service[]
+  /** Proof (all optional; older rows have none). */
+  evidence?: Evidence[]
+  /** low = shown as "Unsure", never pitched, 0 points. */
+  confidence?: Confidence
+  /** When the fact was checked (ISO). Older than the setting → "may be outdated". */
+  checkedAt?: string
+  source?: EvidenceSource
 }
 
 export interface LeadInsights {

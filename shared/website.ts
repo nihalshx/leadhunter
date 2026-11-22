@@ -67,6 +67,14 @@ export interface WebsiteAudit {
   /** Paths relative to the media folder (shown via the lh-media:// protocol). */
   desktopShot: string | null
   mobileShot: string | null
+  /** Phone view: the page is wider than the screen (sideways scrolling). null = not measured. */
+  mobileOverflow?: boolean | null
+  /** The browser check failed (no screenshots, rendering-based facts unknown). */
+  renderFailed?: boolean
+  /** Proof pictures cut from the screenshots, e.g. { mobileTop: 'evidence/12/mobile-top.jpg' }. */
+  evidence?: { mobileTop?: string | null }
+  /** The copyright line as found, e.g. "© 2019 Pearl Dental" (≤ 200 characters). */
+  copyrightText?: string | null
   auditedAt: string
 }
 

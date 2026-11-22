@@ -62,7 +62,7 @@ function matches(l: LeadRow, q: LeadQuery, today: string): boolean {
   if (q.noWebsite && l.websiteStatus !== 'none') return false
   if (q.websiteDown && l.websiteStatus !== 'down') return false
   if (q.notMobileFriendly && l.mobileFriendly !== false) return false
-  if (q.notRunningAds && l.runningAds !== false) return false
+  if (q.notRunningAds && l.adsState !== 'none_found') return false
   if (q.noInstagram && l.instagramStatus !== 'none') return false
   if (q.instagramInactive && l.instagramStatus !== 'inactive') return false
   if (q.hasEmail && !l.emailCount) return false

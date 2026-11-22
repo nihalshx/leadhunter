@@ -853,6 +853,25 @@ function ScrapingTab({ s, update }: { s: AppSettings; update: Updater }) {
 
 function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; onReset: () => void }) {
   return (
+    <>
+    <Card className="mb-6">
+      <CardHeader
+        title="Proof and confidence"
+        description="Every problem shows its proof, when it was checked, and how sure NextLead is. Unsure problems are never used in pitches and add no points. Ads are only called “No ads found” after the Meta Ad Library or Google Ads Transparency was checked."
+      />
+      <CardBody>
+        <Field label="Facts older than this many days are marked “may be outdated” and left out of pitches">
+          <Input
+            type="number"
+            min={1}
+            max={365}
+            className="w-28"
+            value={s.evidence.staleDays}
+            onChange={(e) => update('evidence', { staleDays: Math.max(1, Math.min(365, Number(e.target.value) || 30)) })}
+          />
+        </Field>
+      </CardBody>
+    </Card>
     <Card>
       <CardHeader
         title="Opportunity score weights"
@@ -881,6 +900,7 @@ function ScoringTab({ s, update, onReset }: { s: AppSettings; update: Updater; o
         </div>
       </CardBody>
     </Card>
+    </>
   )
 }
 

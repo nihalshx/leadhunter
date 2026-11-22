@@ -27,7 +27,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | built |
 | 4 | Signed remote selectors + layered extraction + daily self-test (R10) | built — owner: add the SELECTORS_SIGNING_KEY secret |
 | 5 | Feature 1: exclusion list + do-not-call import | built |
-| 6 | Feature 2: evidence + confidence, three-state ads (R3) | |
+| 6 | Feature 2: evidence + confidence, three-state ads (R3) | built |
 | 7 | Feature 3: money estimate (R2) | |
 | 8 | Feature 4: scan report (PDF + phone image) | |
 | 9 | Feature 5: rival alerts as a daily Telegram digest | |
@@ -41,6 +41,23 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 6 — Feature 2: evidence + confidence, three-state ads (built)
+
+- `Problem` gains optional `evidence[]`, `confidence`, `checkedAt`, `source` (old rows still load).
+- `electron/evidence.ts` (pure): `adsState` (running / none_found / unknown), `pixelButNoAds`, `confidenceFor` (the
+  table: no website, website down = 2 failures ≥ 1 h apart via snapshots, ads, mobile = no viewport + page wider than
+  the phone, Instagram dates, rating), `isStale`, `pitchable`. Tests for every row (`tests/unit/evidence.test.ts`).
+- Scoring: low-confidence problems are shown but add 0 points and are never pitched; stale ones (Settings → Scoring,
+  default 30 days) are left out of rules and AI pitches. "Unknown" ads are never a problem (R3): the old pixel-only
+  "Not running ads" is gone (snapshot updated on purpose); "No active ads found" needs an Ad Library / Ads Transparency
+  check (`ad_checks`, migration v14, filled by Step 12), and pixel + 0 active ads → "Has the Meta Pixel installed but no
+  active ads right now".
+- Audit captures proof: phone-view overflow, a cropped top-of-page picture (`media/evidence/<id>/mobile-top.jpg`),
+  the copyright line, error text, response time, broken-link URLs, Ad Library links.
+- Lead detail: confidence dot, "checked N days ago", "may be outdated — Check again", proof thumbnail (tap to enlarge),
+  links/snippets, collapsed "Unsure" section. Leads filter "No ads found", export column "Ads" (three states),
+  `stopped_ads` only from an ad check, never from a removed pixel.
 
 ## Step 5 — Feature 1: exclusion list (built)
 

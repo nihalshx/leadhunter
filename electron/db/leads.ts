@@ -1,9 +1,11 @@
 // Saving businesses found on Google Maps, with dedupe by place and by phone number.
 
+import { adsState, type AdCheck } from '../evidence'
 import { getDb } from './index'
 import { normalisePhone } from '../phone'
 import { areaCityFromAddress, type MapsPlace } from '../scrapers/maps'
 import type { LeadRow, PhoneType } from '@shared/leads'
+import type { WebsiteAudit } from '@shared/website'
 
 export interface SaveResult {
   businessId: number
@@ -174,6 +176,8 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  adlib: string | null
+  adtr: string | null
   excluded_reason: string | null
   name: string
   category: string | null
@@ -203,11 +207,20 @@ interface LeadDbRow {
   callable: number | null
 }
 
+/** "ok|0" from the ad_checks subquery → an AdCheck. */
+function adRow(v: string | null): AdCheck | null {
+  if (!v) return null
+  const [status, n] = v.split('|')
+  return { status: status as AdCheck['status'], activeAds: n === '' ? null : Number(n), url: null, checkedAt: '' }
+}
+
 export function listLeads(): LeadRow[] {
   const rows = getDb()
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
-         b.maps_url, b.created_at, b.excluded_reason, c.status, c.follow_up_date, li.opportunity_score AS score,
+         b.maps_url, b.created_at, b.excluded_reason, c.status,
+         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
+         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
          (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
@@ -241,6 +254,7 @@ export function listLeads(): LeadRow[] {
       excludedReason: r.excluded_reason ?? null,
       mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,
       runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
+      adsState: adsState({ website: websiteStatus === 'ok' ? (audit as WebsiteAudit) : null, adLibrary: adRow(r.adlib), adsTransparency: adRow(r.adtr) }),
       emailCount: r.email_count,
       socialCount: r.social_count,
       posterScore: r.poster_score,
