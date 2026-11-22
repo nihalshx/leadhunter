@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { imageFlags } from '../images'
 import { updateRecentlyOpened } from '../radar'
 import { freezeAtFirstCall } from '../review'
 import { log } from '../logger'
@@ -97,7 +98,8 @@ function gatherFacts(businessId: number): LeadFacts | null {
     adsTransparency: adCheck('adstransparency'),
     mapsCheckedAt: b.updated_at ? String(b.updated_at).replace(' ', 'T') + (String(b.updated_at).endsWith('Z') ? '' : 'Z') : null,
     reviewsCheckedAt: rvRow?.checked_at ?? null,
-    recentlyOpened: b.radar_kind === 'recently_opened'
+    recentlyOpened: b.radar_kind === 'recently_opened',
+    imageFlags: imageFlags(businessId)
   }
 }
 

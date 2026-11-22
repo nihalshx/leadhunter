@@ -34,13 +34,29 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 10 | Feature 6: review screen + learning score (R8) | built |
 | 11 | Start with the computer, catch-up, stay awake while working (R6) | built |
 | 12 | Feature 7: radar (recently opened, Ad Library, Ads Transparency, new domains) | built |
-| 13 | Feature 8: template detection (off by default) | |
+| 13 | Feature 8: template detection (off by default) | built |
 | 14 | Simple CRM upgrade (Part C) | |
 | 15 | Callback date + time (D1) | |
 | 16 | Calendar page (D2) | |
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 13 — Feature 8: template / stock-photo detection (built, off by default)
+
+- `shared/imagehash.ts` (pure, no new dependency): grayscale from raw RGBA/BGRA, box resize, 64-bit dHash (9×8),
+  pHash (32×32 DCT), Hamming, similarity %, skip rules (< 150 px, almost blank, one/two-colour logos and text
+  graphics), match = distance ≤ 5, or 6–10 with pHash agreement; 8×8-bit band index; Jaro-Winkler brand names;
+  `related` (phone, domain, Instagram, brand ≥ 0.85, franchise words from the exclusion list); `stockPhoto` (3+
+  unrelated businesses, 2+ areas, a chain counted once); `repetitiveFeed` (4+ of the last 9 near-identical). Tests on
+  generated images: re-saved ≤ 3, resized / brightened ≤ 8, different > 20, band index = full comparison.
+- Migration v20: `image_hashes`, `image_hash_bands`, `image_flags` (possible / confirmed), `image_pair_ignores`.
+- `electron/images.ts`: `image_hash` (Instagram thumbnails) and `image_hash_web` (og:image + up to 5 large images,
+  downloaded to `media/web-img/<id>/`) tasks after each audit, only when switched on (Settings → Radar). Flags
+  checked through the band index.
+- Problems `templateImage` / `repetitiveFeed` (editable weights 8 / 6): a possible template is "Possible template
+  (please confirm)", low confidence → 0 points, never pitched; **Confirm** → high (distance ≤ 5) or medium; **Not a
+  match** stores the image pairs so they are never matched again. Lead detail **Image matches** card, side by side.
 
 ## Step 12 — Feature 7: new-business radar (built)
 

@@ -44,5 +44,7 @@ export const TASK_KIND_LABELS: Record<string, string> = {
   scan_report: 'Make scan report',
   ads_transparency_check: 'Google Ads Transparency',
   ct_poll: 'New websites (certificate logs)',
-  domain_audit: 'Check a new website'
+  domain_audit: 'Check a new website',
+  image_hash: 'Compare Instagram images',
+  image_hash_web: 'Compare website images'
 }

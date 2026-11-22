@@ -25,6 +25,16 @@ import type { ExclusionKind, ExclusionRule } from './exclusions'
 import type { EstimateResult } from './estimate'
 import type { Suggestion } from './learn'
 
+export interface ImageFlagView {
+  kind: 'templateImage' | 'repetitiveFeed'
+  status: 'possible' | 'confirmed'
+  file: string | null
+  others: number
+  sim: number | null
+  otherFiles: string[]
+  distance: number | null
+}
+
 export interface ReviewQueue {
   total: number
   cards: { id: number; name: string; category: string | null; area: string | null; score: number | null; estimateLow: number | null; estimateCurrency: string | null; radar: string | null }[]
@@ -269,6 +279,11 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Template / stock-photo matches (Feature 8): Confirm before they are ever pitched. */
+  images: {
+    flags(businessId: number): Promise<ImageFlagView[]>
+    verdict(businessId: number, kind: string, v: 'confirm' | 'reject'): Promise<ImageFlagView[]>
   }
   /** New-business radar: domain watch, ad checks. */
   radar: {

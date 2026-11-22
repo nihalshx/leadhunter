@@ -33,6 +33,10 @@ export interface ScoringWeights {
   reviewComplaints: number
   /** Recently opened on Google Maps (radar, Feature 7a). */
   recentlyOpened: number
+  /** Same stock photo / template as unrelated businesses (Feature 8, confirmed only). */
+  templateImage: number
+  /** Instagram feed full of near-identical posts (Feature 8). */
+  repetitiveFeed: number
 }
 
 export interface AiPrice {
@@ -99,6 +103,8 @@ export interface AppSettings {
     adChecks: boolean
     /** New websites from certificate logs, one list per market. Off for India by default (R7). */
     domainWatch: { market: string; enabled: boolean; keywords: string[]; endings: string[] }[]
+    /** Template / stock-photo detection (Feature 8). Off by default (R9). */
+    imageMatch: boolean
   }
   /** Review screen (Feature 6): approve / skip new leads before they reach the call lists. */
   review: {
@@ -259,7 +265,9 @@ export const DEFAULT_SCORING: ScoringWeights = {
   weakPosters: 6,
   lowReputation: 5,
   reviewComplaints: 6,
-  recentlyOpened: 15
+  recentlyOpened: 15,
+  templateImage: 8,
+  repetitiveFeed: 6
 }
 
 export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
@@ -279,7 +287,9 @@ export const SCORING_LABELS: Record<keyof ScoringWeights, string> = {
   weakPosters: 'AI poster score 5–6',
   lowReputation: 'Rating under 4.0 or under 20 reviews',
   reviewComplaints: 'Reviews complain about something you can fix (phone, booking, waiting)',
-  recentlyOpened: 'Recently opened (new on Google Maps)'
+  recentlyOpened: 'Recently opened (new on Google Maps)',
+  templateImage: 'Stock photo / template used by other businesses (confirmed)',
+  repetitiveFeed: 'Instagram feed of near-identical posts'
 }
 
 export const PITCH_LANGUAGES = [
@@ -323,7 +333,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
-  radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }] },
+  radar: { recentlyOpened: true, adChecks: false, domainWatch: [{ market: 'IN', enabled: false, keywords: [], endings: ['.in', '.co.in', '.com'] }], imageMatch: false },
   review: { enabled: true, autoApproveMin: 70, autoSkipNoPhone: true },
   estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },
   evidence: { staleDays: 30 },

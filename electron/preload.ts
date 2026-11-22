@@ -163,6 +163,10 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  images: {
+    flags: (id) => invoke('images:flags', id),
+    verdict: (id, kind, v) => invoke('images:verdict', id, kind, v)
+  },
   radar: {
     stats: () => invoke('radar:stats'),
     pollNow: () => invoke('radar:pollNow'),

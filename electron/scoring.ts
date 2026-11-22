@@ -2,7 +2,7 @@
 // template-based call / WhatsApp openers. Always available — no AI needed.
 
 import type { AppSettings, ScoringWeights } from '@shared/settings'
-import type { Evidence, EvidenceSource, LeadInsights, Problem, Service } from '@shared/insights'
+import type { Confidence, Evidence, EvidenceSource, LeadInsights, Problem, Service } from '@shared/insights'
 import { adsState, confidenceFor, pitchable, pixelButNoAds, type AdCheck, type ConfidenceFacts } from './evidence'
 import { SERVICES } from '@shared/insights'
 import type { WebsiteAudit } from '@shared/website'
@@ -40,6 +40,8 @@ export interface LeadFacts {
   reviewsCheckedAt?: string | null
   /** Radar: opened recently (Feature 7a). */
   recentlyOpened?: boolean
+  /** Template / stock photo and repetitive feed (Feature 8). */
+  imageFlags?: { kind: 'templateImage' | 'repetitiveFeed'; status: 'possible' | 'confirmed'; file: string | null; others: number; sim: number | null; distance: number | null }[]
   /** Optional estimate line for the call opener (high confidence, low end only). */
   estimateLine?: string | null
 }
@@ -73,6 +75,8 @@ interface Rule {
   evidence?: (f: LeadFacts) => Evidence[]
   /** When the fact was checked. */
   checkedAt?: (f: LeadFacts) => string | null | undefined
+  /** Overrides the confidence table (e.g. image matches wait for the owner's Confirm). */
+  confidence?: (f: LeadFacts) => Confidence
 }
 
 const siteUrl = (f: LeadFacts) => f.website?.finalUrl ?? f.website?.inputUrl ?? f.websiteUrl ?? undefined
@@ -259,6 +263,42 @@ const RULES: Rule[] = [
     services: ['Website', 'Social media management / poster design', 'Meta / Google Ads']
   },
   {
+    key: 'templateImage',
+    weight: 'templateImage',
+    source: 'image_match',
+    applies: (f) => !!f.imageFlags?.some((x) => x.kind === 'templateImage'),
+    // R9: "Possible template (please confirm)" is never pitched; confirmed → high when the images are the same.
+    confidence: (f) => {
+      const x = f.imageFlags!.find((y) => y.kind === 'templateImage')!
+      return x.status !== 'confirmed' ? 'low' : (x.distance ?? 99) <= 5 ? 'high' : 'medium'
+    },
+    text: (f) => {
+      const x = f.imageFlags!.find((y) => y.kind === 'templateImage')!
+      return x.status === 'confirmed'
+        ? `Uses a stock photo / template also used by ${x.others} other businesses`
+        : `Possible template (please confirm): an image also used by ${x.others} other businesses`
+    },
+    spoken: () => 'some of your images are the same stock photos other businesses nearby use',
+    services: ['Social media management / poster design', 'Website'],
+    evidence: (f) => {
+      const x = f.imageFlags!.find((y) => y.kind === 'templateImage')!
+      return [{ type: 'image_match' as const, file: x.file ?? undefined, text: `${x.sim ?? '?'}% similar · also used by ${x.others} others` }]
+    }
+  },
+  {
+    key: 'repetitiveFeed',
+    weight: 'repetitiveFeed',
+    source: 'image_match',
+    applies: (f) => !!f.imageFlags?.some((x) => x.kind === 'repetitiveFeed'),
+    text: () => 'Instagram feed: many recent posts look nearly the same',
+    spoken: () => 'your recent Instagram posts look very similar to each other',
+    services: ['Social media management / poster design'],
+    evidence: (f) => {
+      const x = f.imageFlags!.find((y) => y.kind === 'repetitiveFeed')!
+      return x.file ? [{ type: 'image_match' as const, file: x.file, text: '4 or more of the last 9 posts are near-identical' }] : []
+    }
+  },
+  {
     key: 'reviewComplaints',
     weight: 'reviewComplaints',
     source: 'reviews', checkedAt: (f) => f.reviewsCheckedAt,
@@ -276,7 +316,7 @@ export function computeInsights(f: LeadFacts, settings: AppSettings): LeadInsigh
   const cf = confidenceFacts(f)
   for (const rule of RULES) {
     if (!rule.applies(f)) continue
-    const confidence = confidenceFor(rule.key, cf) ?? 'high'
+    const confidence = rule.confidence?.(f) ?? confidenceFor(rule.key, cf) ?? 'high'
     // Unsure problems are shown but never pitched and add no points.
     const points = rule.weight && confidence !== 'low' ? Math.max(0, Number(w[rule.weight]) || 0) : 0
     const evidence = (rule.evidence?.(f) ?? []).filter((e) => e.text || e.url || e.file || e.date || e.metric)

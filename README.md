@@ -271,6 +271,13 @@ is being built next.
   new websites, checks each one and turns real ones into leads. It is off for India by default because few small
   businesses there buy a website; turn it on any time.
 
+### Stock photos and templates (optional)
+
+Switch on **Settings → Radar → Spot stock photos and templates** to compare Instagram and website images between
+businesses. If the same picture is used by 3 or more unrelated businesses in different areas, the lead shows an
+**Image matches** card side by side. A business's own branches never count. Nothing is pitched until you press
+**Confirm**; **Not a match** makes NextLead ignore those images from then on.
+
 ### Review new leads (and a score that learns)
 
 New leads from a search wait on the **Review** page, one at a time, with their problems, screenshots and pitch.

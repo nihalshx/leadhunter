@@ -40,6 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { imageFlags, setImageFlag } from './images'
 import { checkAdsNow, domainWatchStats, planAdChecks, planDomainWatch } from './radar'
 import { applyStarterWeights, applySuggested, decide, learningStatus, reviewQueue, rollbackWeights, undoDecision, weightHistory, type Decision } from './review'
 import { latestScanReport, makeScanReport, openScanReport, sendScanReport } from './reports/scanReport'
@@ -324,6 +325,8 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('images:flags', (id: number) => imageFlags(Number(id)))
+  handle('images:verdict', (id: number, kind: string, v: 'confirm' | 'reject') => (setImageFlag(Number(id), String(kind), v === 'confirm' ? 'confirm' : 'reject'), imageFlags(Number(id))))
   handle('radar:stats', () => domainWatchStats())
   handle('radar:pollNow', () => planDomainWatch() + planAdChecks())
   handle('radar:checkAds', (id: number) => checkAdsNow(Number(id)))

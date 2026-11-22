@@ -33,6 +33,11 @@ export function RadarSettingsTab({ s, update }: { s: AppSettings; update: Update
             onChange={(v) => update('radar', { adChecks: v })}
             label="Check the Meta Ad Library and Google Ads Transparency for hot leads (slowly, a few a day). Needed before NextLead will ever say “No ads found”."
           />
+          <Switch
+            checked={r.imageMatch}
+            onChange={(v) => update('radar', { imageMatch: v })}
+            label="Spot stock photos and templates (optional): compares Instagram and website images between businesses. A match needs 3+ unrelated businesses in 2+ areas, a business's own branches are never flagged, and nothing is pitched until you press Confirm."
+          />
         </CardBody>
       </Card>
       <Card className="mb-6">

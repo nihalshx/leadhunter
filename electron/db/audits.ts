@@ -1,5 +1,6 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
+import { queueImageHash } from '../images'
 import { getDb } from './index'
 import { previousWebsiteAudit, recordWebsiteChanges } from '../changes'
 import { addPhone } from './leads'
@@ -30,6 +31,7 @@ export function saveWebsiteAudit(businessId: number, audit: WebsiteAudit, region
     for (const s of audit.socials) addSocial.run(businessId, s.platform, s.url, s.handle)
     for (const tel of audit.phonesFound) addPhone(businessId, tel, region, 'website')
   })()
+  if (audit.reachable) queueImageHash(businessId, 'web')
 }
 
 export function markWebsiteDone(searchId: number, businessId: number): void {

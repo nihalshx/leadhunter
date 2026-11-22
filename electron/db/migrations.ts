@@ -518,5 +518,38 @@ export const MIGRATIONS: string[] = [
     last_polled_at TEXT,
     PRIMARY KEY (market, keyword)
   );
+  `,
+
+  /* v20: template / stock-photo detection (Feature 8, R9) */ `
+  CREATE TABLE image_hashes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    source      TEXT NOT NULL,                 -- ig | web_hero | web_img
+    file        TEXT NOT NULL,
+    dhash       TEXT NOT NULL,
+    phash       TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(business_id, file)
+  );
+  CREATE INDEX image_hashes_dhash ON image_hashes(dhash);
+  CREATE TABLE image_hash_bands (
+    band_no    INTEGER NOT NULL,
+    band_value INTEGER NOT NULL,
+    hash_id    INTEGER NOT NULL REFERENCES image_hashes(id) ON DELETE CASCADE,
+    PRIMARY KEY (band_no, band_value, hash_id)
+  );
+  CREATE TABLE image_flags (
+    business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL,                 -- templateImage | repetitiveFeed
+    status      TEXT NOT NULL DEFAULT 'possible', -- possible | confirmed
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (business_id, kind)
+  );
+  CREATE TABLE image_pair_ignores (
+    a TEXT NOT NULL,
+    b TEXT NOT NULL,
+    PRIMARY KEY (a, b)
+  );
   `
 ]
