@@ -168,6 +168,7 @@ const api: NextLeadApi = {
     setPaused: (paused) => invoke('tasks:setPaused', paused),
     retryFailed: () => invoke('tasks:retryFailed'),
     testSource: (source) => invoke('tasks:testSource', source),
+    runSelfTest: () => invoke('tasks:runSelfTest'),
     onState: (cb) => subscribe('tasks:state', cb)
   },
   reviews: {

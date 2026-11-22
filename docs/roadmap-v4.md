@@ -25,7 +25,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 1 | Tests that lock in today's behaviour + CI gate (R4) | built — owner testing |
 | 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | built |
 | 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | built |
-| 4 | Signed remote selectors + layered extraction + daily self-test (R10) | |
+| 4 | Signed remote selectors + layered extraction + daily self-test (R10) | built — owner: add the SELECTORS_SIGNING_KEY secret |
 | 5 | Feature 1: exclusion list + do-not-call import | |
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | |
 | 7 | Feature 3: money estimate (R2) | |
@@ -41,6 +41,27 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 4 — layout changes (R10, built)
+
+- **Signed remote selectors:** all Maps / Instagram / reviews selectors live in `electron/scrapers/selectors.json`
+  (version 1, built in). `remoteSelectors.ts` loads a newer `selectors.json` + `.sig` from the latest public release
+  on start and every 6 h, uses it only if the Ed25519 signature matches the key in the app, the version is newer and
+  `minAppVersion` fits, and keeps it on disk. Fix flow: edit the JSON, raise `version`, push, run the
+  **Publish selector fix** workflow (`.github/workflows/selectors.yml`). Releases also attach the signed file.
+  The private key is generated once; it must be saved as the GitHub secret `SELECTORS_SIGNING_KEY`
+  (never in the repo; locally `secrets/` is git-ignored). `scripts/sign-selectors.cjs` refuses a key that doesn't match.
+- **Layered place reading:** the place-page reader tries embedded data (meta tags) → accessibility labels/roles
+  (`aria-label`, `data-item-id`, `role`) → CSS classes, and records `foundBy` per value. Checked live on the Taj Mahal
+  page (name/rating/address/phone/website via labels) and with a fixture whose CSS classes changed.
+- **Daily self-test** (`electron/selftest.ts`): a `selftest` task once a day reads the Taj Mahal place page and expects
+  the name + a rating; failure → desktop + Telegram alert. Shown in Background work with **Test now**. Ad Library and
+  Instagram checks are added with those features.
+- **Opt-in health reports:** Settings → Data → Privacy (off by default). When a source pauses, only the source name,
+  selector version, app version and time go to `website/api/health-report.js` (Vercel function, logs only;
+  goes live when the website branch is updated).
+- **Fail politely:** New Search shows "Google Maps paused until … — a fix is usually available within a day" while the
+  Maps source is paused; everything else keeps working.
 
 ## Step 3 — scraping limits (built)
 

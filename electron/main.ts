@@ -9,6 +9,7 @@ import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
 import { initBackgroundWork } from './tasks'
+import { initRemoteSelectors } from './scrapers/remoteSelectors'
 import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
@@ -58,6 +59,7 @@ async function start(): Promise<void> {
   handleMediaProtocol()
   recoverMeetings()
   applyTheme()
+  initRemoteSelectors()
   initJobs()
   initBackgroundWork()
   startSheetsTimer()

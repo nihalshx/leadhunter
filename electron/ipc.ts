@@ -40,7 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
-import { backgroundState, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
+import { backgroundState, runSelfTestNow, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
 import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
 import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
 import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
@@ -319,6 +319,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('tasks:state', () => backgroundState())
   handle('tasks:setPaused', (paused: boolean) => setBackgroundPaused(!!paused))
   handle('tasks:retryFailed', () => retryFailedTasks())
+  handle('tasks:runSelfTest', () => runSelfTestNow())
   handle('tasks:testSource', (source: string) => testSourceNow(String(source)))
   handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
   handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))

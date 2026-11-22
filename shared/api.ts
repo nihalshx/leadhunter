@@ -247,6 +247,8 @@ export interface NextLeadApi {
     retryFailed(): Promise<BackgroundState>
     /** Clear a paused source so it is tried again now. */
     testSource(source: string): Promise<BackgroundState>
+    /** Read one well-known place now to check that NextLead can still read Google Maps. */
+    runSelfTest(): Promise<BackgroundState>
     onState(cb: (s: BackgroundState) => void): () => void
   }
   reviews: {

@@ -87,6 +87,10 @@ export interface AppSettings {
     maxDelaySec: number
     lowFollowerThreshold: number
   }
+  privacy: {
+    /** Send an anonymous note (source name, versions, time — nothing else) when a source breaks. Off by default. */
+    healthReports: boolean
+  }
   /** Background work (re-checks, rival refreshes, ad checks) that runs between searches. */
   tasks: {
     /** Stop all background work. */
@@ -277,6 +281,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  privacy: { healthReports: false },
   tasks: {
     paused: false,
     pauseDuringSearch: true,

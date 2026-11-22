@@ -21,7 +21,7 @@ export interface SourceHealth {
   updatedAt: string
 }
 
-type Alert = (title: string, body: string) => void
+type Alert = (title: string, body: string, source: string) => void
 let alert: Alert = () => {}
 /** main.ts plugs in desktop + Telegram alerts. */
 export function setHealthAlert(fn: Alert): void {
@@ -62,7 +62,7 @@ function open(source: string, reason: string, err: string): void {
   const until = new Date(now().getTime() + hours * 3600_000).toISOString()
   upsert(source, { failures: 0, openUntil: until, openedCount, reason, lastError: err })
   log.warn(`Source paused: ${source} for ${hours} h (${reason})`)
-  alert(`${label(source)} paused for ${hours} hours`, `${reason} NextLead will try again later by itself. You can press "Test now" in Jobs → Background work.`)
+  alert(`${label(source)} paused for ${hours} hours`, `${reason} NextLead will try again later by itself. You can press "Test now" in Jobs → Background work.`, source)
 }
 
 /** Is this source usable right now? */

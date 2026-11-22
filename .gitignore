@@ -26,3 +26,6 @@ Thumbs.db
 # Reference code is cloned outside the project, but just in case
 reference/
 brag-output*/
+
+# Private signing key for selectors.json (store it as the GitHub secret SELECTORS_SIGNING_KEY)
+secrets/

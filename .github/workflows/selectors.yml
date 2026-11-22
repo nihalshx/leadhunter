@@ -1,0 +1,31 @@
+# Publish a fixed selectors.json (Google Maps / Instagram layout fix) to every installed app,
+# without building new installers. Edit electron/scrapers/selectors.json, raise "version",
+# push, then run this workflow (Actions → Publish selector fix → Run workflow).
+name: Publish selector fix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_REPO: ${{ vars.RELEASES_REPO || format('{0}/nextlead-releases', github.repository_owner) }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      SELECTORS_SIGNING_KEY: ${{ secrets.SELECTORS_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check secrets
+        run: |
+          [ -n "$SELECTORS_SIGNING_KEY" ] || { echo "::error::Add the SELECTORS_SIGNING_KEY secret first"; exit 1; }
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the RELEASES_TOKEN secret first"; exit 1; }
+      - name: Sign
+        run: node scripts/sign-selectors.cjs out
+      - name: Attach to the latest public release
+        run: |
+          TAG=$(gh release view --repo "$PUBLIC_REPO" --json tagName -q .tagName)
+          gh release upload "$TAG" out/selectors.json out/selectors.json.sig --repo "$PUBLIC_REPO" --clobber
+          echo "Published selectors v$(node -p "require('./out/selectors.json').version") to $PUBLIC_REPO $TAG"

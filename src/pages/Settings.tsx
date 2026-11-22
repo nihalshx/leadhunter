@@ -898,6 +898,20 @@ function AutoBackupCard({ s, update }: { s: AppSettings; update: Updater }) {
   useEffect(() => void api.autoBackup.status().then(setSt), [])
   const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
   return (
+    <>
+    <Card className="mb-6">
+      <CardHeader
+        title="Privacy"
+        description="NextLead keeps your leads on this computer only. Nothing is sent anywhere unless you switch it on here."
+      />
+      <CardBody>
+        <Switch
+          checked={s.privacy.healthReports}
+          onChange={(v) => update('privacy', { healthReports: v })}
+          label="Help fix broken sources faster: when Google Maps or another site stops working, send an anonymous note (only the site name, version numbers and time — never leads or personal data)"
+        />
+      </CardBody>
+    </Card>
     <Card className="mb-6">
       <CardHeader
         title="Automatic backups"
@@ -950,6 +964,7 @@ function AutoBackupCard({ s, update }: { s: AppSettings; update: Updater }) {
         <p className="text-xs text-muted-foreground">To go back to a backup: Restore (below) and pick a file from this folder.</p>
       </CardBody>
     </Card>
+    </>
   )
 }
 

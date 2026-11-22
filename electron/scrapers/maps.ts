@@ -3,7 +3,7 @@
 
 import type { BrowserWindow, Debugger } from 'electron'
 import type { BBox } from '@shared/jobs'
-import { MAPS, MAPS_FIELDS, MAPS_URL, PLACE_DOM_SCRIPT } from './selectors'
+import { MAPS, MAPS_FIELDS, MAPS_URL, placeDomScript } from './selectors'
 import { getWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
 import { bumpUsage } from '../tasks/queue'
@@ -534,10 +534,10 @@ async function readPlacePageInner(url: string): Promise<PlaceDetails | null> {
   await load(win, url.includes('hl=') ? url : url + (url.includes('?') ? '&' : '?') + 'hl=en')
   await checkBlocked(win)
   for (let i = 0; i < 20; i++) {
-    const d = await js<PlaceDetails>(win, PLACE_DOM_SCRIPT)
+    const d = await js<PlaceDetails>(win, placeDomScript())
     if (d && d.name) {
       await sleep(1200) // let phone/website rows finish rendering
-      return (await js<PlaceDetails>(win, PLACE_DOM_SCRIPT)) ?? d
+      return (await js<PlaceDetails>(win, placeDomScript())) ?? d
     }
     await sleep(500)
   }

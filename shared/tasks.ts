@@ -27,6 +27,9 @@ export interface BackgroundState {
   sources: SourceStatus[]
   /** Hidden browsers in use right now. */
   browsers: { partition: string; busy: boolean; holder: string | null; waiting: number }[]
+  /** Version of the Google Maps / Instagram selectors in use (raised by signed remote fixes). */
+  selectorsVersion: number
+  selfTest: { at: string; ok: boolean; selectorsVersion: number; results: { name: string; ok: boolean; detail: string }[] } | null
 }
 
 /** Plain names for task kinds (added as features register them). */

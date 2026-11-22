@@ -10,6 +10,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday:
 
 export function BackgroundWorkPanel() {
   const [s, setS] = useState<BackgroundState | null>(null)
+  const [testing, setTesting] = useState(false)
   useEffect(() => {
     void api.tasks.state().then(setS)
     const off = api.tasks.onState(setS)
@@ -103,6 +104,23 @@ export function BackgroundWorkPanel() {
             used most of today's limit. The rest waits until tomorrow, which keeps the risk of being blocked low.
           </p>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+          <div>
+            <span className="font-medium">Daily self-test: </span>
+            {s.selfTest ? (
+              <span className={s.selfTest.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                {s.selfTest.ok ? 'passed' : 'failed'} {when(s.selfTest.at)}
+                {!s.selfTest.ok && ` — ${s.selfTest.results.filter((r) => !r.ok).map((r) => `${r.name}: ${r.detail}`).join(' ')}`}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">not run yet</span>
+            )}
+            <span className="ml-2 text-xs text-muted-foreground">Reading rules v{s.selectorsVersion} (updates itself)</span>
+          </div>
+          <Button size="sm" variant="outline" disabled={testing} onClick={() => { setTesting(true); void api.tasks.runSelfTest().then(setS).finally(() => setTesting(false)) }}>
+            {testing ? 'Testing…' : 'Test now'}
+          </Button>
+        </div>
         <Switch
           checked={s.pauseDuringSearch}
           onChange={(v) => void api.settings.save({ tasks: { pauseDuringSearch: v } }).then(() => api.tasks.state().then(setS))}
@@ -133,5 +151,22 @@ function HourSelect({ value, onChange }: { value: number; onChange: (v: number) 
         </option>
       ))}
     </select>
+  )
+}
+
+/** "Fail politely" (R10.5): shown on New Search while Google Maps is paused after a block or layout change. */
+export function SourcePausedBanner({ source = 'maps' }: { source?: string }) {
+  const [s, setS] = useState<BackgroundState | null>(null)
+  useEffect(() => {
+    void api.tasks.state().then(setS)
+    return api.tasks.onState(setS)
+  }, [])
+  const src = s?.sources.find((x) => x.source === source)
+  if (!src?.pausedUntil) return null
+  return (
+    <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+      <b>{src.label} paused</b> until {when(src.pausedUntil)} — a fix is usually available within a day, and NextLead updates itself.
+      Your leads and everything else keep working. You can still start a search (if Google asks you to confirm, the window opens for you).
+    </div>
   )
 }

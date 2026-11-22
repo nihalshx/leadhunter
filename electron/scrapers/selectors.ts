@@ -1,5 +1,8 @@
-// ALL Google Maps selectors and data positions live in this one file.
-// When Google changes its layout, this is the only file that needs fixing.
+// ALL Google Maps / Instagram / reviews selectors and data positions live in `selectors.json`
+// (built in) and are turned into typed objects here. When Google changes its layout, fix
+// `selectors.json`, raise its "version", sign it (scripts/sign-selectors.cjs) and publish it:
+// every installed app picks it up within hours (remoteSelectors.ts), no new release needed.
+// Regexes are written in JSON as { "re": "...", "flags": "i" }.
 //
 // Two ways of reading Google Maps are used:
 //  1. Result batches: while the result list scrolls, the page downloads batches of
@@ -9,131 +12,119 @@
 //     re-checked live on 2026-11-18.)
 //  2. The page itself (DOM): used as a backup when the batches can't be read.
 
-export const MAPS = {
-  /** URL of the result-batch requests the page makes while scrolling. */
-  batchUrl: /^https:\/\/www\.google\.[a-z.]+\/search\?.*tbm=map/,
-  /** Position of the result list inside a batch, and of the place inside each entry. */
-  batchEntries: [64] as const,
-  entryPlace: [1] as const,
+import builtin from './selectors.json'
 
-  /** Results list (the scrollable column). */
-  feed: 'div[role="feed"]',
-  feedPlaceLinks: 'div[role="feed"] a[href*="/maps/place/"]',
-  /** "You've reached the end of the list." */
-  feedEndClass: 'HlvSq',
-  feedEndTexts: ["You've reached the end of the list", 'reached the end'],
+export type SelectorPack = typeof builtin
+interface Re {
+  re: string
+  flags: string
+}
+const re = (r: Re) => new RegExp(r.re, r.flags)
 
-  /** Signs that Google is blocking us (CAPTCHA / unusual-traffic page). */
-  blockedUrlPart: '/sorry/',
-  blockedTexts: ['unusual traffic', 'not a robot', "I'm not a robot"],
-  consentHost: 'consent.google',
-
-  /** Place page (backup path). */
-  place: {
-    name: 'h1.DUwDvf, div[role="main"] h1',
-    category: 'button[jsaction*="category"]',
-    address: 'button[data-item-id="address"]',
-    phone: 'button[data-item-id^="phone:tel:"]',
-    website: 'a[data-item-id="authority"]',
-    ratingBox: 'div.F7nice',
-    hours: '[aria-label*="Copy open hours"]'
+function build(p: SelectorPack) {
+  return {
+    MAPS: { ...p.maps, batchUrl: re(p.maps.batchUrl), place: { ...p.maps.place } },
+    MAPS_FIELDS: { ...p.mapsFields },
+    MAPS_URL: { dataId: re(p.mapsUrl.dataId), latLng: re(p.mapsUrl.latLng), placeId: re(p.mapsUrl.placeId) },
+    INSTAGRAM: { ...p.instagram, dataResponse: re(p.instagram.dataResponse), challengeUrl: re(p.instagram.challengeUrl), loginUrl: re(p.instagram.loginUrl) },
+    REVIEWS: { ...p.reviews, tabText: re(p.reviews.tabText), newestText: re(p.reviews.newestText), ownerReplyText: re(p.reviews.ownerReplyText) }
   }
 }
 
-/** Index paths inside one place entity from a result batch. */
-export const MAPS_FIELDS = {
-  title: [11],
-  category: [13, 0],
-  address: [18],
-  website: [7, 0],
-  phone: [178, 0, 0],
-  rating: [4, 7],
-  reviewCount: [4, 8],
-  lat: [9, 2],
-  lng: [9, 3],
-  placeId: [78],
-  dataId: [10],
-  /** [[day name, 1-7, date, [[text, ...], ...]], ...] */
-  hours: [203, 0],
-  /** [area, street, ?, city, …] — Google uses either position, so both are tried. */
-  addressParts: [183, 1],
-  addressPartsAlt: [82],
-  /** "Kunnumpuram, Thrikkakara, …" — neighbourhood names, used when the parts are missing. */
-  areaText: [14]
-} as const
+const initial = build(builtin)
+/** Version of the selectors in use (built-in, or a newer signed remote file). */
+export let selectorsVersion = builtin.version
+export const builtinSelectorsVersion = builtin.version
 
+export const MAPS = initial.MAPS
+/** Index paths inside one place entity from a result batch. */
+export const MAPS_FIELDS = initial.MAPS_FIELDS
 /** Regexes for values inside a /maps/place/ URL. */
-export const MAPS_URL = {
-  dataId: /!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i,
-  latLng: /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
-  placeId: /!19s(ChIJ[\w-]+)/
+export const MAPS_URL = initial.MAPS_URL
+
+/**
+ * Use a (verified) selector file. Objects are updated in place, so code that imported them sees the
+ * new values on its next read. Throws, changing nothing, if the file is missing a part.
+ */
+export function applySelectorPack(p: SelectorPack): void {
+  const next = build(p) // throws on a malformed file before anything changes
+  for (const key of ['place'] as const) if (!next.MAPS[key]) throw new Error('selector file has no maps.place')
+  Object.assign(MAPS, next.MAPS)
+  Object.assign(MAPS_FIELDS, next.MAPS_FIELDS)
+  Object.assign(MAPS_URL, next.MAPS_URL)
+  Object.assign(INSTAGRAM, next.INSTAGRAM, { base: INSTAGRAM.base })
+  Object.assign(REVIEWS, next.REVIEWS)
+  selectorsVersion = p.version
 }
 
-/** JavaScript run inside a place page to read its details (backup path). */
-export const PLACE_DOM_SCRIPT = `(() => {
+/**
+ * JavaScript run inside a place page to read its details (backup path). Reads in layers:
+ * 1. data embedded in the page (meta tags), 2. accessibility labels and roles, 3. CSS classes.
+ * `foundBy` records which layer found each value, for debugging.
+ */
+export function placeDomScript(): string {
+  return `(() => {
   const S = ${JSON.stringify(MAPS.place)};
-  const q = (sel) => document.querySelector(sel);
+  const q = (sel) => { try { return sel ? document.querySelector(sel) : null } catch (e) { return null } };
   const text = (el) => (el && (el.innerText || el.textContent) || '').trim();
   const label = (el, prefix) => {
     const v = el && el.getAttribute('aria-label') || '';
     return v.replace(prefix, '').trim();
   };
-  const phoneEl = q(S.phone);
+  const foundBy = {};
+  const pick = (field, tries) => {
+    for (const [layer, fn] of tries) {
+      let v = null;
+      try { v = fn(); } catch (e) { v = null; }
+      if (v !== null && v !== undefined && v !== '' && !(typeof v === 'number' && !Number.isFinite(v))) { foundBy[field] = layer; return v; }
+    }
+    return null;
+  };
+  const num = (s) => { const m = (s || '').match(/([0-9]+[.,][0-9])/); return m ? parseFloat(m[1].replace(',', '.')) : null; };
+  const int = (s) => { const d = (s || '').replace(/[^0-9]/g, ''); return d ? parseInt(d, 10) : null; };
   const ratingBox = q(S.ratingBox);
-  let rating = null, reviews = null;
-  if (ratingBox) {
-    const r = ratingBox.querySelector('span[aria-hidden="true"]');
-    if (r) rating = parseFloat(text(r).replace(',', '.'));
-    const rv = ratingBox.querySelector('span[aria-label*="review"]');
-    if (rv) reviews = parseInt((rv.getAttribute('aria-label') || '').replace(/[^0-9]/g, ''), 10);
-  }
+  const name = pick('name', [
+    ['data', () => { const m = q(S.nameMeta); const c = m && m.getAttribute('content') || ''; const n = c.split(/\\s+[·|-]\\s+/)[0].trim(); return /^google maps$/i.test(n) ? null : n; }],
+    ['aria', () => (q(S.nameAria) || { getAttribute: () => '' }).getAttribute('aria-label').trim()],
+    ['css', () => text(q(S.name))]
+  ]);
+  const rating = pick('rating', [
+    ['aria', () => num((q(S.ratingAria) || { getAttribute: () => '' }).getAttribute('aria-label'))],
+    ['css', () => ratingBox ? num(text(ratingBox.querySelector('span[aria-hidden="true"]'))) : null]
+  ]);
+  const reviewCount = pick('reviewCount', [
+    ['aria', () => int((q(S.reviewsAria) || { getAttribute: () => '' }).getAttribute('aria-label'))],
+    ['css', () => { const rv = ratingBox && ratingBox.querySelector('span[aria-label*="review"]'); return rv ? int(rv.getAttribute('aria-label')) : null; }]
+  ]);
+  const phoneEl = q(S.phone);
   const hours = {};
   for (const el of document.querySelectorAll(S.hours)) {
     const m = (el.getAttribute('aria-label') || '').match(/^([A-Za-z]+),\\s*(.+?),\\s*Copy open hours/);
     if (m) hours[m[1]] = m[2].split(/,\\s*/);
   }
   return {
-    name: text(q(S.name)),
-    category: text(q(S.category)),
-    address: label(q(S.address), /^Address:\\s*/),
-    phone: phoneEl ? (phoneEl.getAttribute('data-item-id') || '').replace('phone:tel:', '') : '',
-    website: (q(S.website) || {}).href || '',
-    rating: Number.isFinite(rating) ? rating : null,
-    reviewCount: Number.isFinite(reviews) ? reviews : null,
+    name: name || '',
+    category: pick('category', [['css', () => text(q(S.category))]]) || '',
+    address: pick('address', [['aria', () => label(q(S.address), /^Address:\\s*/)]]) || '',
+    phone: pick('phone', [['aria', () => phoneEl ? (phoneEl.getAttribute('data-item-id') || '').replace('phone:tel:', '') : '']]) || '',
+    website: pick('website', [['aria', () => (q(S.website) || {}).href || '']]) || '',
+    rating,
+    reviewCount,
     hours: Object.keys(hours).length ? hours : null,
-    url: location.href
+    url: location.href,
+    foundBy
   };
 })()`
+}
 
 // ---------------- Instagram ----------------
 // The app opens a profile page in the logged-in `persist:instagram` window (like a person would)
 // and reads the profile data that the page itself downloads. The page text is a backup.
 
 export const INSTAGRAM = {
+  ...initial.INSTAGRAM,
   /** Only for automated tests (a local fake site). Never set in normal use. */
-  base: (process.env.LH_INSTAGRAM_BASE_URL || 'https://www.instagram.com').replace(/\/$/, ''),
-  /** Responses the profile page loads that contain profile / post data. */
-  dataResponse: /\/api\/v1\/users\/web_profile_info|\/graphql\/query|\/api\/graphql|\/api\/v1\/feed\/user\//,
-  /** Cookie that exists only while logged in. */
-  sessionCookie: 'sessionid',
-  /** Addresses that mean "stop and let the owner look". */
-  challengeUrl: /\/challenge\/|\/accounts\/suspended|\/accounts\/disabled|\/checkpoint\//,
-  loginUrl: /\/accounts\/login/,
-  /** Page text that means "stop now". */
-  challengeTexts: [
-    'suspicious activity',
-    "confirm it's you",
-    'confirm it’s you',
-    'we suspect automated behavior',
-    'try again later',
-    'help us confirm',
-    'your account has been suspended',
-    'please wait a few minutes'
-  ],
-  notFoundTexts: ["sorry, this page isn't available", 'sorry, this page isn’t available', 'page not found'],
-  /** Backup readers (page HTML). */
-  metaDescription: 'meta[property="og:description"], meta[name="description"]',
-  postImages: 'a[href*="/p/"] img, a[href*="/reel/"] img'
+  base: (process.env.LH_INSTAGRAM_BASE_URL || 'https://www.instagram.com').replace(/\/$/, '')
 }
 
 // ---------------- Google reviews ----------------
@@ -141,27 +132,7 @@ export const INSTAGRAM = {
 // place page in its own `persist:reviews` window (signed in with the owner's spare Google account),
 // opens the Reviews tab, sorts by Newest and reads the review cards. No reviewer names are kept.
 
-export const REVIEWS = {
-  loginUrl: 'https://accounts.google.com/ServiceLogin?hl=en&continue=https%3A%2F%2Fwww.google.com%2Fmaps%3Fhl%3Den',
-  /** Cookies that exist only while signed in to Google. */
-  sessionCookies: ['SID', '__Secure-1PSID', '__Secure-3PSID'],
-  /** "Reviews" tab on the place page (aria-label starts with "Reviews"). */
-  tab: 'button[role="tab"]',
-  tabText: /^reviews\b/i,
-  sortButton: 'button[aria-label="Sort reviews"], button[aria-label*="Sort"], button[data-value="Sort"]',
-  sortMenuItem: 'div[role="menuitemradio"], li[role="menuitemradio"]',
-  newestText: /newest/i,
-  /** One review card (the outer one carries the reviewer's name as aria-label). */
-  card: 'div[data-review-id]',
-  stars: 'span[role="img"][aria-label*="star"], span[aria-label*="star"]',
-  text: '.wiI7pd, span[jsname="bN97Pc"], div[jsname="fbQN7e"]',
-  date: '.rsqaWe, .xRkPPb',
-  more: 'button.w8nwRe, button[aria-label="See more"], button[jsaction*="expandReview"]',
-  ownerReply: '.CDe7pd',
-  ownerReplyText: /response from the owner/i,
-  /** Header with total stars and count, e.g. "4.6  (230)". */
-  headerCount: 'div.F7nice'
-}
+export const REVIEWS = initial.REVIEWS
 
 /** Runs in the place page after the Reviews tab is open: reads the review cards. */
 export const REVIEWS_DOM_SCRIPT = `(() => {

@@ -7,6 +7,7 @@ import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { MapPreview } from '@/components/MapPreview'
+import { SourcePausedBanner } from '@/components/BackgroundWork'
 import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader } from '@/components/ui'
 
 const NICHE_SUGGESTIONS = [
@@ -139,6 +140,7 @@ export function NewSearchPage() {
           </Button>
         }
       />
+      <SourcePausedBanner />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr]">
         <div className="space-y-6">
           <Card>

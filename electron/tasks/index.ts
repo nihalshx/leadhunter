@@ -1,11 +1,13 @@
 // Starts background work and answers the Background work panel.
-import { BrowserWindow } from 'electron'
 import { getSettings, saveSettings } from '../settings'
 import { isJobRunning } from '../jobs/runner'
 import { jobAlert } from '../desktop'
 import { log } from '../logger'
 import { compactSnapshots } from '../snapshots'
 import { startRefreshPlanner } from '../refresh'
+import { lastSelfTest, planSelfTest, registerSelfTestTask, runSelfTest, setSelfTestAlert } from '../selftest'
+import { selectorsVersion } from '../scrapers/selectors'
+import { app, BrowserWindow, net } from 'electron'
 import { listHealth, resetSource, setHealthAlert } from './health'
 import { lockState } from './lock'
 import { capFor, nudgeTasks, retryFailed, startTaskQueue, taskSummary, usageToday } from './queue'
@@ -48,12 +50,21 @@ export function backgroundState(): BackgroundState {
         lastError: h?.lastError ?? null
       }
     }),
-    browsers: lockState()
+    browsers: lockState(),
+    selectorsVersion,
+    selfTest: lastSelfTest()
   }
 }
 
 export function initBackgroundWork(): void {
-  setHealthAlert((title, body) => jobAlert('attention', title, body))
+  setHealthAlert((title, body, source) => {
+    jobAlert('attention', title, body)
+    void sendHealthReport(source)
+  })
+  setSelfTestAlert((title, body) => jobAlert('attention', title, body))
+  registerSelfTestTask()
+  planSelfTest()
+  setInterval(planSelfTest, 3 * 3600_000)
   startRefreshPlanner()
   startTaskQueue({ isSearchRunning: isJobRunning, onChange: broadcast })
   try {
@@ -80,5 +91,24 @@ export function retryFailedTasks(): BackgroundState {
 export function testSourceNow(source: string): BackgroundState {
   resetSource(source)
   nudgeTasks()
+  return backgroundState()
+}
+
+/** Opt-in (Settings → Privacy): tell the NextLead team a source broke. Only source, versions and time. */
+export async function sendHealthReport(source: string): Promise<void> {
+  if (!getSettings().privacy.healthReports) return
+  try {
+    await net.fetch(process.env.NEXTLEAD_HEALTH_URL || 'https://nextlead-sand.vercel.app/api/health-report', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ source, selectorsVersion, appVersion: app.getVersion() })
+    })
+  } catch (err) {
+    log.info(`Health report not sent: ${(err as Error).message}`)
+  }
+}
+
+export async function runSelfTestNow(): Promise<BackgroundState> {
+  await runSelfTest()
   return backgroundState()
 }
