@@ -77,13 +77,13 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
       const res = db
         .prepare(
           `INSERT INTO businesses (place_id, data_id, name, category, address, area, city, lat, lng, maps_url,
-             rating, review_count, hours_json, website_url, first_search_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+             rating, review_count, hours_json, website_url, first_search_id, country)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           place.placeId, place.dataId, place.name, place.category, place.address, place.area, place.city,
           place.lat, place.lng, place.mapsUrl, place.rating, place.reviewCount,
-          place.hours ? JSON.stringify(place.hours) : null, place.website, searchId
+          place.hours ? JSON.stringify(place.hours) : null, place.website, searchId, region.toUpperCase()
         )
       businessId = Number(res.lastInsertRowid)
       db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)

@@ -40,6 +40,18 @@ export interface AiPrice {
   output: number
 }
 
+/** Outside sources background work talks to; each has a daily cap and a health record. */
+export const TASK_SOURCES = ['maps', 'maps_reviews', 'adlibrary', 'adstransparency', 'crtsh', 'website'] as const
+export type TaskSource = (typeof TASK_SOURCES)[number]
+export const TASK_SOURCE_LABELS: Record<TaskSource, string> = {
+  maps: 'Google Maps',
+  maps_reviews: 'Google reviews (signed in)',
+  adlibrary: 'Meta Ad Library',
+  adstransparency: 'Google Ads Transparency',
+  crtsh: 'Website age (crt.sh)',
+  website: 'Websites'
+}
+
 export interface AppSettings {
   theme: ThemeMode
   /** Named filter sets on the Leads screen. */
@@ -63,7 +75,7 @@ export interface AppSettings {
     prices: AiPrice[]
     /** Stop AI for the month once the estimated cost reaches this many rupees (0 = no limit). */
     monthlyBudgetInr: number
-    /** Rupees per US dollar, for showing costs in ₹. */
+    /** Your currency per US dollar (AI providers price in dollars). Kept under its old name. */
     usdToInr: number
     requestsPerMinute: number
     requestsPerDay: number
@@ -74,6 +86,15 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** Background work (re-checks, rival refreshes, ad checks) that runs between searches. */
+  tasks: {
+    /** Stop all background work. */
+    paused: boolean
+    /** Hold background work while a search is running (searches are faster that way). */
+    pauseDuringSearch: boolean
+    /** Most requests per day to each outside source. */
+    caps: Record<TaskSource, number>
   }
   /** Reading Google reviews (needs a Google login in Settings). */
   reviews: {
@@ -90,6 +111,8 @@ export interface AppSettings {
     website: string
     /** Logo for proposals (a file inside the app's data folder), or ''. */
     logoFile: string
+    /** Currency of your prices, deals and revenue (ISO code, e.g. INR, AED, USD). */
+    currency: string
     services: AgencyService[]
     pitchLanguage: string
     /** Rules every AI pitch follows, one per line ("never mention price first"). */
@@ -249,6 +272,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  tasks: {
+    paused: false,
+    pauseDuringSearch: true,
+    caps: { maps: 300, maps_reviews: 60, adlibrary: 100, adstransparency: 100, crtsh: 50, website: 500 }
+  },
   reviews: {
     dailyCap: 60,
     minDelaySec: 8,
@@ -261,6 +289,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     email: '',
     website: '',
     logoFile: '',
+    currency: 'INR',
     services: [
       { name: 'Website design', startingPrice: '' },
       { name: 'SEO', startingPrice: '' },

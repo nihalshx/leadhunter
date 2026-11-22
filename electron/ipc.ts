@@ -40,6 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { backgroundState, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
 import { getLeadReviews, reviewRunState, startReviewRun, stopReviewRun } from './reviews'
 import { logoutGoogle, openGoogleLogin, reviewsLoginStatus } from './scrapers/reviews'
 import { afterCallLogged, completeStep, deleteSequence, getRun, listenForSequenceEvents, listSequences, saveSequence, startSequence, stopForStatus, stopSequence, tasksDue } from './sequences'
@@ -68,7 +69,7 @@ import {
   usernameFromUrl
 } from './scrapers/instagram'
 import { instagramLinkFor, saveInstagram } from './db/instagram'
-import { getDbPath, getSummary } from './db'
+import { getDb, getDbPath, getSummary } from './db'
 import { getLogDir, log } from './logger'
 import {
   encryptionAvailable,
@@ -186,7 +187,7 @@ export function registerIpc(onSettingsChanged: () => void): void {
   handle('leads:auditWebsite', async (id: number) => {
     const lead = getLeadDetail(Number(id))
     if (!lead) return null
-    const region = getSettings().scraping.defaultRegion || 'IN'
+    const region = (getDb().prepare('SELECT country FROM businesses WHERE id = ?').pluck().get(lead.id) as string | null) || getSettings().scraping.defaultRegion
     const audit = lead.websiteUrl ? await auditWebsite(lead.websiteUrl, lead.id) : noWebsiteAudit()
     saveWebsiteAudit(lead.id, audit, region)
     scoreBusiness(lead.id)
@@ -315,6 +316,10 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('tasks:state', () => backgroundState())
+  handle('tasks:setPaused', (paused: boolean) => setBackgroundPaused(!!paused))
+  handle('tasks:retryFailed', () => retryFailedTasks())
+  handle('tasks:testSource', (source: string) => testSourceNow(String(source)))
   handle('reviews:get', (id: number) => getLeadReviews(Number(id)))
   handle('reviews:start', (ids: number[]) => startReviewRun((Array.isArray(ids) ? ids : []).map(Number)))
   handle('reviews:stop', () => stopReviewRun())

@@ -3,7 +3,7 @@
 //    a Status dropdown and colour rules (overdue follow-up = red, Interested = green, score ≥ 70 = bold).
 //  - Full Details: every collected field.
 //  - Summary: what was exported, totals, counts per problem and per status.
-// Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows ₹ and Malayalam correctly.
+// Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows currency symbols and Malayalam correctly.
 
 import fs from 'node:fs'
 import ExcelJS from 'exceljs'

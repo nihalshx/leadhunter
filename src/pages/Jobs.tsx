@@ -5,6 +5,7 @@ import { STAGES, type JobStage, type JobStatus, type JobView } from '@shared/job
 import { api } from '@/lib/api'
 import { AiPendingButton } from '@/components/AiPending'
 import { LiveBrowserPanel } from '@/components/LiveBrowser'
+import { BackgroundWorkPanel } from '@/components/BackgroundWork'
 import { cn } from '@/lib/utils'
 import { useJobLogs, useJobs } from '@/lib/useJobs'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Switch } from '@/components/ui'
@@ -58,6 +59,7 @@ export function JobsPage() {
         <EmptyState icon={<ListChecks className="h-5 w-5" />} title="No searches yet">
           Start one from <Link to="/search" className="text-link hover:underline">New Search</Link>.
         </EmptyState>
+        <BackgroundWorkPanel />
       </>
     )
   }
@@ -95,6 +97,7 @@ export function JobsPage() {
         </Card>
         {current && <JobDetail job={current} />}
       </div>
+      <BackgroundWorkPanel />
     </>
   )
 }

@@ -325,5 +325,63 @@ export const MIGRATIONS: string[] = [
     at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );
   CREATE INDEX idx_status_changes_at ON status_changes(at);
+  `,
+
+  /* v12: shared foundation — background task queue, daily usage per source, source health,
+     business history snapshots, and a country on searches and businesses (existing rows: IN) */ `
+  CREATE TABLE tasks (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind         TEXT NOT NULL,
+    business_id  INTEGER REFERENCES businesses(id) ON DELETE CASCADE,
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    dedupe_key   TEXT UNIQUE,
+    status       TEXT NOT NULL DEFAULT 'queued',   -- queued | running | done | failed | cancelled
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3,
+    run_after    TEXT NOT NULL DEFAULT (datetime('now')),
+    last_error   TEXT,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX tasks_ready ON tasks(status, run_after);
+
+  CREATE TABLE source_usage (
+    source TEXT NOT NULL,
+    day    TEXT NOT NULL,                     -- YYYY-MM-DD, local time
+    count  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (source, day)
+  );
+
+  CREATE TABLE source_health (
+    source       TEXT PRIMARY KEY,
+    failures     INTEGER NOT NULL DEFAULT 0,  -- failures in a row
+    open_until   TEXT,                        -- ISO time; source paused until then
+    opened_count INTEGER NOT NULL DEFAULT 0,  -- how often it opened (pause doubles)
+    reason       TEXT,
+    last_error   TEXT,
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE business_snapshots (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    business_id       INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+    taken_at          TEXT NOT NULL DEFAULT (datetime('now')),
+    source            TEXT NOT NULL,          -- search | recheck | rival_refresh | reviews
+    rating            REAL,
+    review_count      INTEGER,
+    latest_review_at  TEXT,
+    has_website       INTEGER,
+    website_reachable INTEGER,
+    running_ads       INTEGER,
+    adlib_active_ads  INTEGER,
+    ig_active         INTEGER,
+    ig_followers      INTEGER
+  );
+  CREATE INDEX snapshots_biz_time ON business_snapshots(business_id, taken_at);
+
+  ALTER TABLE searches ADD COLUMN country TEXT;
+  ALTER TABLE businesses ADD COLUMN country TEXT;
+  UPDATE searches SET country = 'IN' WHERE country IS NULL;
+  UPDATE businesses SET country = 'IN' WHERE country IS NULL;
   `
 ]

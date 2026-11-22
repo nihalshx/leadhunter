@@ -5,6 +5,9 @@ import { useAiMode } from '@/lib/aiMode'
 import type { InstagramLoginStatus } from '@shared/instagram'
 import type { AppInfo } from '@shared/api'
 import type { AutoBackupStatus } from '@shared/backup'
+import { formatMoney } from '@shared/money'
+
+const CURRENCIES = ['INR', 'AED', 'SAR', 'QAR', 'OMR', 'KWD', 'BHD', 'USD', 'GBP', 'EUR', 'AUD', 'CAD', 'NZD', 'SGD', 'MYR', 'LKR', 'NPR', 'BDT', 'PKR', 'ZAR']
 import {
   PITCH_LANGUAGES,
   SCORING_LABELS,
@@ -672,6 +675,15 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
           <Field label="Website (on proposals)">
             <Input value={a.website} placeholder="youragency.in" onChange={(e) => update('agency', { website: e.target.value })} />
           </Field>
+          <Field label="Currency" hint="Used for your prices, proposals, deals and revenue.">
+            <Select value={a.currency} onChange={(e) => update('agency', { currency: e.target.value })}>
+              {CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c} — {formatMoney(1000, c)}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Logo (on proposals)">
             <LogoPicker />
           </Field>
@@ -685,7 +697,7 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
         </Grid>
         <div>
           <div className="mb-1 text-xs font-medium">Services you offer (starting price is optional)</div>
-          <p className="mb-2 text-xs text-muted-foreground">Prices fill in your proposals. Write monthly ones like “₹8,000/month”.</p>
+          <p className="mb-2 text-xs text-muted-foreground">Prices fill in your proposals. Write monthly ones like “{formatMoney(8000, a.currency)}/month”.</p>
           <div className="space-y-2">
             {a.services.map((sv, i) => (
               <div key={i} className="flex gap-2">
@@ -693,7 +705,7 @@ function AgencyTab({ s, update }: { s: AppSettings; update: Updater }) {
                 <Input
                   className="w-48"
                   value={sv.startingPrice}
-                  placeholder="e.g. ₹15,000"
+                  placeholder={`e.g. ${formatMoney(15000, a.currency)}`}
                   onChange={(e) => setService(i, { startingPrice: e.target.value })}
                 />
                 <Button

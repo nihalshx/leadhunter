@@ -1,5 +1,5 @@
 // AI usage & cost (idea from n8n's Nod): every request is recorded with its tokens;
-// cost is estimated from prices (free providers count as ₹0).
+// cost is estimated from prices (free providers count as zero).
 
 export interface AiUsageRow {
   provider: string

@@ -8,6 +8,7 @@ import { closeDatabase, openDatabase } from './db'
 import { getSettings } from './settings'
 import { registerIpc } from './ipc'
 import { initJobs } from './jobs/runner'
+import { initBackgroundWork } from './tasks'
 import { startSheetsTimer } from './sheets'
 import { initSchedules } from './schedules'
 import { initWebhooks } from './webhooks'
@@ -58,6 +59,7 @@ async function start(): Promise<void> {
   recoverMeetings()
   applyTheme()
   initJobs()
+  initBackgroundWork()
   startSheetsTimer()
   initSchedules()
   initWebhooks()

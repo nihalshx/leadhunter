@@ -12,6 +12,7 @@ import * as cheerio from 'cheerio'
 import type { BrokenLink, TrackingFlags, WebsiteAudit } from '@shared/website'
 import { extractSocials } from './social'
 import { defaultUserAgent, getWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
 import { mediaPath } from '../media'
 import { getSettings, getSecret } from '../settings'
 import { log } from '../logger'
@@ -315,13 +316,9 @@ async function checkLinks(links: string[]): Promise<{ checked: number; broken: B
 
 // ---------------- Render pass ----------------
 
-let webLock: Promise<unknown> = Promise.resolve()
-/** Only one audit uses the website browser at a time. */
+/** Only one audit uses the website browser at a time (shared lock, searches go first). */
 function withWebWindow<T>(fn: (win: BrowserWindow) => Promise<T>): Promise<T> {
-  const run = async () => fn(await getWindow('persist:web'))
-  const next = webLock.then(run, run)
-  webLock = next.catch(() => undefined)
-  return next
+  return withPartition('persist:web', async () => fn(await getWindow('persist:web')), 'Website')
 }
 
 /** Load a page; never throws. Returns false only if the browser ended on an error page. */

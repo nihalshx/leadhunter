@@ -163,6 +163,13 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  tasks: {
+    state: () => invoke('tasks:state'),
+    setPaused: (paused) => invoke('tasks:setPaused', paused),
+    retryFailed: () => invoke('tasks:retryFailed'),
+    testSource: (source) => invoke('tasks:testSource', source),
+    onState: (cb) => subscribe('tasks:state', cb)
+  },
   reviews: {
     get: (id) => invoke('reviews:get', id),
     start: (ids) => invoke('reviews:start', ids),

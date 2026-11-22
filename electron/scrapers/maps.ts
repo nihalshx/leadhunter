@@ -5,6 +5,7 @@ import type { BrowserWindow, Debugger } from 'electron'
 import type { BBox } from '@shared/jobs'
 import { MAPS, MAPS_FIELDS, MAPS_URL, PLACE_DOM_SCRIPT } from './selectors'
 import { getWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
 
 export interface MapsPlace {
   placeId: string | null
@@ -361,7 +362,11 @@ async function newGoogleSession(win: BrowserWindow): Promise<void> {
   await win.webContents.session.cookies.flushStore()
 }
 
-export async function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
+export function searchTile(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh = true): Promise<{ end: SearchEnd; seen: number }> {
+  return withPartition('persist:maps', () => searchTileInner(niche, tile, cb, allowFresh), 'Maps search')
+}
+
+async function searchTileInner(niche: string, tile: Tile, cb: SearchCallbacks, allowFresh: boolean): Promise<{ end: SearchEnd; seen: number }> {
   const win = await getWindow('persist:maps')
   await setConsentCookies(win)
   const dbg = await attachDebugger(win)
@@ -516,7 +521,11 @@ export interface PlaceDetails {
 }
 
 /** Open one place page and read its details from the page (backup path). */
-export async function readPlacePage(url: string): Promise<PlaceDetails | null> {
+export function readPlacePage(url: string): Promise<PlaceDetails | null> {
+  return withPartition('persist:maps', () => readPlacePageInner(url), 'Maps place')
+}
+
+async function readPlacePageInner(url: string): Promise<PlaceDetails | null> {
   const win = await getWindow('persist:maps')
   await setConsentCookies(win)
   await load(win, url.includes('hl=') ? url : url + (url.includes('?') ? '&' : '?') + 'hl=en')

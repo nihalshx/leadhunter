@@ -20,6 +20,7 @@ import type { CompetitorComparison } from './competitors'
 import type { WeeklyReport } from './report'
 import type { AutoBackupStatus } from './backup'
 import type { OnboardingStatus } from './onboarding'
+import type { BackgroundState } from './tasks'
 import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
@@ -238,6 +239,15 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** Background work: re-checks and refreshes that run between searches. */
+  tasks: {
+    state(): Promise<BackgroundState>
+    setPaused(paused: boolean): Promise<BackgroundState>
+    retryFailed(): Promise<BackgroundState>
+    /** Clear a paused source so it is tried again now. */
+    testSource(source: string): Promise<BackgroundState>
+    onState(cb: (s: BackgroundState) => void): () => void
   }
   reviews: {
     get(businessId: number): Promise<LeadReviews>

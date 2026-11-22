@@ -1,0 +1,37 @@
+// Background work (task queue) as the UI sees it.
+import type { TaskSource } from './settings'
+
+export interface SourceStatus {
+  source: TaskSource
+  label: string
+  usedToday: number
+  cap: number
+  /** Paused until this ISO time after failures or a "verify it's you" check. */
+  pausedUntil: string | null
+  reason: string | null
+  lastError: string | null
+}
+
+export interface BackgroundState {
+  paused: boolean
+  pauseDuringSearch: boolean
+  queued: number
+  running: number
+  failed: number
+  doneToday: number
+  byKind: { kind: string; label: string; queued: number; failed: number }[]
+  lastError: { kind: string; message: string; at: string } | null
+  sources: SourceStatus[]
+  /** Hidden browsers in use right now. */
+  browsers: { partition: string; busy: boolean; holder: string | null; waiting: number }[]
+}
+
+/** Plain names for task kinds (added as features register them). */
+export const TASK_KIND_LABELS: Record<string, string> = {
+  rival_refresh: 'Refresh rival ratings',
+  review_count: 'Read review counts',
+  ad_check: 'Check if running ads',
+  domain_age: 'Website age',
+  recheck_lead: 'Re-check a lead',
+  selftest: 'Daily self-test'
+}

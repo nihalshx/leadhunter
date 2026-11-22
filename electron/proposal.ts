@@ -12,7 +12,10 @@ import { getInsights } from './db/crm'
 import { getSettings } from './settings'
 import { compareCompetitors } from './competitors'
 import { log } from './logger'
-import { formatINR, parsePrice, type ProposalDraft, type ProposalInput, type ProposalItem, type ProposalRecord } from '@shared/deals'
+import { formatMoney, parsePrice } from '@shared/money'
+import { type ProposalDraft, type ProposalInput, type ProposalItem, type ProposalRecord } from '@shared/deals'
+
+const money = (n: number) => formatMoney(n, getSettings().agency.currency)
 
 /** One-line descriptions for the usual services (matched loosely by name). */
 const DESCRIPTIONS: [RegExp, string][] = [
@@ -116,7 +119,7 @@ function proposalHtml(b: Biz, input: ProposalInput, items: ProposalItem[], date:
     })
   const valid = new Date(date.getTime() + input.validDays * 86400000)
   const contact = [a.phone, a.email, a.website].map((x) => x.trim()).filter(Boolean)
-  const price = (i: ProposalItem) => (i.price ? `${formatINR(i.price)}${i.monthly ? '<span>/month</span>' : ''}` : '<span>On request</span>')
+  const price = (i: ProposalItem) => (i.price ? `${money(i.price)}${i.monthly ? '<span>/month</span>' : ''}` : '<span>On request</span>')
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: 'PJS'; src: url(${font400}) format('woff2'); font-weight: 400; }
   @font-face { font-family: 'PJS'; src: url(${font600}) format('woff2'); font-weight: 600 800; }
@@ -167,9 +170,9 @@ function proposalHtml(b: Biz, input: ProposalInput, items: ProposalItem[], date:
   <h2>What we suggest</h2>
   <table>${items.map((i) => `<tr><td class="name">${esc(i.name)}${i.description ? `<p>${esc(i.description)}</p>` : ''}</td><td class="price">${price(i)}</td></tr>`).join('')}</table>
   <div class="totals">
-    ${oneTime ? `<div class="box"><small>One-time</small><b>${formatINR(oneTime)}</b></div>` : ''}
-    ${monthly ? `<div class="box ${oneTime ? '' : 'dark'}"><small>Monthly</small><b>${formatINR(monthly)}</b></div>` : ''}
-    ${oneTime && monthly ? `<div class="box dark"><small>First month</small><b>${formatINR(oneTime + monthly)}</b></div>` : ''}
+    ${oneTime ? `<div class="box"><small>One-time</small><b>${money(oneTime)}</b></div>` : ''}
+    ${monthly ? `<div class="box ${oneTime ? '' : 'dark'}"><small>Monthly</small><b>${money(monthly)}</b></div>` : ''}
+    ${oneTime && monthly ? `<div class="box dark"><small>First month</small><b>${money(oneTime + monthly)}</b></div>` : ''}
   </div>
   <div class="next"><h2>Next steps</h2><ol>
     <li>Reply to this proposal or call us to confirm the services you want.</li>

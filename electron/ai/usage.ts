@@ -1,7 +1,8 @@
 // Records every AI request (provider, model, tokens, success) and estimates cost from prices.
-// Free providers (Gemini free tier, Groq, Ollama, OpenRouter ":free" models) count as ₹0
+// Free providers (Gemini free tier, Groq, Ollama, OpenRouter ":free" models) count as zero
 // unless you enter a price yourself. A model without a known price shows "no price".
 
+import { formatMoney } from '@shared/money'
 import { getDb } from '../db'
 import { DailyLimitError } from './limiter'
 import { getSettings } from '../settings'
@@ -11,7 +12,7 @@ import type { AiUsageCall, AiUsageRow, AiUsageSummary } from '@shared/aiUsage'
 /** Treated like a used-up daily quota: the rest of the job uses templates and is marked "AI pending". */
 export class BudgetError extends DailyLimitError {
   constructor(public budgetInr: number) {
-    super(`This month's AI budget (₹${budgetInr}) is used up. The rest uses template pitches; raise the budget in Settings → AI usage & budget, or wait for next month.`)
+    super(`This month's AI budget (${formatMoney(budgetInr, getSettings().agency.currency)}) is used up. The rest uses template pitches; raise the budget in Settings → AI usage & budget, or wait for next month.`)
   }
 }
 

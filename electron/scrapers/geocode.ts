@@ -34,10 +34,11 @@ interface NominatimItem {
   boundingbox: [string, string, string, string]
   addresstype?: string
   type?: string
+  address?: { country_code?: string }
 }
 
 async function nominatim(params: Record<string, string>): Promise<GeocodeResult[]> {
-  const url = `${ENDPOINT}?${new URLSearchParams({ format: 'jsonv2', limit: '5', ...params })}`
+  const url = `${ENDPOINT}?${new URLSearchParams({ format: 'jsonv2', limit: '5', addressdetails: '1', ...params })}`
   const res = await politeFetch(url)
   if (!res.ok) {
     log.warn(`Geocoding failed: HTTP ${res.status}`)
@@ -49,7 +50,8 @@ async function nominatim(params: Record<string, string>): Promise<GeocodeResult[
     lat: Number(it.lat),
     lng: Number(it.lon),
     bbox: it.boundingbox.map(Number) as BBox,
-    kind: it.addresstype || it.type || ''
+    kind: it.addresstype || it.type || '',
+    country: it.address?.country_code ? it.address.country_code.toUpperCase() : undefined
   }))
 }
 

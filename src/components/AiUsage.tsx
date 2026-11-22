@@ -1,5 +1,7 @@
 // Settings → AI usage & budget, and the "Picture reviews" model choice on the AI models tab.
 
+import { formatMoneyPrecise } from '@shared/money'
+import { useMoney } from '@/lib/money'
 import { useEffect, useState } from 'react'
 import { Download, Eye, KeyRound, Loader2 } from 'lucide-react'
 import type { AppSettings, AiPrice } from '@shared/settings'
@@ -12,7 +14,6 @@ import { Badge, Button, Card, CardBody, CardHeader, Field, Input, Select } from 
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
 
-const inr = (n: number) => `₹${n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString('en-IN')}`
 const usd = (n: number) => `$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`
 /** Every day of this month up to today, as YYYY-MM-DD. */
 function monthDays(month: string): string[] {
@@ -100,6 +101,8 @@ export function VisionCard({ s, update, dirty }: { s: AppSettings; update: Updat
 
 /** Settings → AI usage & budget. */
 export function AiUsageTab({ s, update }: { s: AppSettings; update: Updater }) {
+  const { currency, symbol } = useMoney()
+  const inr = (n: number) => formatMoneyPrecise(n, currency)
   const toast = useToast()
   const [sum, setSum] = useState<AiUsageSummary | null>(null)
   useEffect(() => {
@@ -184,10 +187,10 @@ export function AiUsageTab({ s, update }: { s: AppSettings; update: Updater }) {
       <Card>
         <CardHeader title="Monthly budget" description="Click Save changes at the top after changing these." />
         <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Stop paid AI for the month at (₹)" hint="0 = no limit. Free models (Gemini free tier, Groq, Ollama, OpenRouter :free) keep working.">
+          <Field label={`Stop paid AI for the month at (${symbol})`} hint="0 = no limit. Free models (Gemini free tier, Groq, Ollama, OpenRouter :free) keep working.">
             <Input type="number" min={0} value={s.ai.monthlyBudgetInr} onChange={(e) => update('ai', { monthlyBudgetInr: Math.max(0, Number(e.target.value) || 0) })} />
           </Field>
-          <Field label="Rupees per US dollar" hint="Providers price in dollars; used to show costs in ₹.">
+          <Field label={`${currency} per US dollar`} hint={`Providers price in dollars; used to show costs in ${currency}.`}>
             <Input type="number" min={1} step="0.01" value={s.ai.usdToInr} onChange={(e) => update('ai', { usdToInr: Math.max(1, Number(e.target.value) || 88) })} />
           </Field>
         </CardBody>
@@ -196,7 +199,7 @@ export function AiUsageTab({ s, update }: { s: AppSettings; update: Updater }) {
       <Card>
         <CardHeader
           title="Models used and their prices"
-          description="Prices in US$ per 1 million tokens, from your provider's pricing page. Free providers count as ₹0 unless you enter a price (e.g. a paid Gemini key)."
+          description="Prices in US$ per 1 million tokens, from your provider's pricing page. Free providers count as zero unless you enter a price (e.g. a paid Gemini key)."
         />
         <CardBody className="pt-2">
           {sum.byModel.length ? (

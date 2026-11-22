@@ -4,7 +4,8 @@
 
 import { getDb } from './db'
 import { getActivity } from './activity'
-import { formatINR } from '@shared/deals'
+import { formatMoney } from '@shared/money'
+import { getSettings } from './settings'
 import type { WeekNumbers, WeeklyReport } from '@shared/report'
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -55,6 +56,8 @@ function numbers(from: string, to: string): WeekNumbers {
   }
 }
 
+const money = (n: number) => formatMoney(n, getSettings().agency.currency)
+
 const fmtDay = (s: string, opts: Intl.DateTimeFormatOptions) => new Date(s + 'T12:00').toLocaleDateString('en-IN', opts)
 
 export function weeklyReport(offset = 0): WeeklyReport {
@@ -85,8 +88,8 @@ export function weeklyReport(offset = 0): WeeklyReport {
   const moved = [now.interested && `${now.interested} interested`, now.meetingSet && `${plural(now.meetingSet, 'meeting')} set`, now.won && `${now.won} won`].filter(Boolean)
   if (moved.length) highlights.push(`Leads moved forward: ${moved.join(', ')}.`)
   if (now.wonOneTime || now.wonMonthly)
-    highlights.push(`New business: ${[now.wonOneTime && `${formatINR(now.wonOneTime)} one-time`, now.wonMonthly && `${formatINR(now.wonMonthly)}/month`].filter(Boolean).join(' + ')}.`)
-  if (now.proposals) highlights.push(`${plural(now.proposals, 'proposal')} sent${now.proposalValue ? ` (${formatINR(now.proposalValue)})` : ''}.`)
+    highlights.push(`New business: ${[now.wonOneTime && `${money(now.wonOneTime)} one-time`, now.wonMonthly && `${money(now.wonMonthly)}/month`].filter(Boolean).join(' + ')}.`)
+  if (now.proposals) highlights.push(`${plural(now.proposals, 'proposal')} sent${now.proposalValue ? ` (${money(now.proposalValue)})` : ''}.`)
   if (now.newLeads) highlights.push(`${plural(now.newLeads, 'new lead')} found${now.searches ? ` in ${plural(now.searches, 'search')}` : ''}.`)
   if (best && best.c > 1) highlights.push(`Best day: ${fmtDay(best.d, { weekday: 'long' })} with ${best.c} calls.`)
   if (streak > 1) highlights.push(`Current streak: ${streak} days in a row.`)

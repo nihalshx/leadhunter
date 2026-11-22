@@ -2,6 +2,7 @@
 
 import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/max'
 import type { PhoneType } from '@shared/leads'
+import { DEFAULT_COUNTRY } from '@shared/money'
 
 export interface NormalisedPhone {
   raw: string
@@ -10,10 +11,10 @@ export interface NormalisedPhone {
   type: PhoneType
 }
 
-export function normalisePhone(raw: string | null | undefined, defaultRegion = 'IN'): NormalisedPhone | null {
+export function normalisePhone(raw: string | null | undefined, defaultRegion: string = DEFAULT_COUNTRY): NormalisedPhone | null {
   if (!raw || !raw.trim()) return null
   const cleaned = raw.trim()
-  const parsed = parsePhoneNumberFromString(cleaned, (defaultRegion || 'IN').toUpperCase() as CountryCode)
+  const parsed = parsePhoneNumberFromString(cleaned, (defaultRegion || DEFAULT_COUNTRY).toUpperCase() as CountryCode)
   if (!parsed || !parsed.isPossible()) return null
   const numberType = parsed.getType()
   let type: PhoneType = 'unknown'

@@ -23,7 +23,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | Step | What | Status |
 |---|---|---|
 | 1 | Tests that lock in today's behaviour + CI gate (R4) | built — owner testing |
-| 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | |
+| 2 | Shared foundation: task queue, browser lock, circuit breaker, snapshots, country/money helpers (Step 0, R5) | built |
 | 3 | Scraping limits: list-only refresh, hot-lead focus, caches, backoff, usage meter (R1) | |
 | 4 | Signed remote selectors + layered extraction + daily self-test (R10) | |
 | 5 | Feature 1: exclusion list + do-not-call import | |
@@ -41,6 +41,24 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 2 — shared foundation (built)
+
+- **Browser lock** (`electron/tasks/lock.ts`): one user per hidden browser (`persist:maps`, `persist:web`,
+  `persist:instagram`, `persist:reviews`). Searches run at high priority, so they jump ahead of waiting background
+  work. Re-entrant, and always released on errors.
+- **Task queue** (`electron/tasks/queue.ts`, table `tasks`): survives restarts, dedupe key, retry after 1 → 5 → 30 min
+  (±20 %), then *failed*. Crash recovery puts *running* back to *queued*. Daily caps per source (`source_usage`,
+  Settings `tasks.caps`); when a cap is reached the task moves to tomorrow. Global pause, and "hold while a search runs".
+- **Source health** (`electron/tasks/health.ts`, table `source_health`): pause after 5 failures in a row or straight away
+  on a "verify it's you" page. 6 h, doubling up to 48 h; desktop + Telegram alert; "Test now" clears it.
+  Google Maps blocks during a search and Google review checks feed it.
+- **Snapshots** (`electron/snapshots.ts`, table `business_snapshots`): saved after scoring in every search/re-check and
+  after each review read, only when something changed; older than 12 months → one per month.
+- **Country & money** (`shared/money.ts`): currency setting (Agency profile), per-country formatting, country stored on
+  searches and businesses (from the map lookup), used for phone parsing. Tests forbid hard-coded ₹ / `'IN'`.
+- **Jobs → Background work** panel: waiting/failed counts, Retry failed, today's use per source, paused sources with
+  "Test now", browsers in use, pause switch.
 
 ## Step 1 — what is tested (`npm test`)
 

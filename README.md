@@ -259,6 +259,18 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Background work (Jobs page)
+
+Some small checks run slowly in the background between searches (for example, refreshing a rival's rating).
+Open **Jobs** and scroll to **Background work** to see them:
+
+- **Waiting / done today / failed**: press **Retry failed** to try failed ones again.
+- **Today's use of outside sources**: NextLead keeps a daily limit for each site so it never asks too much.
+  When a limit is reached, the rest waits until tomorrow.
+- **Paused sources**: if a site keeps failing or shows a "verify it's you" page, NextLead leaves it alone for
+  6 hours (longer if it happens again) and tells you. Press **Test now** to try straight away.
+- Searches always go first. Turn the switch off to stop background work completely.
+
 ### Proposals (PDF)
 
 First fill in **Settings → Agency profile**: agency name, phone, email, website, your logo, and a

@@ -21,6 +21,7 @@ interface Place {
   name: string
   lat: number
   lng: number
+  country?: string
   bbox: BBox
 }
 
@@ -84,7 +85,7 @@ export function NewSearchPage() {
   function choose(r: GeocodeResult) {
     // Very small boxes (a single building) are widened to about 2 km around the point.
     const bbox = spanKm(r.bbox) < 1.5 ? bboxAround(r.lat, r.lng, 1) : r.bbox
-    setPlace({ name: r.displayName, lat: r.lat, lng: r.lng, bbox })
+    setPlace({ name: r.displayName, lat: r.lat, lng: r.lng, bbox, country: r.country })
   }
 
   function applyManual() {
@@ -110,6 +111,7 @@ export function NewSearchPage() {
         lat: place.lat,
         lng: place.lng,
         bbox: place.bbox,
+        country: place.country,
         maxResults,
         area,
         stages: { website: checkWebsites, instagram: checkInstagram, ai: useAi && !!aiKey },

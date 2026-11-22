@@ -12,7 +12,8 @@ import { AiPendingButton } from '@/components/AiPending'
 import { MeetingsCard } from '@/components/Meetings'
 import { ActivityGrid, HeatLegend, StreakStats } from '@/components/ActivityChart'
 import { useActivity } from '@/lib/activity'
-import { formatINR, type RevenueSummary } from '@shared/deals'
+import type { RevenueSummary } from '@shared/deals'
+import { useMoney } from '@/lib/money'
 import { WeeklyReportCard } from '@/components/WeeklyReport'
 import { GettingStartedCard } from '@/components/Onboarding'
 
@@ -180,10 +181,10 @@ function ActivityCard() {
   )
 }
 
-const short = (n: number) => (n >= 100000 ? `₹${+(n / 100000).toFixed(1)}L` : n >= 1000 ? `₹${+(n / 1000).toFixed(1)}k` : `₹${n}`)
 
 /** Money from deals you won: this month, monthly recurring, all-time, and what converts best. */
 function RevenueCard() {
+  const { fmt: money, short } = useMoney()
   const [r, setR] = useState<RevenueSummary | null>(null)
   useEffect(() => {
     const load = () => void api.deals.revenue().then(setR)
@@ -233,7 +234,7 @@ function RevenueCard() {
           {stats.map((x) => (
             <div key={x.label} className="rounded-xl bg-muted p-3.5">
               <div className="label-caps">{x.label}</div>
-              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{formatINR(x.value)}</div>
+              <div className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{money(x.value)}</div>
             </div>
           ))}
         </div>
@@ -246,7 +247,7 @@ function RevenueCard() {
               <Tooltip
                 cursor={{ fill: 'var(--muted)' }}
                 contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12, color: 'var(--foreground)' }}
-                formatter={(v, name) => [formatINR(Number(v)), name === 'recurring' ? 'Monthly' : 'One-time']}
+                formatter={(v, name) => [money(Number(v)), name === 'recurring' ? 'Monthly' : 'One-time']}
               />
               <Bar dataKey="recurring" stackId="a" fill="var(--primary)" maxBarSize={36} isAnimationActive={false} />
               <Bar dataKey="oneTime" stackId="a" fill="var(--heat-2)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />

@@ -1,0 +1,105 @@
+// Jobs → Background work: the queue of small re-checks that run between searches,
+// how much of each outside source was used today, and which sources are paused.
+import { useEffect, useState } from 'react'
+import { Activity, PauseCircle, RotateCcw } from 'lucide-react'
+import type { BackgroundState } from '@shared/tasks'
+import { api } from '@/lib/api'
+import { Badge, Button, Card, CardBody, CardHeader, Switch } from '@/components/ui'
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+
+export function BackgroundWorkPanel() {
+  const [s, setS] = useState<BackgroundState | null>(null)
+  useEffect(() => {
+    void api.tasks.state().then(setS)
+    const off = api.tasks.onState(setS)
+    const t = setInterval(() => void api.tasks.state().then(setS), 15_000)
+    return () => {
+      off()
+      clearInterval(t)
+    }
+  }, [])
+  if (!s) return null
+  const busy = s.browsers.filter((b) => b.busy)
+  return (
+    <Card className="mt-6">
+      <CardHeader
+        icon={<Activity className="h-4 w-4" />}
+        title="Background work"
+        description="Small re-checks (rival ratings, ads, review counts) that run slowly between searches. Searches always go first."
+        action={<Switch checked={!s.paused} onChange={(on) => void api.tasks.setPaused(!on).then(setS)} label={s.paused ? 'Paused' : 'On'} />}
+      />
+      <CardBody className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge>{s.queued} waiting</Badge>
+          {s.running > 0 && <Badge tone="primary">{s.running} running</Badge>}
+          <Badge tone="success">{s.doneToday} done today</Badge>
+          {s.failed > 0 && (
+            <>
+              <Badge tone="danger">{s.failed} failed</Badge>
+              <Button size="sm" variant="outline" onClick={() => void api.tasks.retryFailed().then(setS)}>
+                <RotateCcw className="h-3.5 w-3.5" /> Retry failed
+              </Button>
+            </>
+          )}
+          {busy.map((b) => (
+            <Badge key={b.partition} tone="warning">
+              {b.holder || b.partition.replace('persist:', '')} browser busy{b.waiting ? ` · ${b.waiting} waiting` : ''}
+            </Badge>
+          ))}
+        </div>
+        {s.byKind.length > 0 && (
+          <ul className="text-sm text-muted-foreground">
+            {s.byKind.map((k) => (
+              <li key={k.kind}>
+                {k.label}: {k.queued} waiting{k.failed ? `, ${k.failed} failed` : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+        {s.lastError && (
+          <p className="text-xs text-muted-foreground">
+            Last problem ({when(s.lastError.at + 'Z')}): {s.lastError.message}
+          </p>
+        )}
+        <div>
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Today's use of outside sources</div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {s.sources.map((src) => {
+              const pct = src.cap > 0 ? Math.min(100, Math.round((src.usedToday / src.cap) * 100)) : 0
+              return (
+                <div key={src.source} className="rounded-lg border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{src.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {src.usedToday} / {src.cap} today
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className={pct >= 100 ? 'h-full bg-amber-500' : 'h-full bg-foreground/70'} style={{ width: `${pct}%` }} />
+                  </div>
+                  {src.pausedUntil && (
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-amber-600 dark:text-amber-400">
+                        <PauseCircle className="mr-1 inline h-3.5 w-3.5" />
+                        Paused until {when(src.pausedUntil)}. {src.reason}
+                      </span>
+                      <Button size="sm" variant="outline" onClick={() => void api.tasks.testSource(src.source).then(setS)}>
+                        Test now
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <Switch
+          checked={s.pauseDuringSearch}
+          onChange={(v) => void api.settings.save({ tasks: { pauseDuringSearch: v } }).then(() => api.tasks.state().then(setS))}
+          label="Hold background work while a search runs"
+        />
+      </CardBody>
+    </Card>
+  )
+}

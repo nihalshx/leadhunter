@@ -1,6 +1,7 @@
 // First-run guide (a short setup wizard on a fresh install) and the Getting started checklist
 // on Home. Everything here can also be done later in Settings.
 
+import { formatMoney } from '@shared/money'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, ExternalLink, Loader2, Rocket, Sparkles, X } from 'lucide-react'
@@ -184,13 +185,13 @@ function Wizard({ initial, onClose }: { initial: AppSettings; onClose: () => voi
             <>
               <div>
                 <h2 className="text-xl font-bold tracking-tight">Your services and prices</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Starting prices fill in your proposals. Leave empty to show “on request”. Write monthly ones like “₹8,000/month”.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Starting prices fill in your proposals. Leave empty to show “on request”. Write monthly ones like “{formatMoney(8000, a.currency)}/month”.</p>
               </div>
               <div className="space-y-2">
                 {a.services.map((x, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{x.name}</span>
-                    <Input className="w-44" value={x.startingPrice} placeholder="e.g. ₹15,000" onChange={(e) => setService(i, e.target.value)} />
+                    <Input className="w-44" value={x.startingPrice} placeholder={`e.g. ${formatMoney(15000, a.currency)}`} onChange={(e) => setService(i, e.target.value)} />
                   </div>
                 ))}
               </div>

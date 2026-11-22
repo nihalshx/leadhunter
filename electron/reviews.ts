@@ -2,6 +2,9 @@
 // work out what they say, save it, and re-score the lead. One run at a time, with human-like
 // pauses and a daily cap.
 
+import { takeSnapshot } from './snapshots'
+import { recordCheck, recordFailure, recordSuccess } from './tasks/health'
+import { bumpUsage } from './tasks/queue'
 import { BrowserWindow } from 'electron'
 import { getDb } from './db'
 import { scoreBusiness } from './db/crm'
@@ -36,6 +39,7 @@ function save(businessId: number, status: 'ok' | 'no_reviews' | 'error', reviews
          insights_json = excluded.insights_json, checked_at = excluded.checked_at`
     )
     .run(businessId, status, error, JSON.stringify(reviews), insights ? JSON.stringify(insights) : null)
+  if (status !== 'error') takeSnapshot(businessId, 'reviews')
 }
 
 /** Read and analyse one lead's reviews. Throws NotSignedInError / GoogleCheckError (the run stops on those). */
@@ -53,10 +57,14 @@ export async function readLeadReviews(businessId: number): Promise<LeadReviews> 
     // Signed in, Google shows the real review count and stars: keep the lead's numbers up to date.
     if (r.total != null) getDb().prepare('UPDATE businesses SET review_count = ? WHERE id = ?').run(r.total, businessId)
     if (r.avg != null) getDb().prepare('UPDATE businesses SET rating = ? WHERE id = ?').run(r.avg, businessId)
+    recordSuccess('maps_reviews')
+    bumpUsage('maps_reviews')
     if (!r.reviews.length) save(businessId, 'no_reviews', [], null, null)
     else save(businessId, 'ok', r.reviews, await reviewInsights(b.name, b.category, r.reviews), null)
   } catch (err) {
+    if (err instanceof GoogleCheckError) recordCheck('maps_reviews', err.message)
     if (err instanceof NotSignedInError || err instanceof GoogleCheckError) throw err
+    recordFailure('maps_reviews', (err as Error).message)
     log.warn(`Reading reviews failed for ${b.name}`, (err as Error).message)
     save(businessId, 'error', [], null, (err as Error).message.slice(0, 300))
   }

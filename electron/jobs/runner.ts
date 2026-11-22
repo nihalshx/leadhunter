@@ -3,6 +3,7 @@
 // Progress is saved in the database after every step, so a job can be paused,
 // cancelled, or resumed after the app is closed or crashes.
 
+import { DEFAULT_COUNTRY } from '@shared/money'
 import { BrowserWindow } from 'electron'
 import { emitEvent } from '../events'
 import { scheduledRunFinished } from '../schedules'
@@ -28,6 +29,9 @@ import {
   savePlace,
   unlinkFromSearch
 } from '../db/leads'
+import { takeSnapshot } from '../snapshots'
+import { PRIORITY, runWithPriority } from '../tasks/lock'
+import { recordCheck } from '../tasks/health'
 import { BlockedError, LayoutError, planTiles, readPlacePage, searchArea, type MapsPlace, type Tile } from '../scrapers/maps'
 import { geocode } from '../scrapers/geocode'
 import { randomBetween, showWindow, sleep } from '../scrapers/browser'
@@ -164,7 +168,7 @@ function kick(): void {
   if (running) return
   const id = nextQueuedSearch()
   if (id == null) return
-  void run(id)
+  void runWithPriority(PRIORITY.search, () => run(id))
 }
 
 function checkpoint(job: Running): void {
@@ -298,6 +302,7 @@ function saveCounts(job: Running, c: JobCounts): void {
 /** Turn Google blocks and layout changes into a paused job that asks the owner for help. */
 function asAttention(err: unknown): never {
   if (err instanceof BlockedError) {
+    recordCheck('maps', err.message)
     revealForAttention('persist:maps')
     throw new AttentionPause({
       kind: 'captcha',
@@ -309,6 +314,12 @@ function asAttention(err: unknown): never {
     throw new AttentionPause({ kind: 'layout', message: err.message })
   }
   throw err
+}
+
+/** The search's country (from the map lookup), else the default region in Settings. */
+function searchCountry(id: number): string {
+  const c = getDb().prepare('SELECT country FROM searches WHERE id = ?').pluck().get(id) as string | null
+  return (c || getSettings().scraping.defaultRegion || DEFAULT_COUNTRY).toUpperCase()
 }
 
 // ---------------- Stage: geocode ----------------
@@ -324,8 +335,8 @@ async function stageGeocode(job: Running): Promise<void> {
   const input = { ...rec.input, lat: best.lat, lng: best.lng, bbox: best.bbox, resolvedName: best.displayName }
   updateSearch(job.id, { progress: { ...rec.progress } })
   getDb()
-    .prepare('UPDATE searches SET lat = ?, lng = ?, bbox_json = ?, resolved_name = ?, options_json = ? WHERE id = ?')
-    .run(best.lat, best.lng, JSON.stringify(best.bbox), best.displayName, JSON.stringify(input), job.id)
+    .prepare('UPDATE searches SET lat = ?, lng = ?, bbox_json = ?, resolved_name = ?, options_json = ?, country = COALESCE(?, country) WHERE id = ?')
+    .run(best.lat, best.lng, JSON.stringify(best.bbox), best.displayName, JSON.stringify(input), best.country ?? null, job.id)
   jobLog(job.id, `Location: ${best.displayName}`)
 }
 
@@ -357,7 +368,7 @@ async function stageMapsSearch(job: Running): Promise<void> {
   if (rec.progress.mapsDone) return
   setStage(job, 'maps_search')
   const settings = getSettings()
-  const region = settings.scraping.defaultRegion || 'IN'
+  const region = searchCountry(job.id)
 
   let tiles: Tile[] = rec.progress.tiles
   if (!tiles?.length) {
@@ -448,7 +459,7 @@ async function stagePlaceDetails(job: Running): Promise<void> {
   setStage(job, 'place_details')
   const rec = getSearchRecord(job.id)!
   const settings = getSettings()
-  const region = settings.scraping.defaultRegion || 'IN'
+  const region = searchCountry(job.id)
   const pending = pendingDetails(job.id)
   const c = counts(job)
   const dc = detailsCounts(job.id)
@@ -506,7 +517,7 @@ async function stageWebsiteAudit(job: Running): Promise<void> {
   const rec = getSearchRecord(job.id)!
   if (rec.input.stages?.website === false) return
   setStage(job, 'website_audit')
-  const region = getSettings().scraping.defaultRegion || 'IN'
+  const region = searchCountry(job.id)
   const pending = pendingWebsiteAudits(job.id)
   const recheck = rec.input.kind === 'recheck'
   const keepAiReview = recheck && !rec.input.stages.ai
@@ -554,6 +565,7 @@ function stageScoring(job: Running): void {
   const ids = pendingScoring(job.id)
   for (const id of ids) {
     scoreBusiness(id)
+    takeSnapshot(id, getSearchRecord(job.id)!.input.kind === 'recheck' ? 'recheck' : 'search')
     markScoringDone(job.id, id)
   }
   if (ids.length) jobLog(job.id, `Scored ${ids.length} businesses as sales opportunities`)

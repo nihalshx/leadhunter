@@ -83,18 +83,4 @@ export interface ProposalRecord {
   exists: boolean
 }
 
-/** "₹15,000", "15000/month", "₹8,000 per month", "8k pm" → { price, monthly }. */
-export function parsePrice(text: string): { price: number; monthly: boolean } {
-  const t = String(text ?? '')
-    .toLowerCase()
-    .replace(/,/g, '')
-  const monthly = /(\/\s*m(onth|o)?\b|per\s*month|\bpm\b|monthly|a month|\/mth)/.test(t)
-  const m = t.match(/(\d+(?:\.\d+)?)\s*(k|lakh|lac|l)?\b/)
-  if (!m) return { price: 0, monthly }
-  let n = parseFloat(m[1])
-  if (m[2] === 'k') n *= 1000
-  else if (m[2] && /^l/.test(m[2])) n *= 100000
-  return { price: Math.round(n), monthly }
-}
-
-export const formatINR = (n: number) => '₹' + Math.round(n || 0).toLocaleString('en-IN')
+export { formatINR, parsePrice } from './money'

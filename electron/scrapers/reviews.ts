@@ -5,6 +5,7 @@
 
 import type { BrowserWindow } from 'electron'
 import { getWindow, showWindow, sleep } from './browser'
+import { withPartition } from '../tasks/lock'
 import { MAPS, REVIEWS, REVIEWS_DOM_SCRIPT } from './selectors'
 import { getDb } from '../db'
 import { getSettings } from '../settings'
@@ -136,7 +137,11 @@ export interface ReadReviewsResult {
 }
 
 /** Open a place and read its newest reviews (up to `max`). */
-export async function readGoogleReviews(mapsUrl: string, max = 20): Promise<ReadReviewsResult> {
+export function readGoogleReviews(mapsUrl: string, max = 20): Promise<ReadReviewsResult> {
+  return withPartition('persist:reviews', () => readGoogleReviewsInner(mapsUrl, max), 'Google reviews')
+}
+
+async function readGoogleReviewsInner(mapsUrl: string, max: number): Promise<ReadReviewsResult> {
   if (!(await googleSignedIn())) throw new NotSignedInError()
   const w = await win()
   const url = mapsUrl.includes('hl=') ? mapsUrl : mapsUrl + (mapsUrl.includes('?') ? '&' : '?') + 'hl=en'
