@@ -22,6 +22,17 @@ import type { AutoBackupStatus } from './backup'
 import type { OnboardingStatus } from './onboarding'
 import type { BackgroundState } from './tasks'
 import type { ExclusionKind, ExclusionRule } from './exclusions'
+import type { EstimateResult } from './estimate'
+
+export interface EstimateView {
+  result: EstimateResult | null
+  computedAt: string | null
+  money: boolean
+  lowText: string | null
+  rangeText: string | null
+  comparison: string | null
+  calibratedFrom: number
+}
 import type { LeadReviews, ReviewRunState, ReviewsLoginStatus } from './reviews'
 import type { Sequence, SequenceRunView, SequenceStep, SequenceTask } from './sequences'
 import type { Deal, ProposalDraft, ProposalInput, ProposalRecord, RevenueSummary } from './deals'
@@ -240,6 +251,17 @@ export interface NextLeadApi {
   competitors: {
     /** Similar businesses nearby (from your own data) and who is doing better. */
     get(businessId: number): Promise<CompetitorComparison | null>
+  }
+  /** "Money left on the table" estimate (comparison first; money only at high confidence). */
+  estimate: {
+    get(businessId: number): Promise<EstimateView>
+    recompute(businessId: number): Promise<EstimateView>
+    /** After the inputs changed. Returns how many leads have an estimate. */
+    recomputeAll(): Promise<number>
+    testList(): Promise<{ id: number; name: string; area: string | null; view: EstimateView }[]>
+    verdict(businessId: number, v: 'too_high' | 'ok' | 'too_low'): Promise<{ id: number; name: string; area: string | null; view: EstimateView }[]>
+    /** A client told you about how many customers they get a month. */
+    calibrate(businessId: number, customersPerMonth: number): Promise<{ saved: boolean; niche: string | null; answers: number }>
   }
   /** Never-pitch list: clients, chains, do-not-call numbers. Excluding hides; it never deletes. */
   exclusions: {

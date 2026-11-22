@@ -259,6 +259,19 @@ version (no lead, note or call may be lost) and the Excel export. The GitHub bui
 installers, so a change that breaks something never reaches a download. `docs/roadmap-v4.md` lists what
 is being built next.
 
+### Customers going to rivals (estimate)
+
+On a lead's page, **Customers going to rivals** compares how fast the lead gets new Google reviews with the busiest
+similar businesses nearby, for example *"Rivals nearby get about 3× more new reviews a month (14 vs 4)"*.
+
+- Money (for example *about ₹40,000–₹90,000 a month*) is shown only when NextLead is confident. That needs reviews read
+  for the lead and 3 rivals, **and** 3 of your own clients' real numbers. When you mark a lead **Won**, NextLead asks
+  "about how many customers do they get per month?". Answering makes every estimate more honest.
+- Pitches only ever use the low end ("could be at least ₹40,000 a month") and offer to show the working. Press
+  **How is this worked out?** to see every number.
+- **Settings → Estimate inputs**: the value of one customer for each kind of business, switches to hide money, and
+  **Test on businesses you know** to say whether estimates feel too high or too low.
+
 ### Proof for every problem
 
 Each problem on a lead's page now shows **how sure** NextLead is (green = sure, amber = fairly sure, grey = unsure),

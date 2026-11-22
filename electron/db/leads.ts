@@ -1,5 +1,6 @@
 // Saving businesses found on Google Maps, with dedupe by place and by phone number.
 
+import { getSettings } from '../settings'
 import { adsState, type AdCheck } from '../evidence'
 import { getDb } from './index'
 import { normalisePhone } from '../phone'
@@ -176,6 +177,9 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  est_low: number | null
+  est_cur: string | null
+  est_conf: string | null
   adlib: string | null
   adtr: string | null
   excluded_reason: string | null
@@ -220,6 +224,7 @@ export function listLeads(): LeadRow[] {
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
          b.maps_url, b.created_at, b.excluded_reason, c.status,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
+         le.low AS est_low, le.currency AS est_cur, le.confidence AS est_conf,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
@@ -236,10 +241,13 @@ export function listLeads(): LeadRow[] {
        LEFT JOIN crm c ON c.business_id = b.id
        LEFT JOIN lead_insights li ON li.business_id = b.id
        LEFT JOIN website_audits wa ON wa.business_id = b.id
+       LEFT JOIN lead_estimates le ON le.business_id = b.id
        LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id ORDER BY is_primary DESC, id LIMIT 1)
        ORDER BY b.id DESC`
     )
     .all() as LeadDbRow[]
+  const est = getSettings().estimate
+  const hidden = (cat: string | null) => est.hideMoney || est.hiddenNiches.some((n) => n.trim() && (cat ?? '').toLowerCase().includes(n.trim().toLowerCase()))
   return rows.map((r) => {
     const phone = r.e164 ? normalisePhone(r.e164) : null
     let audit: { reachable?: boolean; viewport?: boolean; runningAds?: boolean } | null = null
@@ -252,6 +260,8 @@ export function listLeads(): LeadRow[] {
     return {
       websiteStatus,
       excludedReason: r.excluded_reason ?? null,
+      estimateLow: r.est_conf === 'high' && r.est_low != null && !hidden(r.category) ? r.est_low : null,
+      estimateCurrency: r.est_cur ?? null,
       mobileFriendly: websiteStatus === 'ok' ? !!audit?.viewport : null,
       runningAds: websiteStatus === 'ok' ? !!audit?.runningAds : null,
       adsState: adsState({ website: websiteStatus === 'ok' ? (audit as WebsiteAudit) : null, adLibrary: adRow(r.adlib), adsTransparency: adRow(r.adtr) }),

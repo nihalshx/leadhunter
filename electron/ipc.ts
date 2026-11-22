@@ -40,6 +40,7 @@ import { weeklyReport } from './report'
 import { backupFolder, backupStatus, openBackupFolder, runBackup } from './autoBackup'
 import { onboardingStatus } from './onboarding'
 import { compareCompetitors } from './competitors'
+import { calibrateFromClient, computeEstimate, estimateTestList, getEstimate, recomputeAllEstimates, recordEstimateVerdict } from './estimate'
 import { addExclusion, excludeLead, exclusionCounts, importExclusions, listExclusions, removeExclusion, unexcludeLead } from './exclusions'
 import { EXCLUSION_KINDS, type ExclusionKind } from '@shared/exclusions'
 import { backgroundState, runSelfTestNow, retryFailedTasks, setBackgroundPaused, testSourceNow } from './tasks'
@@ -318,6 +319,16 @@ export function registerIpc(onSettingsChanged: () => void): void {
   })
   handle('onboarding:status', () => onboardingStatus())
   handle('competitors:get', (id: number) => compareCompetitors(Number(id)))
+  handle('estimate:get', (id: number) => getEstimate(Number(id)))
+  handle('estimate:recompute', (id: number) => (computeEstimate(Number(id)), getEstimate(Number(id))))
+  handle('estimate:recomputeAll', () => recomputeAllEstimates())
+  handle('estimate:testList', () => estimateTestList())
+  handle('estimate:verdict', (id: number, v: 'too_high' | 'ok' | 'too_low') => {
+    if (!['too_high', 'ok', 'too_low'].includes(v)) throw new Error('Unknown answer')
+    recordEstimateVerdict(Number(id), v)
+    return estimateTestList()
+  })
+  handle('estimate:calibrate', (id: number, customers: number) => calibrateFromClient(Number(id), Number(customers)))
   handle('exclusions:list', (search?: string) => listExclusions(String(search ?? '')))
   handle('exclusions:add', (kind: ExclusionKind, value: string, reason?: string | null) => {
     if (!(EXCLUSION_KINDS as readonly string[]).includes(kind)) throw new Error('Unknown kind of rule')

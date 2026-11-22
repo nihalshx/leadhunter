@@ -34,6 +34,7 @@ import { LeadSequencePanel } from '@/components/Sequences'
 import { CompetitorsPanel } from '@/components/Competitors'
 import { ReviewsPanel } from '@/components/Reviews'
 import { ProblemList } from '@/components/ProblemList'
+import { EstimatePanel } from '@/components/Estimate'
 import { ScanToCall } from '@/components/QrCode'
 import { askToRecord, onMeetingChanged } from '@/lib/meetingRecorder'
 import { useAiMode } from '@/lib/aiMode'
@@ -264,6 +265,7 @@ export function LeadDetailPage() {
 
         <div className="min-w-0 space-y-6">
           <OpportunityPanel lead={lead} onChange={setLead} />
+          <EstimatePanel leadId={lead.id} version={lead.insights?.score ?? 0} />
           <ProposalsPanel lead={lead} />
           <CompetitorsPanel leadId={lead.id} />
           <ReviewsPanel leadId={lead.id} hasMaps={!!lead.mapsUrl} onRescored={() => void api.leads.get(lead.id).then(setLead)} />
@@ -558,6 +560,14 @@ function CrmPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: LeadDeta
         await api.exclusions.excludeLead(lead.id, 'client', 'Client')
         onChange(await api.leads.get(lead.id))
         toast('Marked as client (never pitch)')
+      }
+      if (patch.status === 'Won') {
+        const answer = window.prompt(`Quick one, to make estimates honest: about how many customers does ${lead.name} get per month? (Leave empty to skip — ask them later.)`, '')
+        const n = Number(String(answer ?? '').replace(/[^0-9.]/g, ''))
+        if (n > 0) {
+          const r = await api.estimate.calibrate(lead.id, n)
+          toast(r.saved ? `Thanks — ${r.answers} client answer${r.answers === 1 ? '' : 's'} for “${r.niche}” so far` : 'Saved nothing: reviews for this lead have not been read yet')
+        }
       }
     } catch {
       toast('Could not save', 'error')

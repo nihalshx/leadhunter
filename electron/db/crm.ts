@@ -1,5 +1,7 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { log } from '../logger'
+import { computeEstimate, estimatePitchLine } from '../estimate'
 import { NOT_EXCLUDED, recomputeExclusion } from '../exclusions'
 import { FIXABLE_THEMES } from '@shared/reviews'
 import { getDb } from './index'
@@ -101,6 +103,12 @@ export function scoreBusiness(businessId: number): LeadInsights | null {
   recomputeExclusion(businessId)
   const facts = gatherFacts(businessId)
   if (!facts) return null
+  try {
+    computeEstimate(businessId)
+    facts.estimateLine = estimatePitchLine(businessId)
+  } catch (err) {
+    log.warn('Estimate failed', err)
+  }
   const insights = computeInsights(facts, getSettings())
   const db = getDb()
   const existing = db.prepare('SELECT generated_by FROM lead_insights WHERE business_id = ?').get(businessId) as { generated_by: string } | undefined

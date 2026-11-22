@@ -1,3 +1,4 @@
+import { EstimateSettingsTab } from '@/components/EstimateSettings'
 import { ExclusionsTab } from '@/components/Exclusions'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FolderOpen, KeyRound, Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
@@ -35,7 +36,7 @@ import { SequencesSettings } from '@/components/Sequences'
 import { ReviewsSettings } from '@/components/Reviews'
 import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, Switch, Textarea } from '@/components/ui'
 
-const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Google reviews', 'Agency profile', 'Follow-up sequences', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Exclusion list', 'Data', 'Appearance', 'About & updates'] as const
+const TABS = ['AI models', 'AI usage & budget', 'Instagram', 'Google reviews', 'Agency profile', 'Follow-up sequences', 'Voice notes', 'Google Sheets', 'Telegram & webhooks', 'Calendar & AI apps', 'Reminders & startup', 'Scraping', 'Scoring', 'Estimate inputs', 'Exclusion list', 'Data', 'Appearance', 'About & updates'] as const
 type Tab = (typeof TABS)[number]
 
 type Updater = <S extends keyof AppSettings>(section: S, value: Partial<AppSettings[S]> | AppSettings[S]) => void
@@ -179,6 +180,7 @@ export function SettingsPage() {
           {tab === 'Reminders & startup' && <DesktopTab s={draft} update={update} />}
           {tab === 'Scraping' && <ScrapingTab s={draft} update={update} />}
           {tab === 'Scoring' && <ScoringTab s={draft} update={update} onReset={resetScoring} />}
+          {tab === 'Estimate inputs' && <EstimateSettingsTab s={draft} update={update} />}
           {tab === 'Exclusion list' && <ExclusionsTab />}
           {tab === 'Data' && <DataTab s={draft} update={update} />}
           {tab === 'Appearance' && <AppearanceTab />}

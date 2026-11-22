@@ -5,6 +5,7 @@
 //  - Summary: what was exported, totals, counts per problem and per status.
 // Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows currency symbols and Malayalam correctly.
 
+import { getEstimate } from '../estimate'
 import { adsState, type AdCheck } from '../evidence'
 import { ADS_STATE_LABELS } from '@shared/insights'
 import fs from 'node:fs'
@@ -36,6 +37,8 @@ export interface ExportLead {
   website: WebsiteAudit | null
   /** Running / No ads found / Unknown (R3). */
   ads: string
+  /** Low end of the money estimate, formatted (only at high confidence). */
+  estimate: string
   websiteAiScore: number | null
   websiteAiSummary: string | null
   instagram: { status: string; data: any; aiScore: number | null; aiSummary: string | null } | null
@@ -127,6 +130,10 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
       emails: emails.all(id) as string[],
       socials: socials.all(id) as SocialLink[],
       website: parse<WebsiteAudit | null>(r.wa_json, null),
+      estimate: (() => {
+        const v = getEstimate(r.id)
+        return v.money && v.lowText ? `at least ${v.lowText}/month (estimate)` : ''
+      })(),
       ads: ADS_STATE_LABELS[
         adsState({
           website: (() => {
@@ -364,6 +371,7 @@ export function fullDetailColumns(): DetailColumn[] {
     { header: 'Meta description', width: 30, get: (l) => l.website?.metaDescription },
     { header: 'H1', width: 24, get: (l) => l.website?.h1 },
     { header: 'Ads', width: 12, get: (l) => l.ads },
+    { header: 'Est. monthly gap', width: 18, get: (l) => l.estimate },
     { header: 'Meta Pixel', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.metaPixel) : '') },
     { header: 'Google Ads tag', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.googleAds) : '') },
     { header: 'Analytics / GTM', width: 9, get: (l) => (l.website?.reachable ? yesNo(l.website.tracking.googleAnalytics || l.website.tracking.googleTagManager) : '') },

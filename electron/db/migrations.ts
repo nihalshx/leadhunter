@@ -409,5 +409,32 @@ export const MIGRATIONS: string[] = [
     checked_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     PRIMARY KEY (business_id, source)
   );
+  `,
+
+  /* v15: money estimate (Feature 3) + calibration from real clients (R2) */ `
+  CREATE TABLE lead_estimates (
+    business_id  INTEGER PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+    low          REAL,
+    high         REAL,
+    currency     TEXT,
+    method       TEXT,
+    confidence   TEXT,
+    skipped      TEXT,                 -- reason when there is no estimate
+    inputs_json  TEXT,
+    reasons_json TEXT,
+    result_json  TEXT,
+    computed_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE estimate_calibrations (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    niche               TEXT NOT NULL,
+    country             TEXT NOT NULL,
+    business_id         INTEGER REFERENCES businesses(id) ON DELETE SET NULL,
+    customers_per_month REAL,
+    reviews_per_month   REAL,
+    verdict             TEXT,          -- too_high | ok | too_low (owner check), NULL for a client answer
+    created_at          TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX estimate_calibrations_niche ON estimate_calibrations(niche, country);
   `
 ]

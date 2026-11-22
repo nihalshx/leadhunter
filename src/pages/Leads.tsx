@@ -1,3 +1,4 @@
+import { formatMoney } from '@shared/money'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Sequence } from '@shared/sequences'
@@ -117,7 +118,21 @@ const columns = [
       return (
         <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm">
           <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {r.rating.toFixed(1)}
-          <span className="text-xs text-muted-foreground">({r.reviewCount ?? 0})</span>
+          {r.reviewCount != null && <span className="text-xs text-muted-foreground">({r.reviewCount})</span>}
+        </span>
+      )
+    }
+  }),
+  col.accessor((r) => r.estimateLow ?? -1, {
+    id: 'estimate',
+    header: 'Est. monthly gap',
+    sortDescFirst: true,
+    cell: (info) => {
+      const r = info.row.original
+      if (r.estimateLow == null || !r.estimateCurrency) return <span className="text-xs text-muted-foreground">—</span>
+      return (
+        <span className="whitespace-nowrap text-sm" title="Estimate (low end): customers who may be going to nearby competitors each month. Open the lead to see the working.">
+          {formatMoney(r.estimateLow, r.estimateCurrency)}+
         </span>
       )
     }

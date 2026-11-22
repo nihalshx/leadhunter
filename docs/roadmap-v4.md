@@ -28,7 +28,7 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 4 | Signed remote selectors + layered extraction + daily self-test (R10) | built — owner: add the SELECTORS_SIGNING_KEY secret |
 | 5 | Feature 1: exclusion list + do-not-call import | built |
 | 6 | Feature 2: evidence + confidence, three-state ads (R3) | built |
-| 7 | Feature 3: money estimate (R2) | |
+| 7 | Feature 3: money estimate (R2) | built |
 | 8 | Feature 4: scan report (PDF + phone image) | |
 | 9 | Feature 5: rival alerts as a daily Telegram digest | |
 | 10 | Feature 6: review screen + learning score (R8) | |
@@ -41,6 +41,24 @@ owner tests, then the next. ₹0 running cost throughout. The full plan is `NEW-
 | 17 | Notes and to-dos (D3) | |
 | 18 | Lead chat (D4) | |
 | 19 | AI agent (D5) | |
+
+## Step 7 — Feature 3: money estimate with R2 safety rules (built)
+
+- `shared/estimate.ts` (pure): `reviewSpeed` (review dates → snapshots ≥ 30 days apart → lifetime), `estimateGap`
+  (same-category rivals within 3/5/10 km, median of the top 3, customers = reviews × 100 ÷ ratio, gap clipped at 3×
+  the lead's volume, 2 significant figures, every skip rule), `ratioFor` (median of 3+ client answers, owner
+  too-high/too-low nudges ±10 %), `findInput`, `comparisonSentence`. Tests in `tests/unit/estimate.test.ts`.
+- Confidence (R2.4): high = calibrated + dated reviews for the lead and 3 rivals; medium = default ratio + dates;
+  low = lifetime only. **Money only at high**; otherwise only the comparison ("Rivals nearby get about 3× more new
+  reviews a month (14 vs 4)").
+- Migration v15: `lead_estimates`, `estimate_calibrations` (client answers + owner verdicts). Recomputed on every
+  scoring (fast skip without inputs/review data) and for all leads when inputs or calibrations change.
+- India starter inputs (dental, salon, gym, restaurant, clinic, real estate, coaching), marked "starter"; other
+  countries start empty. Settings → **Estimate inputs**: rows, never-show-money switch, hidden niches, pitch-line
+  switch, **Test on businesses you know** (Too high / OK / Too low).
+- Lead detail panel with confidence, "Calibrated from N of your clients" and "How is this worked out?". Leads column
+  **Est. monthly gap** (low end, sortable), export column, call opener line (low end only, "could", "about", offers
+  the working). Marking a lead **Won** asks "about how many customers do they get per month?".
 
 ## Step 6 — Feature 2: evidence + confidence, three-state ads (built)
 

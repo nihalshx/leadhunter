@@ -38,6 +38,8 @@ export interface LeadFacts {
   /** When Maps data (rating, reviews, website link) was last read. */
   mapsCheckedAt?: string | null
   reviewsCheckedAt?: string | null
+  /** Optional estimate line for the call opener (high confidence, low end only). */
+  estimateLine?: string | null
 }
 
 export function confidenceFacts(f: LeadFacts): ConfidenceFacts {
@@ -327,7 +329,7 @@ export function rulesPitch(f: LeadFacts, spoken: string[], services: Service[], 
   const what = services.length ? serviceWords(services) : 'growing online'
 
   const pitchCall = top.length
-    ? `Hi, am I speaking with ${f.name}? ${intro}. I was looking at ${kind}s${where} online and noticed that ${joinNice(top)}. We help local businesses like yours with ${what}, and I had a couple of simple ideas that could bring you more customers. Would you have 10 minutes this week for a quick chat?`
+    ? `Hi, am I speaking with ${f.name}? ${intro}. I was looking at ${kind}s${where} online and noticed that ${joinNice(top)}.${f.estimateLine ? ` ${f.estimateLine}` : ''} We help local businesses like yours with ${what}, and I had a couple of simple ideas that could bring you more customers. Would you have 10 minutes this week for a quick chat?`
     : `Hi, am I speaking with ${f.name}? ${intro}. Your online presence already looks good — we help ${kind}s${where} get even more customers through online ads and social media. Would you be open to a quick 10-minute chat this week?`
 
   const greet = me ? `Hi! This is ${me}${agency ? ` from ${agency}` : ''}.` : agency ? `Hi! This is ${agency}.` : 'Hi!'

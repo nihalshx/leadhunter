@@ -163,6 +163,14 @@ const api: NextLeadApi = {
   competitors: {
     get: (id) => invoke('competitors:get', id)
   },
+  estimate: {
+    get: (id) => invoke('estimate:get', id),
+    recompute: (id) => invoke('estimate:recompute', id),
+    recomputeAll: () => invoke('estimate:recomputeAll'),
+    testList: () => invoke('estimate:testList'),
+    verdict: (id, v) => invoke('estimate:verdict', id, v),
+    calibrate: (id, customers) => invoke('estimate:calibrate', id, customers)
+  },
   exclusions: {
     list: (search) => invoke('exclusions:list', search),
     add: (kind, value, reason) => invoke('exclusions:add', kind, value, reason),

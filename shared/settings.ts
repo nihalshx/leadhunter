@@ -5,6 +5,8 @@
 import type { AiProviderId } from './aiProviders'
 import type { WebhookConfig } from './integrations'
 
+import { INDIA_STARTER_INPUTS, type EstimateInput } from './estimate'
+
 export type ThemeMode = 'system' | 'light' | 'dark'
 
 export interface AgencyService {
@@ -86,6 +88,18 @@ export interface AppSettings {
     minDelaySec: number
     maxDelaySec: number
     lowFollowerThreshold: number
+  }
+  /** "Money left on the table" estimate (Feature 3, R2). */
+  estimate: {
+    enabled: boolean
+    /** Never show money anywhere (only the review comparison). */
+    hideMoney: boolean
+    /** Niches (words) where money is never shown. */
+    hiddenNiches: string[]
+    /** Add "could be missing at least …" to template pitches (high confidence only). */
+    pitchLine: boolean
+    /** Average customer value and review rate per niche × country. */
+    inputs: EstimateInput[]
   }
   /** Proof shown with problems (Feature 2). */
   evidence: {
@@ -286,6 +300,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     maxDelaySec: 25,
     lowFollowerThreshold: 500
   },
+  estimate: { enabled: true, hideMoney: false, hiddenNiches: [], pitchLine: true, inputs: INDIA_STARTER_INPUTS },
   evidence: { staleDays: 30 },
   privacy: { healthReports: false },
   tasks: {

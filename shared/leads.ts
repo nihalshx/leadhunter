@@ -40,6 +40,9 @@ export interface LeadRow {
   runningAds: boolean | null
   /** Three states (R3): running / no ads found (checked) / unknown (only the pixel was checked). */
   adsState: AdsState
+  /** Low end of the money estimate (only when it may be shown: high confidence, not hidden). */
+  estimateLow: number | null
+  estimateCurrency: string | null
   emailCount: number
   socialCount: number
   /** none = no link; link = found but not checked; active / inactive after a check. */
