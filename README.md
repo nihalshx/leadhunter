@@ -499,8 +499,10 @@ back to a backup, use **Restore** and pick a file from that folder.
 ### First-run guide
 
 A fresh install opens a short setup: your name and agency, service prices, AI (optional),
-Instagram and Google logins (optional) and your first search. Home then shows a **Getting
-started** checklist until everything is set up (hide it any time).
+Instagram and Google logins (optional), **your buddy** (name, shape and colour) and your first search.
+Home then shows a **Getting started** checklist until everything is set up — including approving your
+first leads on **Review** — (hide it any time). To walk through the guide again, press **Open guide**
+on the checklist or in **Settings → About & updates**.
 
 ### Voice call notes
 

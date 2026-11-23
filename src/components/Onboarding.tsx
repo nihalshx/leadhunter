@@ -4,10 +4,14 @@
 import { formatMoney } from '@shared/money'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, ExternalLink, Loader2, Rocket, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Circle, ExternalLink, Loader2, Rocket, Sparkles, X } from 'lucide-react'
 import type { OnboardingStatus } from '@shared/onboarding'
 import type { AppSettings } from '@shared/settings'
 import { providerInfo } from '@shared/aiProviders'
+import { DEFAULT_MASCOT, MASCOT_SHAPES, activeMascot, cleanMascot, type MascotConfig } from '@shared/mascot'
+import { Mascot } from '@/components/Mascot'
+
+const BUDDY_COLOURS = ['theme', '#2563eb', '#16a34a', '#f59e0b', '#ef4444', '#a855f7', '#ec4899', '#14b8a6']
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
@@ -47,9 +51,14 @@ export function GettingStartedCard() {
         title="Getting started"
         description={`${st.done} of ${st.total} done`}
         action={
-          <Button size="sm" variant="ghost" onClick={hide} title="Hide this checklist">
-            <X className="h-3.5 w-3.5" /> Hide
-          </Button>
+          <div className="flex gap-1">
+            <Button size="sm" variant="ghost" onClick={openGuide} title="Walk through the setup guide again">
+              <BookOpen className="h-3.5 w-3.5" /> Open guide
+            </Button>
+            <Button size="sm" variant="ghost" onClick={hide} title="Hide this checklist">
+              <X className="h-3.5 w-3.5" /> Hide
+            </Button>
+          </div>
         }
       />
       <CardBody className="pt-0">
@@ -75,7 +84,10 @@ export function GettingStartedCard() {
 
 // ---------- First-run guide ----------
 
-const STEPS = ['Welcome', 'Prices', 'AI', 'Logins', 'First search'] as const
+const STEPS = ['Welcome', 'Prices', 'AI', 'Logins', 'Your buddy', 'First search'] as const
+
+/** Open the setup guide again (Home checklist, Settings → About). */
+export const openGuide = () => window.dispatchEvent(new Event('nextlead:open-guide'))
 
 /** Shown once on a fresh install (no searches yet). Installs that already have data skip it. */
 export function FirstRunGuide() {
@@ -94,6 +106,9 @@ export function FirstRunGuide() {
       setS(settings)
       setShow(true)
     })()
+    const again = () => void api.settings.get().then((x) => (setS(x), setShow(true)))
+    window.addEventListener('nextlead:open-guide', again)
+    return () => window.removeEventListener('nextlead:open-guide', again)
   }, [])
   if (!show || !s) return null
   return <Wizard initial={s} onClose={() => setShow(false)} />
@@ -109,6 +124,7 @@ function Wizard({ initial, onClose }: { initial: AppSettings; onClose: () => voi
   const [busy, setBusy] = useState(false)
   const [logins, setLogins] = useState({ instagram: false, google: false })
   const [niche, setNiche] = useState('')
+  const [buddy, setBuddy] = useState<MascotConfig>(() => cleanMascot(activeMascot(initial.mascot) ?? DEFAULT_MASCOT) ?? DEFAULT_MASCOT)
   const [place, setPlace] = useState('')
   useEffect(() => {
     void api.instagram.status().then((x) => setLogins((l) => ({ ...l, instagram: x.loggedIn })))
@@ -132,6 +148,11 @@ function Wizard({ initial, onClose }: { initial: AppSettings; onClose: () => voi
           await api.settings.save({ ai: { enabled: true, provider: 'google', model: providerInfo('google').defaultModel } })
         } else if (ai === 'local') await api.settings.save({ ai: { enabled: true, provider: 'local' } })
         else await api.settings.save({ ai: { enabled: false } })
+      }
+      if (step === 4) {
+        const m = { ...buddy, name: buddy.name.trim() || DEFAULT_MASCOT.name }
+        const list = initial.mascot.list.some((x) => x.id === m.id) ? initial.mascot.list.map((x) => (x.id === m.id ? m : x)) : [m, ...initial.mascot.list]
+        await api.settings.save({ mascot: { enabled: true, activeId: m.id, list } } as never)
       }
       setStep((x) => x + 1)
     } catch (e) {
@@ -276,6 +297,49 @@ function Wizard({ initial, onClose }: { initial: AppSettings; onClose: () => voi
           {step === 4 && (
             <>
               <div>
+                <h2 className="text-xl font-bold tracking-tight">Meet your buddy</h2>
+                <p className="mt-1 text-sm text-muted-foreground">It lives in the corner: says hello, shows when the agent is thinking, and celebrates when you win a client. Click it to chat. Change everything later in Settings → Appearance.</p>
+              </div>
+              <div className="flex items-center gap-5">
+                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border bg-muted/40">
+                  <Mascot config={buddy} size={96} reactive dragToTurn />
+                </div>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <Field label="Its name">
+                    <Input value={buddy.name} maxLength={24} placeholder="e.g. Kuttan" onChange={(e) => setBuddy({ ...buddy, name: e.target.value })} />
+                  </Field>
+                  <div className="flex flex-wrap gap-1.5">
+                    {BUDDY_COLOURS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        title={c === 'theme' ? 'Black / white (follows the theme)' : c}
+                        onClick={() => setBuddy({ ...buddy, color: c })}
+                        className={cn('h-6 w-6 rounded-full border-2', buddy.color === c ? 'border-foreground' : 'border-transparent')}
+                        style={{ background: c === 'theme' ? 'linear-gradient(135deg,#111 50%,#f5f5f5 50%)' : c }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-8 gap-1.5">
+                {MASCOT_SHAPES.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    title={x.name}
+                    onClick={() => setBuddy({ ...buddy, shapeId: x.id, custom: null })}
+                    className={cn('flex items-center justify-center rounded-lg border p-1', buddy.shapeId === x.id ? 'border-foreground bg-muted' : 'hover:bg-muted')}
+                  >
+                    <Mascot config={{ ...buddy, shapeId: x.id, custom: null }} size={30} still />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {step === 5 && (
+            <>
+              <div>
                 <h2 className="text-xl font-bold tracking-tight">Your first search</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Which businesses, where? NextLead finds them on Google Maps, checks their website and Instagram, and scores each one.</p>
               </div>
@@ -297,7 +361,7 @@ function Wizard({ initial, onClose }: { initial: AppSettings; onClose: () => voi
           </Button>
           {step < STEPS.length - 1 ? (
             <Button onClick={next} disabled={busy || !canNext}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {step === 3 ? 'Next' : 'Save and continue'} <ArrowRight className="h-4 w-4" />
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {step === 3 ? 'Next' : step === 4 ? 'Keep this buddy' : 'Save and continue'} <ArrowRight className="h-4 w-4" />
             </Button>
           ) : (
             <Button onClick={() => finish(true)}>

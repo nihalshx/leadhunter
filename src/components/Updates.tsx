@@ -1,7 +1,8 @@
 // New-version banner (top of every screen) and Settings → About & updates.
 
 import { useEffect, useState } from 'react'
-import { Download, Loader2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { BookOpen, Download, Loader2, RefreshCw, RotateCw, X } from 'lucide-react'
+import { openGuide } from '@/components/Onboarding'
 import type { UpdateStatus } from '@shared/updates'
 import type { AppSettings } from '@shared/settings'
 import { api } from '@/lib/api'
@@ -98,7 +99,15 @@ export function AboutUpdatesTab({ s, update }: { s: AppSettings; update: Updater
   if (!st) return null
   return (
     <Card>
-      <CardHeader title={`NextLead ${st.current}`} description="by Codifykit. Your leads, notes and settings stay when you update." />
+      <CardHeader
+        title={`NextLead ${st.current}`}
+        description="by Codifykit. Your leads, notes and settings stay when you update."
+        action={
+          <Button size="sm" variant="outline" onClick={openGuide} title="Walk through the setup guide again">
+            <BookOpen className="h-4 w-4" /> Open guide
+          </Button>
+        }
+      />
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
           {st.state === 'checking' || st.state === 'downloading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4 text-muted-foreground" />}

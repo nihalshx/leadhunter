@@ -69,5 +69,11 @@ automatically — every WhatsApp / SMS / email opens for you to press Send.
       lead Won (it celebrates). Start a search: on the Jobs page it is working.
 - [ ] Switch **Show my mascot** off: the plain Agent button comes back.
 
+## Setup guide (1.3.1)
+- [ ] Settings → About & updates → **Open guide**: the setup opens again. On "Meet your buddy" type a name, pick
+      a shape and a colour → **Keep this buddy** — the corner buddy changes.
+- [ ] Home → Getting started shows "Approve your first leads on Review" and "Make the buddy yours", and an
+      **Open guide** button.
+
 ## If something goes wrong
 Settings → Data → **Open logs folder**, and send the newest log file.

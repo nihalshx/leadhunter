@@ -1,7 +1,7 @@
 // The first-run guide and the Getting started checklist on Home.
 
 export interface ChecklistItem {
-  key: 'profile' | 'prices' | 'ai' | 'instagram' | 'google' | 'search' | 'call' | 'backup'
+  key: 'profile' | 'prices' | 'ai' | 'instagram' | 'google' | 'search' | 'review' | 'call' | 'buddy' | 'backup'
   label: string
   done: boolean
   /** Optional steps don't block "all done". */
