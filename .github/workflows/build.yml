@@ -12,6 +12,11 @@ on:
         description: 'Release version to publish, e.g. v1.0.0 (leave empty to only build the installers)'
         required: false
         default: ''
+      only:
+        description: 'Which installers to build (Windows only saves free GitHub minutes)'
+        type: choice
+        options: [Windows and macOS, Windows, macOS]
+        default: Windows and macOS
   push:
     tags: ['v*']
 
@@ -46,16 +51,14 @@ jobs:
     name: Build (${{ matrix.name }})
     strategy:
       fail-fast: false
+      # Mac: Intel machines (macos-15-intel), because GitHub's Apple-chip Macs are often full and
+      # the job gets cancelled. Both Mac installers (Intel + Apple chip) are built there either way.
+      # "only" (Run workflow box) can pick one platform; a pushed tag always builds both.
       matrix:
-        include:
-          - name: Windows
-            os: windows-latest
-            script: dist:win
-          - name: macOS
-            # Intel Mac machines: GitHub's Apple-chip (arm64) Macs are often full and the job
-            # gets cancelled. Both Mac installers (Intel + Apple chip) are built here either way.
-            os: macos-15-intel
-            script: dist:mac
+        include: ${{ fromJSON(
+          inputs.only == 'Windows' && '[{"name":"Windows","os":"windows-latest","script":"dist:win"}]' ||
+          inputs.only == 'macOS' && '[{"name":"macOS","os":"macos-15-intel","script":"dist:mac"}]' ||
+          '[{"name":"Windows","os":"windows-latest","script":"dist:win"},{"name":"macOS","os":"macos-15-intel","script":"dist:mac"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
