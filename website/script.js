@@ -57,9 +57,9 @@ const DOWNLOADS = {
   }
 
   const v = document.querySelector('[data-version]')
-  if (v) v.textContent = 'Free · Version ' + VERSION + ' · Windows 10 & 11 · macOS (Apple chip & Intel)'
+  if (v) v.textContent = 'Free, version ' + VERSION + '. Windows 10 and 11, macOS on Apple chip or Intel.'
   const vl = document.querySelector('[data-version-long]')
-  if (vl) vl.textContent = 'Version ' + VERSION + ' · Windows & macOS · No account needed'
+  if (vl) vl.textContent = 'Version ' + VERSION + ' for Windows and macOS. No account needed.'
   const y = document.querySelector('[data-year]')
   if (y) y.textContent = String(new Date().getFullYear())
 
@@ -100,26 +100,28 @@ const DOWNLOADS = {
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
 
-  // Fade sections in as they scroll into view.
-  const items = document.querySelectorAll('.reveal')
-  if (!('IntersectionObserver' in window)) {
-    items.forEach(function (el) { el.classList.add('in') })
-    return
-  }
-  const io = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          e.target.classList.add('in')
-          io.unobserve(e.target)
-        }
+  // App screens: one screenshot at a time, chosen from the list (arrow keys move between them).
+  const screens = document.querySelector('[data-screens]')
+  if (screens) {
+    const tabs = Array.prototype.slice.call(screens.querySelectorAll('[role="tab"]'))
+    const show = function (tab, focus) {
+      tabs.forEach(function (t) {
+        const on = t === tab
+        t.setAttribute('aria-selected', String(on))
+        t.tabIndex = on ? 0 : -1
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on
       })
-    },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
-  )
-  items.forEach(function (el, i) {
-    // small stagger for siblings in the same row
-    el.style.transitionDelay = (i % 4) * 60 + 'ms'
-    io.observe(el)
-  })
+      if (focus) tab.focus()
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t, false) })
+      t.addEventListener('keydown', function (e) {
+        const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
+        if (!step) return
+        e.preventDefault()
+        show(tabs[(i + step + tabs.length) % tabs.length], true)
+      })
+    })
+    show(tabs[0], false)
+  }
 })()
