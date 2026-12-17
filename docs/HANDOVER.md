@@ -18,7 +18,7 @@ calendar, notes, proposals, revenue). Everything runs locally in SQLite; running
 
 - **Brand:** "NextLead by Codifykit". Monochrome brand, Plus Jakarta Sans. Logo files in `assets/brand/`.
 - **Public download page:** https://nextlead-sand.vercel.app (folder `website/`).
-- **Current version:** 1.4.0 (released 17 Dec 2026). 1.5.0 (big companies) is built on the work branch, not released yet.
+- **Current version:** 1.5.0 (released 17 Dec 2026).
 
 ## 2. Where everything lives
 
@@ -69,7 +69,7 @@ calendar, notes, proposals, revenue). Everything runs locally in SQLite; running
   skipped (migration v26 `business_status`); New Search **Best leads only** (phone + 3 reviews); Quality column,
   High quality tab, export option; screens lazy-loaded; scroll/chat/Call-tracker fixes. Build workflow can
   build one platform only (Run workflow → "Which installers").
-- **1.5.0 (not released yet):** **Company size** Big / Mid-size / Small (`shared/size.ts`, migration v27 columns on
+- **1.5.0 (17 Dec):** **Company size** Big / Mid-size / Small (`shared/size.ts`, migration v27 columns on
   `lead_insights`, computed in `scoreBusiness`); website audit saves `size` hints (careers page, branches page,
   internal pages); New Search "Looking for: Local businesses / Big companies"; Leads **Big companies** tab; size
   in lead page, Home, Call tracker, export, Agent/MCP (`bigCompaniesOnly`, sort `size`); quality no longer
