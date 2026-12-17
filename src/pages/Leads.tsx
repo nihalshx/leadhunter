@@ -18,7 +18,8 @@ import { useToast } from '@/components/Toast'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { QualityBadge, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { QUALITY_RANK } from '@shared/quality'
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
 import { ExportDone, useExportRunner } from '@/pages/Export'
 
@@ -38,18 +39,27 @@ const columns = [
     header: 'Score',
     cell: (info) => <ScoreBadge score={info.row.original.score} />
   }),
+  // Quality first, then score inside each quality group.
+  col.accessor((r) => (2 - QUALITY_RANK[r.quality]) * 1000 + (r.score ?? 0), {
+    id: 'quality',
+    header: 'Quality',
+    sortDescFirst: true,
+    cell: (info) => <QualityBadge quality={info.row.original.quality} reasons={info.row.original.qualityReasons} short />
+  }),
   col.accessor('name', {
     header: 'Business',
     cell: (info) => {
       const r = info.row.original
       return (
-        <div className="min-w-40 max-w-64">
-          <Link to={`/leads/${r.id}`} className="font-medium hover:text-link hover:underline">
+        <div className="w-52 max-w-52 xl:w-60 xl:max-w-60">
+          <Link to={`/leads/${r.id}`} className="block truncate font-semibold hover:underline" title={r.name}>
             {r.name}
           </Link>
-          <div className="text-xs text-muted-foreground">
-            {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.socialCount ? `${r.socialCount} social` : null, r.instagramStatus === 'inactive' ? 'IG inactive' : r.instagramStatus === 'active' ? 'IG active' : null].filter(Boolean).join(' · ') || '—'}
+          <div className="truncate text-xs text-muted-foreground">
+            {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.instagramStatus === 'inactive' ? 'Instagram inactive' : r.instagramStatus === 'active' ? 'Instagram active' : null].filter(Boolean).join(', ') || '—'}
           </div>
+          {r.businessStatus === 'temporarily_closed' && <div className="text-xs font-medium text-warning">Temporarily closed</div>}
+          {r.businessStatus === 'permanently_closed' && <div className="text-xs font-medium text-danger">Permanently closed</div>}
         </div>
       )
     }
@@ -60,30 +70,26 @@ const columns = [
       const r = info.row.original
       if (!r.phoneE164) return <Badge tone="danger">No phone</Badge>
       return (
-        <div className="whitespace-nowrap">
-          <a href={`tel:${r.phoneE164}`} className="inline-flex items-center gap-1.5 text-sm hover:text-primary">
-            <Phone className="h-3.5 w-3.5" /> {r.phoneDisplay}
-          </a>
-          <div className="text-xs text-muted-foreground">{r.phoneType === 'mobile' ? 'Mobile' : r.phoneType === 'landline' ? 'Landline' : 'Unknown type'}</div>
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <div>
+            <a href={`tel:${r.phoneE164}`} className="inline-flex items-center gap-1.5 text-[13px] font-medium tabular-nums hover:underline">
+              <Phone className="h-3.5 w-3.5 text-muted-foreground" /> {r.phoneDisplay}
+            </a>
+            <div className="text-xs text-muted-foreground">{r.phoneType === 'mobile' ? 'Mobile' : r.phoneType === 'landline' ? 'Landline' : 'Unknown type'}</div>
+          </div>
+          {r.phoneType === 'mobile' && (
+            <a
+              href={`https://wa.me/${r.phoneE164.replace('+', '')}`}
+              target="_blank"
+              rel="noreferrer"
+              title="Open a WhatsApp chat"
+              aria-label="WhatsApp"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-success ring-1 ring-success/25 ring-inset hover:bg-success/10"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+            </a>
+          )}
         </div>
-      )
-    }
-  }),
-  col.display({
-    id: 'whatsapp',
-    header: 'WhatsApp',
-    cell: (info) => {
-      const r = info.row.original
-      if (!r.phoneE164 || r.phoneType !== 'mobile') return <span className="text-xs text-muted-foreground">—</span>
-      return (
-        <a
-          href={`https://wa.me/${r.phoneE164.replace('+', '')}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 rounded-md bg-success/15 px-2 py-1 text-xs font-medium text-success hover:bg-success/25"
-        >
-          <MessageCircle className="h-3.5 w-3.5" /> Chat
-        </a>
       )
     }
   }),
@@ -95,15 +101,15 @@ const columns = [
       if (!url) return <Badge tone="warning">No website</Badge>
       const r = info.row.original
       return (
-        <div className="max-w-44">
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-sm text-link hover:underline">
+        <div className="max-w-40">
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-[13px] text-link hover:underline">
             <Globe className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{hostname(url)}</span>
           </a>
           <div className="text-xs text-muted-foreground">
             {r.websiteStatus === 'not_checked' && 'Not checked'}
             {r.websiteStatus === 'down' && <span className="text-danger">Not working</span>}
             {r.websiteStatus === 'ok' &&
-              [r.mobileFriendly ? null : 'Not mobile-friendly', r.adsState === 'running' ? 'Runs ads' : r.adsState === 'none_found' ? 'No ads found' : null].filter(Boolean).join(' · ')}
+              [r.mobileFriendly ? null : 'Not mobile-friendly', r.adsState === 'running' ? 'Runs ads' : r.adsState === 'none_found' ? 'No ads found' : null].filter(Boolean).join(', ')}
           </div>
         </div>
       )
@@ -116,7 +122,7 @@ const columns = [
       const r = info.row.original
       if (r.rating == null) return <span className="text-xs text-muted-foreground">—</span>
       return (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] tabular-nums">
           <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {r.rating.toFixed(1)}
           {r.reviewCount != null && <span className="text-xs text-muted-foreground">({r.reviewCount})</span>}
         </span>
@@ -179,6 +185,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
     if (f.hasEmail && !l.emailCount) return false
     if (f.mobileOnly && l.phoneType !== 'mobile') return false
     if (f.callableOnly && !l.callable) return false
+    if (f.highQualityOnly && l.quality !== 'high') return false
     if (!f.showExcluded && l.excludedReason) return false
     if (f.recentlyOpened && !l.radarKind) return false
     if (text) {
@@ -202,6 +209,7 @@ function describeFilters(f: LeadFilters, jobs: JobView[]): string {
     f.poorInstagram && 'poor Instagram',
     f.hasEmail && 'with email',
     f.mobileOnly && 'mobile',
+    f.highQualityOnly && 'high quality',
     f.scoreMin != null && `score ${f.scoreMin}+`,
     f.text && `matching ${f.text}`
   ]
@@ -236,7 +244,7 @@ export function LeadsPage() {
   const [views, setViews] = useState<SavedView[]>([])
   const [savingView, setSavingView] = useState(false)
   const [viewName, setViewName] = useState('')
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'score', desc: true }])
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'quality', desc: true }])
   const [selection, setSelection] = useState<RowSelectionState>({})
   const exporter = useExportRunner()
 
@@ -266,6 +274,8 @@ export function LeadsPage() {
   const numOrNull = (v: string) => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v))
 
   const data = useMemo(() => (leads ? applyFilters(leads, filters) : []), [leads, filters])
+  // The money column only shows once some lead has an estimate.
+  const hasEstimates = useMemo(() => (leads ?? []).some((l) => l.estimateLow != null), [leads])
   const niches = useMemo(() => [...new Set((leads ?? []).flatMap((l) => l.niches.split(',')).filter(Boolean))].sort(), [leads])
   const cities = useMemo(() => [...new Set((leads ?? []).map((l) => l.city).filter((c): c is string => !!c))].sort(), [leads])
   const activeCount = useMemo(
@@ -298,7 +308,7 @@ export function LeadsPage() {
   const table = useReactTable({
     data,
     columns: allColumns,
-    state: { sorting, rowSelection: selection },
+    state: { sorting, rowSelection: selection, columnVisibility: { estimate: hasEstimates } },
     getRowId: (r) => String(r.id),
     onSortingChange: setSorting,
     onRowSelectionChange: setSelection,
@@ -395,6 +405,33 @@ export function LeadsPage() {
         </div>
       )}
 
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {(
+          [
+            ['All leads', false, (leads ?? []).filter((l) => !l.excludedReason).length],
+            ['High quality', true, (leads ?? []).filter((l) => l.quality === 'high').length]
+          ] as const
+        ).map(([label, hq, n]) => {
+          const on = !!filters.highQualityOnly === hq
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => set('highQualityOnly', hq)}
+              className={cn(
+                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-[13.5px] font-semibold transition-colors',
+                on ? 'bg-card text-foreground shadow-[var(--shadow-sheet)]' : 'text-foreground/60 hover:text-foreground'
+              )}
+            >
+              {label}
+              <span className={cn('rounded-md px-1.5 text-xs tabular-nums', on ? 'bg-muted' : 'bg-foreground/[0.06]')}>{n}</span>
+            </button>
+          )
+        })}
+        <span className="ml-1 text-[13px] text-muted-foreground">High quality = open, callable, established, not a chain, with clear problems to fix.</span>
+      </div>
+
       <Card className="mb-4 space-y-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
@@ -439,12 +476,25 @@ export function LeadsPage() {
             <Input className="w-16" placeholder="max" value={filters.scoreMax ?? ''} onChange={(e) => set('scoreMax', numOrNull(e.target.value))} />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {CHECKS.map(([key, label]) => (
-            <label key={key} className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={!!filters[key]} onChange={(e) => set(key, e.target.checked as never)} /> {label}
-            </label>
-          ))}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {CHECKS.map(([key, label]) => {
+            const on = !!filters[key]
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set(key, !on as never)}
+                className={cn(
+                  'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-3 text-[12.5px] font-medium transition-colors',
+                  on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-foreground/75 hover:border-input hover:text-foreground'
+                )}
+              >
+                {on && <X className="-ml-0.5 h-3 w-3" />}
+                {label}
+              </button>
+            )
+          })}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {activeCount > 0 && (
               <Button size="sm" variant="ghost" onClick={() => applyView({ name: '', filters: EMPTY_FILTERS })}>
@@ -512,7 +562,7 @@ export function LeadsPage() {
       </Card>
 
       {selectedIds.length > 0 && (
-        <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-accent px-4 py-2.5 text-sm shadow-sm">
+        <div className="sticky top-16 z-20 mb-3 flex flex-wrap items-center gap-2.5 rounded-xl border bg-card px-4 py-2.5 text-sm shadow-[var(--shadow-pop)]">
           <b>{selectedIds.length} selected</b>
           <Select className="h-8 w-44" value="" onChange={(e) => bulkStatus(e.target.value)}>
             <option value="">Set status…</option>
@@ -561,7 +611,7 @@ export function LeadsPage() {
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left">
-          <thead className="border-b bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <thead className="border-b bg-muted/50 text-xs font-medium text-muted-foreground">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((h) => (
@@ -582,9 +632,9 @@ export function LeadsPage() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className={cn('border-b last:border-0 hover:bg-muted/40', row.getIsSelected() && 'bg-accent/50')}>
+              <tr key={row.id} className={cn('border-b last:border-0 hover:bg-muted/50', row.getIsSelected() && 'bg-accent/60')}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2.5 align-middle">
+                  <td key={cell.id} className="px-3 py-3 align-middle">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

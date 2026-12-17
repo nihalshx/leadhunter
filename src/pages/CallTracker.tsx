@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
-import { FollowUpQuick, NoteDateHint, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
 import { SequenceTasksCard } from '@/components/Sequences'
 import { ScanToCall } from '@/components/QrCode'
@@ -34,6 +34,8 @@ export function CallTrackerPage() {
 
   const [tasks, setTasks] = useState<SequenceTask[]>([])
   const [qrFor, setQrFor] = useState<number | null>(null)
+  const [reviewOn, setReviewOn] = useState(false)
+  useEffect(() => void api.settings.get().then((st) => setReviewOn(!!st.review?.enabled)), [])
   const refresh = useCallback(
     () =>
       Promise.all([api.crm.queue(), api.sequences.tasks()]).then(([q, t]) => {
@@ -131,6 +133,7 @@ export function CallTrackerPage() {
             <Link to={`/leads/${row.id}`} className="truncate font-medium hover:text-link hover:underline" onClick={(e) => e.stopPropagation()}>
               {row.name}
             </Link>
+            {row.status === 'New' && <QualityBadge quality={row.quality} short />}
             {row.status !== 'New' && <Badge tone={statusTone(row.status)}>{row.status}</Badge>}
             {row.followUpDate && (
               <Badge tone={overdue ? 'danger' : 'warning'}>
@@ -227,12 +230,31 @@ export function CallTrackerPage() {
                 <Sparkles className="h-4 w-4" /> New leads to call ({queue.fresh.length})
               </span>
             }
-            description="Highest opportunity score first."
+            description="High-quality leads first, then the highest opportunity score."
           />
           {queue.fresh.length ? (
             queue.fresh.map((r, i) => renderRow(r, queue.due.length + i))
           ) : (
-            <p className="px-5 py-6 text-sm text-muted-foreground">No new leads with a phone number.</p>
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              No new leads ready to call.{' '}
+              {reviewOn ? (
+                <>
+                  New leads wait on{' '}
+                  <Link to="/review" className="font-medium text-link hover:underline">
+                    Review
+                  </Link>{' '}
+                  until you approve them (press A).
+                </>
+              ) : (
+                <>
+                  Run a{' '}
+                  <Link to="/search" className="font-medium text-link hover:underline">
+                    new search
+                  </Link>{' '}
+                  to find more.
+                </>
+              )}
+            </p>
           )}
         </Card>
       </div>

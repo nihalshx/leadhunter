@@ -67,4 +67,17 @@ describe('search filters skip closed places', () => {
     expect(passesFilters({ ...p, closed: 'permanently_closed' }, DEFAULT_FILTERS, true)).toEqual({ ok: false, reason: 'permanently closed' })
     expect(passesFilters({ ...p, closed: 'temporarily_closed' }, DEFAULT_FILTERS, false).ok).toBe(false)
   })
+
+  it('"Best leads only" skips ghost listings and places without a phone', async () => {
+    const { passesFilters } = await import('../../electron/jobs/runner')
+    const { DEFAULT_FILTERS, BEST_LEADS_FILTERS } = await import('@shared/jobs')
+    const f = { ...DEFAULT_FILTERS, ...BEST_LEADS_FILTERS }
+    const p = { name: 'New Clinic', category: 'Dentist', website: null, rating: null, reviewCount: null, hasPhone: true }
+    expect(passesFilters(p, f, true)).toEqual({ ok: false, reason: 'only 0 reviews' })
+    expect(passesFilters({ ...p, reviewCount: 12 }, f, true).ok).toBe(true)
+    expect(passesFilters({ ...p, reviewCount: 12, hasPhone: false }, f, true).ok).toBe(false)
+    // Old saved searches have no minReviews: any count passes.
+    const { minReviews: _drop, ...old } = DEFAULT_FILTERS
+    expect(passesFilters(p, old, true).ok).toBe(true)
+  })
 })

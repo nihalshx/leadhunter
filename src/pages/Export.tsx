@@ -64,6 +64,7 @@ export function ExportPage() {
   const [searchId, setSearchId] = useState<number | null>(params.get('search') ? Number(params.get('search')) : null)
   const [format, setFormat] = useState<'xlsx' | 'csv'>('xlsx')
   const [onlyCallable, setOnlyCallable] = useState(false)
+  const [highQualityOnly, setHighQualityOnly] = useState(false)
   const [skipClosed, setSkipClosed] = useState(false)
   const [minScore, setMinScore] = useState(0)
   const [count, setCount] = useState<number | null>(null)
@@ -83,9 +84,10 @@ export function ExportPage() {
       format,
       onlyCallable,
       skipClosed,
-      minScore
+      minScore,
+      highQualityOnly
     }
-  }, [scope, searchId, format, onlyCallable, skipClosed, minScore])
+  }, [scope, searchId, format, onlyCallable, skipClosed, minScore, highQualityOnly])
 
   useEffect(() => {
     if (!opts) return setCount(null)
@@ -110,7 +112,7 @@ export function ExportPage() {
                   key={v}
                   type="button"
                   onClick={() => setScope(v)}
-                  className={cn('cursor-pointer rounded-lg border p-3 text-left text-sm font-medium', scope === v ? 'border-primary bg-accent' : 'hover:bg-muted')}
+                  className={cn('cursor-pointer rounded-lg border p-3 text-left text-sm font-medium', scope === v ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted')}
                 >
                   {label}
                 </button>
@@ -130,6 +132,9 @@ export function ExportPage() {
             <p className="text-xs text-muted-foreground">
               To export a filtered list, filter it on the <b>Leads</b> screen and click <b>Export these</b> there.
             </p>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={highQualityOnly} onChange={(e) => setHighQualityOnly(e.target.checked)} /> Only high-quality leads (open, callable, established, not a chain)
+            </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={onlyCallable} onChange={(e) => setOnlyCallable(e.target.checked)} /> Only leads with a phone number
             </label>

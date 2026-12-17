@@ -134,7 +134,7 @@ export interface CallQueueRow {
 export interface DashboardData {
   totals: { leads: number; callable: number; followUpsDue: number; meetingsSet: number; won: number }
   byStatus: { status: string; count: number }[]
-  topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[] }[]
+  topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[]; quality?: import('./quality').LeadQuality; qualityReasons?: string[] }[]
   recentSearches: { id: number; niche: string; locationText: string; status: string; kept: number; createdAt: string }[]
   callsToday: number
   today: TodayPlan

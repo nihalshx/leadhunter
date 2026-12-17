@@ -366,6 +366,7 @@ export function passesFilters(
   if (f.hasPhoneOnly && !p.hasPhone) return { ok: false, reason: 'no phone number' }
   if (f.ratingBelow != null && p.rating != null && p.rating >= f.ratingBelow) return { ok: false, reason: `rating ${p.rating}` }
   if (f.reviewsBelow != null && (p.reviewCount ?? 0) >= f.reviewsBelow) return { ok: false, reason: `${p.reviewCount} reviews` }
+  if (f.minReviews != null && (p.reviewCount ?? 0) < f.minReviews) return { ok: false, reason: `only ${p.reviewCount ?? 0} reviews` }
   return { ok: true }
 }
 

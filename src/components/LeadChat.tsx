@@ -39,8 +39,12 @@ export function LeadChatPanel({ lead, onChange }: { lead: LeadDetail; onChange: 
   const end = useRef<HTMLDivElement>(null)
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => void api.chat.timeline(lead.id).then(setItems), [lead.id, lead.status, lead.followUpDate])
+  // Keep the chat box scrolled to the newest message — without scrolling the whole page
+  // (scrollIntoView moved the lead page down to the chat every time it opened).
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' })
+    let box = end.current?.parentElement ?? null
+    while (box && box.tagName !== 'MAIN' && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement
+    if (box && box.tagName !== 'MAIN') box.scrollTop = box.scrollHeight
   }, [items.length])
 
   const send = async () => {

@@ -3,24 +3,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f5f5f6;
-  --foreground: #0f0f10;
+  /* Canvas = the frame around the content sheet; background = the sheet itself. */
+  --canvas: #ececef;
+  --background: #fbfbfc;
+  --foreground: #111111;
   --card: #ffffff;
-  --muted: #f0f0f2;
-  --muted-foreground: #64646c;
-  --border: #e6e6ea;
-  --input: #d4d4da;
+  --muted: #f3f3f5;
+  --muted-foreground: #686872;
+  --border: #e5e5ea;
+  --input: #d6d6dd;
   --primary: #111111;
   --primary-foreground: #ffffff;
-  --accent: #ededef;
+  --accent: #ececf0;
   --accent-foreground: #111111;
-  --success: #059669;
+  --success: #15803d;
   --warning: #b45309;
   --danger: #dc2626;
   --link: #2563eb;
-  --sidebar: #ffffff;
-  --shadow-card: 0 1px 2px rgba(16, 16, 20, 0.04), 0 2px 8px -2px rgba(16, 16, 20, 0.05);
-  --shadow-pop: 0 10px 30px -10px rgba(16, 16, 20, 0.25);
+  --sidebar: transparent;
+  --ring: rgba(17, 17, 17, 0.16);
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px rgba(17, 17, 20, 0.06), 0 1px 2px rgba(17, 17, 20, 0.04), 0 8px 24px -12px rgba(17, 17, 20, 0.12);
+  --shadow-pop: 0 0 0 1px rgba(17, 17, 20, 0.08), 0 16px 40px -12px rgba(17, 17, 20, 0.28);
   /* Activity chart (GitHub-style greens) */
   --heat-0: #ebedf0;
   --heat-1: #9be9a8;
@@ -32,24 +36,27 @@
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --card: #131316;
-  --muted: #1c1c20;
-  --muted-foreground: #a1a1aa;
-  --border: #26262b;
-  --input: #38383e;
+  --canvas: #050506;
+  --background: #0e0e11;
+  --foreground: #f5f5f7;
+  --card: #141418;
+  --muted: #1b1b20;
+  --muted-foreground: #9d9da8;
+  --border: #25252c;
+  --input: #383840;
   --primary: #ffffff;
   --primary-foreground: #111111;
-  --accent: #26262a;
+  --accent: #24242a;
   --accent-foreground: #ffffff;
-  --success: #34d399;
+  --success: #4ade80;
   --warning: #fbbf24;
   --danger: #f87171;
   --link: #60a5fa;
-  --sidebar: #0f0f11;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.02);
-  --shadow-pop: 0 14px 40px -12px rgba(0, 0, 0, 0.7);
+  --sidebar: transparent;
+  --ring: rgba(255, 255, 255, 0.22);
+  --shadow-card: none;
+  --shadow-sheet: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 48px -12px rgba(0, 0, 0, 0.85);
   --heat-0: #1c1c20;
   --heat-1: #0e4429;
   --heat-2: #006d32;
@@ -76,6 +83,7 @@
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-sidebar: var(--sidebar);
+  --color-canvas: var(--canvas);
   --font-sans: 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
 }
 
@@ -86,44 +94,83 @@ body,
 }
 
 body {
-  background: var(--background);
+  background: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv11', 'ss01';
 }
 
-/* Small uppercase section labels (Problems found, Services to pitch…). */
+h1, h2, h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Small section labels (Problems found, Services to pitch…): sentence case, quiet. */
 .label-caps {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--muted-foreground);
 }
 
-/* Cards that lift a little on hover (links). */
+/* Linked cards: the border darkens on hover (no jumping). */
 .lift {
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .lift:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-pop);
+  border-color: var(--input);
 }
 
 * {
   border-color: var(--border);
 }
 
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 ::-webkit-scrollbar-thumb {
   background: var(--input);
   border-radius: 8px;
-  border: 2px solid var(--background);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
+}
+
+/* Native checkboxes and radios follow the brand (ink, not browser blue). */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--primary);
+}
+
+/* Score signal arcs: the lit arcs draw in once, when a score first appears. */
+.signal-arc {
+  transition: opacity 0.25s ease;
+}
+
+/* Overlays (command palette, dialogs) */
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.pop-in { animation: pop-in 0.16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pop-in { animation: none } }
 
 /* Mascot play (the avatar itself is animated by open-bot-avatar) */
 .mascot { transform-origin: 50% 90%; }

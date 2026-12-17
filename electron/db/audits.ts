@@ -1,5 +1,6 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
+import { chainKey, leadQuality } from '@shared/quality'
 import { queueImageHash } from '../images'
 import { suggestUnreachable } from './crm'
 import { getDb } from './index'
@@ -89,8 +90,24 @@ export function getLeadDetail(id: number): LeadDetail | null {
     | { data_json: string; ai_score: number | null; ai_issues_json: string | null; ai_summary: string | null; ai_pending: number }
     | undefined
   const insightsPending = db.prepare('SELECT ai_pending FROM lead_insights WHERE business_id = ?').pluck().get(id) as number | undefined
+  const insights = getInsights(id)
+  const key = chainKey(b.name)
+  const sameName = key ? (db.prepare('SELECT name FROM businesses WHERE lower(substr(name, 1, 3)) = lower(substr(?, 1, 3))').pluck().all(b.name) as string[]).filter((n) => chainKey(n) === key).length : 1
+  const quality = leadQuality({
+    score: insights?.score ?? null,
+    callable: insights ? insights.callable : phones.some((p) => p.e164),
+    phoneType: phones[0]?.type ?? null,
+    rating: b.rating,
+    reviewCount: b.review_count,
+    businessStatus: b.business_status ?? null,
+    excluded: !!b.excluded_reason,
+    sameNameCount: sameName
+  })
   return {
     id: b.id,
+    businessStatus: b.business_status ?? null,
+    quality: quality.grade,
+    qualityReasons: quality.reasons,
     excludedReason: b.excluded_reason ?? null,
     radarKind: b.radar_kind ?? null,
     name: b.name,
@@ -123,7 +140,7 @@ export function getLeadDetail(id: number): LeadDetail | null {
     suggestUnreachable: suggestUnreachable(id),
     tags: getCrm(id).tags,
     attempts: getCrm(id).attempts,
-    insights: getInsights(id),
+    insights,
     calls: listCallLogs(id),
     searches: (
       db

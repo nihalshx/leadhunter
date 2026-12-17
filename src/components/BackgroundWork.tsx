@@ -64,7 +64,7 @@ export function BackgroundWorkPanel() {
           </p>
         )}
         <div>
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Today's use of outside sources</div>
+          <div className="mb-2 text-xs font-medium text-muted-foreground">Today's use of outside sources</div>
           <div className="grid gap-2 sm:grid-cols-2">
             {s.sources.map((src) => {
               const pct = src.cap > 0 ? Math.min(100, Math.round((src.usedToday / src.cap) * 100)) : 0

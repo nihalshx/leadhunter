@@ -23,6 +23,7 @@ import { Badge, Button, Card, CardBody, CardHeader, Field, Input } from '@/compo
 export function GettingStartedCard() {
   const [st, setSt] = useState<OnboardingStatus | null>(null)
   const [hidden, setHidden] = useState(true)
+  const [showAll, setShowAll] = useState(false)
   useEffect(() => {
     const load = () => {
       void api.onboarding.status().then(setSt)
@@ -44,6 +45,8 @@ export function GettingStartedCard() {
     setHidden(true)
   }
   const pct = Math.round((st.done / st.total) * 100)
+  const todo = st.items.filter((i) => !i.done)
+  const shown = showAll ? st.items : todo.slice(0, 4)
   return (
     <Card className="mb-6">
       <CardHeader
@@ -61,12 +64,12 @@ export function GettingStartedCard() {
           </div>
         }
       />
-      <CardBody className="pt-0">
-        <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-success transition-all" style={{ width: `${pct}%` }} />
+      <CardBody className="pt-4">
+        <div className="mb-3 h-1 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <div className="grid gap-x-6 gap-y-1 md:grid-cols-2">
-          {st.items.map((i) => (
+        <div className="grid gap-x-6 gap-y-0.5 md:grid-cols-2">
+          {shown.map((i) => (
             <Link key={i.key} to={i.to} className={cn('flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-muted/60', i.done && 'opacity-60')}>
               {i.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
               <span className="min-w-0">
@@ -77,6 +80,11 @@ export function GettingStartedCard() {
             </Link>
           ))}
         </div>
+        {st.items.length > todo.slice(0, 4).length && (
+          <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 cursor-pointer px-2 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+            {showAll ? 'Show only the next steps' : `Show all ${st.total} steps`}
+          </button>
+        )}
       </CardBody>
     </Card>
   )

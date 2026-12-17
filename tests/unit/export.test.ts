@@ -28,32 +28,32 @@ describe('Excel export', () => {
 
   it('has the three sheets', () => expect(wb.worksheets.map((w) => w.name)).toEqual(['Call List', 'Full Details', 'Summary']))
 
-  it('Call List has the right columns, highest score first', () => {
+  it('Call List has the right columns, best leads first', () => {
     const ws = wb.getWorksheet('Call List')!
     expect((ws.getRow(1).values as unknown[]).slice(1)).toEqual([
-      'Score', 'Business', 'Category', 'Area', 'Phone', 'Phone type', 'Call', 'WhatsApp', 'Problems', 'Services to pitch',
+      'Score', 'Quality', 'Business', 'Category', 'Area', 'Phone', 'Phone type', 'Call', 'WhatsApp', 'Problems', 'Services to pitch',
       'Opening line', 'Status', 'Follow-up date', 'Attempts', 'Notes'
     ])
-    expect(ws.getCell('B2').value).toBe('Pearl Dental Care')
+    expect(ws.getCell('C2').value).toBe('Pearl Dental Care')
     expect(ws.getCell('A2').value).toBe(90)
-    expect(ws.getCell('B5').value).toBe('Lotus Dental & Implant Centre')
+    expect(ws.getCell('C5').value).toBe('Lotus Dental & Implant Centre')
   })
 
   it('phones are formatted, with tel: and wa.me links (WhatsApp only for mobiles)', () => {
     const ws = wb.getWorksheet('Call List')!
-    expect(ws.getCell('E2').value).toBe('+91 98470 11202')
-    expect(ws.getCell('F2').value).toBe('Mobile')
-    expect((ws.getCell('G2').value as { hyperlink: string }).hyperlink).toBe('tel:+919847011202')
-    expect((ws.getCell('H2').value as { hyperlink: string }).hyperlink).toBe('https://wa.me/919847011202?text=Hi!%20This%20is%20Rahul%20about%20Pearl%20Dental%20Care.')
-    const metro = [2, 3, 4, 5].find((r) => ws.getCell(`B${r}`).value === 'Metro Dental Clinic')!
-    expect(ws.getCell(`F${metro}`).value).toBe('Landline')
-    expect(ws.getCell(`H${metro}`).value ?? null).toBeNull()
-    expect(ws.getCell('E5').value).toBe('No phone')
+    expect(ws.getCell('F2').value).toBe('+91 98470 11202')
+    expect(ws.getCell('G2').value).toBe('Mobile')
+    expect((ws.getCell('H2').value as { hyperlink: string }).hyperlink).toBe('tel:+919847011202')
+    expect((ws.getCell('I2').value as { hyperlink: string }).hyperlink).toBe('https://wa.me/919847011202?text=Hi!%20This%20is%20Rahul%20about%20Pearl%20Dental%20Care.')
+    const metro = [2, 3, 4, 5].find((r) => ws.getCell(`C${r}`).value === 'Metro Dental Clinic')!
+    expect(ws.getCell(`G${metro}`).value).toBe('Landline')
+    expect(ws.getCell(`I${metro}`).value ?? null).toBeNull()
+    expect(ws.getCell('F5').value).toBe('No phone')
   })
 
   it('status has a dropdown with every status, on empty rows too', () => {
     const ws = wb.getWorksheet('Call List')!
-    for (const cell of ['L2', 'L150']) {
+    for (const cell of ['M2', 'M150']) {
       const dv = ws.getCell(cell).dataValidation
       expect(dv?.type).toBe('list')
       expect(dv?.formulae?.[0]).toBe(`"${CRM_STATUSES.join(',')}"`)
@@ -62,8 +62,8 @@ describe('Excel export', () => {
 
   it('keeps notes and follow-up dates', () => {
     const ws = wb.getWorksheet('Call List')!
-    expect(ws.getCell('O2').value).toBe('Asked to call after 5 pm — owner is Dr. Asha')
-    expect(new Date(ws.getCell('M2').value as Date).toISOString().slice(0, 10)).toBe('2026-11-25')
+    expect(ws.getCell('P2').value).toBe('Asked to call after 5 pm — owner is Dr. Asha')
+    expect(new Date(ws.getCell('N2').value as Date).toISOString().slice(0, 10)).toBe('2026-11-25')
   })
 
   it('freezes the header and adds a filter', () => {
@@ -80,6 +80,17 @@ describe('Excel export', () => {
 })
 
 describe('export filters and CSV', () => {
+  it('high-quality-only keeps just the High leads', async () => {
+    const { loadLeads } = await import('../../electron/export/excel')
+    const every = loadLeads(all)
+    const best = loadLeads({ ...all, highQualityOnly: true })
+    expect(best.every((l) => l.quality === 'high')).toBe(true)
+    expect(best.length).toBe(every.filter((l) => l.quality === 'high').length)
+    // Best leads come first in a normal export too.
+    const ranks = every.map((l) => ({ high: 0, good: 1, low: 2 })[l.quality])
+    expect([...ranks].sort((a, b) => a - b)).toEqual(ranks)
+  })
+
   it('only callable / skip closed / min score', async () => {
     const f = path.join(dir, 'f.xlsx')
     expect(await writeExport(f, { ...all, onlyCallable: true }, 'x')).toBe(3)
@@ -93,7 +104,7 @@ describe('export filters and CSV', () => {
     const text = fs.readFileSync(f, 'utf8')
     expect(text.charCodeAt(0)).toBe(0xfeff)
     const [head, first] = text.slice(1).split('\r\n')
-    expect(head.startsWith('Score,Business,Category')).toBe(true)
+    expect(head.startsWith('Score,Quality,Business,Category')).toBe(true)
     expect(head.endsWith('Email,Website')).toBe(true)
     expect(first).toContain('tel:+919847011202')
     expect(text).toContain('"Wants online booking; budget ₹40k"'.replace(/"/g, '')) // notes kept as text

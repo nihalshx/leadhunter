@@ -5,6 +5,28 @@ import { CRM_STATUSES } from '@shared/leads'
 import { describeFollowUp, followUpFromNote } from '@shared/followup'
 import { CalendarClock } from 'lucide-react'
 
+/**
+ * The NextLead signal: three arcs, like the outer signal arc of the logo. 1 arc lit under 40,
+ * 2 arcs for 40–69, all 3 from 70. Sized in em so it follows the text size.
+ */
+export function SignalArcs({ level, className }: { level: 0 | 1 | 2 | 3; className?: string }) {
+  // Arcs open to the right from a dot on the left, like a signal going out.
+  const a = (52 * Math.PI) / 180
+  const arc = (r: number) => `M ${(2 + r * Math.cos(a)).toFixed(2)} ${(8 - r * Math.sin(a)).toFixed(2)} A ${r} ${r} 0 0 1 ${(2 + r * Math.cos(a)).toFixed(2)} ${(8 + r * Math.sin(a)).toFixed(2)}`
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden className={cn('h-[0.95em] w-[0.95em] shrink-0', className)} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round">
+      <circle cx="2.4" cy="8" r="1.5" fill="currentColor" stroke="none" />
+      {[5, 9, 13].map((r, i) => (
+        <path key={r} d={arc(r)} className="signal-arc" opacity={i < level ? 1 : 0.22} />
+      ))}
+    </svg>
+  )
+}
+
+export function scoreLevel(score: number): 1 | 2 | 3 {
+  return score >= 70 ? 3 : score >= 40 ? 2 : 1
+}
+
 export function ScoreBadge({ score, className }: { score: number | null | undefined; className?: string }) {
   if (score == null) return <span className="text-xs text-muted-foreground">—</span>
   // Brand rule: grey under 40, amber 40–69, bold black/white from 70.
@@ -12,14 +34,39 @@ export function ScoreBadge({ score, className }: { score: number | null | undefi
     score >= 70
       ? 'bg-primary text-primary-foreground font-bold'
       : score >= 40
-        ? 'bg-warning/15 text-warning'
-        : 'bg-muted text-muted-foreground'
+        ? 'bg-warning/10 text-warning ring-1 ring-inset ring-warning/25'
+        : 'bg-muted text-muted-foreground ring-1 ring-inset ring-border'
   return (
     <span
-      title="Opportunity score: higher = more problems you can help with"
-      className={cn('inline-flex h-7 min-w-9 items-center justify-center rounded-md px-1.5 text-sm font-semibold tabular-nums', tone, className)}
+      title={`Opportunity score ${score} of 100: higher = more problems you can help with`}
+      className={cn('inline-flex h-7 min-w-12 items-center justify-center gap-1 rounded-md px-1.5 text-[13px] font-semibold tabular-nums', tone, className)}
     >
+      <SignalArcs level={scoreLevel(score)} />
       {score}
+    </span>
+  )
+}
+
+/** Lead quality chip: High / Good / Low, with the reasons on hover. */
+export function QualityBadge({ quality, reasons, className, short }: { quality: 'high' | 'good' | 'low' | null | undefined; reasons?: string[]; className?: string; short?: boolean }) {
+  if (!quality) return null
+  const label = quality === 'high' ? 'High' : quality === 'good' ? 'Good' : 'Low'
+  const dots = quality === 'high' ? 3 : quality === 'good' ? 2 : 1
+  return (
+    <span
+      title={`Lead quality: ${label}${reasons?.length ? '\n• ' + reasons.join('\n• ') : ''}`}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+        quality === 'high' ? 'text-foreground' : quality === 'good' ? 'text-foreground/70' : 'text-muted-foreground/80',
+        className
+      )}
+    >
+      <span className="flex gap-[2px]" aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={cn('h-2.5 w-[3px] rounded-full', i < dots ? 'bg-current' : 'bg-current opacity-20')} />
+        ))}
+      </span>
+      {short ? label : `${label}${quality === 'low' ? '' : ' quality'}`}
     </span>
   )
 }
@@ -30,7 +77,7 @@ export function StatusSelect({ value, onChange, className }: { value: string; on
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        'h-8 cursor-pointer rounded-md border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+        'h-8 cursor-pointer rounded-lg border border-border bg-card px-2 text-[13px] font-medium outline-none hover:border-input focus:border-foreground/50 focus:ring-[3px] focus:ring-[var(--ring)]',
         className
       )}
     >

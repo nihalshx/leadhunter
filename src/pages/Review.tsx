@@ -7,7 +7,7 @@ import type { ReviewQueue } from '@shared/api'
 import type { LeadDetail } from '@shared/leads'
 import { api } from '@/lib/api'
 import { useToast } from '@/components/Toast'
-import { ScoreBadge } from '@/components/Crm'
+import { QualityBadge, ScoreBadge } from '@/components/Crm'
 import { ProblemList } from '@/components/ProblemList'
 import { EstimatePanel } from '@/components/Estimate'
 import { CompetitorsPanel } from '@/components/Competitors'
@@ -103,13 +103,17 @@ export function ReviewPage() {
           <Card>
             <CardBody className="space-y-4">
               <div className="flex items-start gap-3">
-                <ScoreBadge score={card.score} className="h-10 min-w-12 text-lg" />
+                <ScoreBadge score={card.score} className="h-10 min-w-16 rounded-lg px-2.5 text-lg" />
                 <div className="min-w-0 flex-1">
                   <Link to={`/leads/${card.id}`} className="text-xl font-semibold hover:underline">
                     {card.name} <ExternalLink className="inline h-4 w-4 text-muted-foreground" />
                   </Link>
-                  <div className="text-sm text-muted-foreground">{[card.category, card.area].filter(Boolean).join(' · ')}</div>
-                  {card.radar && <Badge tone="primary">{card.radar === 'recently_opened' ? 'Recently opened' : card.radar}</Badge>}
+                  <div className="text-sm text-muted-foreground">{[card.category, card.area].filter(Boolean).join(', ')}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {lead && <QualityBadge quality={lead.quality} reasons={lead.qualityReasons} className="ring-1 ring-border ring-inset" />}
+                    {lead && lead.qualityReasons.length > 0 && <span className="text-xs text-muted-foreground">{lead.qualityReasons.slice(0, 3).join(', ')}</span>}
+                    {card.radar && <Badge tone="primary">{card.radar === 'recently_opened' ? 'Recently opened' : card.radar}</Badge>}
+                  </div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">

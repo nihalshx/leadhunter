@@ -48,7 +48,7 @@ export function CompetitorsPanel({ leadId }: { leadId: number }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-[11px] tracking-wider text-muted-foreground uppercase">
+              <tr className="border-b text-left text-xs font-medium text-muted-foreground">
                 <th className="py-2 pr-3 font-semibold" />
                 <th className="px-3 py-2 text-center font-semibold">This lead</th>
                 <th className="px-3 py-2 text-center font-semibold">

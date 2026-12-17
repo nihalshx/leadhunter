@@ -10,6 +10,8 @@ export interface ExportOptions {
   /** Leave out Won / Lost / Not interested. */
   skipClosed: boolean
   minScore: number
+  /** Only High quality leads (open, callable, established, not a chain). */
+  highQualityOnly?: boolean
 }
 
 export interface ExportResult {

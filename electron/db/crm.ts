@@ -450,10 +450,12 @@ export function dashboard(): DashboardData {
     topOpportunities: (
       db
         .prepare(
-          `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json
+          `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json,
+             b.rating, b.review_count, b.business_status, p.type AS phone_type, p.e164
            FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
+           LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id AND e164 IS NOT NULL ORDER BY is_primary DESC, id LIMIT 1)
            WHERE li.callable = 1 AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED}
-             AND COALESCE(b.business_status, 'open') = 'open' ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
+             AND COALESCE(b.business_status, 'open') = 'open' ORDER BY li.opportunity_score DESC, b.id LIMIT 60`
         )
         .all(...CLOSED_STATUSES) as any[]
     ).map((r) => ({
@@ -463,8 +465,22 @@ export function dashboard(): DashboardData {
       area: r.area,
       score: r.score,
       status: r.status,
-      problems: parse<Problem[]>(r.problems_json, []).slice(0, 2).map((p) => p.text)
-    })),
+      problems: parse<Problem[]>(r.problems_json, []).slice(0, 2).map((p) => p.text),
+      ...(() => {
+        const q = leadQuality({
+          score: r.score,
+          callable: true,
+          phoneType: r.phone_type === 'unknown' && r.e164 ? (normalisePhone(r.e164)?.type ?? 'unknown') : r.phone_type,
+          rating: r.rating,
+          reviewCount: r.review_count,
+          businessStatus: r.business_status,
+          sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1
+        })
+        return { quality: q.grade, qualityReasons: q.reasons }
+      })()
+    }))
+      .sort((a, b) => QUALITY_RANK[a.quality] - QUALITY_RANK[b.quality] || b.score - a.score)
+      .slice(0, 10),
     today: todayPlan(),
     recentSearches: (
       db.prepare('SELECT id, niche, location_text, status, counts_json, created_at FROM searches ORDER BY id DESC LIMIT 5').all() as any[]

@@ -78,6 +78,9 @@ export interface LeadPhone {
 
 export interface LeadDetail {
   id: number
+  businessStatus: import('./quality').BusinessStatus | null
+  quality: import('./quality').LeadQuality
+  qualityReasons: string[]
   lostReason: string | null
   lostNote: string | null
   decisionMaker: string | null

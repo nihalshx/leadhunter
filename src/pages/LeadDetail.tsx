@@ -21,7 +21,7 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallOutcome } from '@shared/insights'
-import { CallbackPicker, FollowUpQuick, NoteDateHint, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { CallbackPicker, FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
 import { emitMascot } from '@/lib/mascotBus'
@@ -121,76 +121,91 @@ export function LeadDetailPage() {
 
   return (
     <>
-      <Link to="/leads" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/leads" className="mb-5 inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> All leads
       </Link>
 
       {/* Header */}
-      <Card className="mb-6">
-        <CardBody className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <ScoreBadge score={lead.insights?.score} className="mt-0.5 h-9 min-w-11 text-base" />
-            <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight">{lead.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <div className="mb-7 flex flex-wrap items-start justify-between gap-5">
+        <div className="flex min-w-0 items-start gap-4">
+          <ScoreBadge score={lead.insights?.score} className="mt-1 h-10 min-w-16 rounded-lg px-2.5 text-lg" />
+          <div className="min-w-0">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em]">{lead.name}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13.5px] text-muted-foreground">
               {lead.category && <span>{lead.category}</span>}
+              {(lead.area || lead.city) && <span>{[lead.area, lead.city].filter(Boolean).join(', ')}</span>}
               {lead.rating != null && (
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> {lead.rating.toFixed(1)}{' '}
+                  <Star className="h-3.5 w-3.5 fill-warning text-warning" /> <span className="font-medium text-foreground tabular-nums">{lead.rating.toFixed(1)}</span>
                   {lead.reviewCount != null ? (
                     `(${lead.reviewCount} reviews)`
                   ) : (
                     <Link to="/settings?tab=Google%20reviews" className="text-xs text-link hover:underline" title="Signed out, Google shows only the rating. Sign in with a spare Google account to see review counts.">
-                      (rating only · sign in to Google for review data)
+                      (rating only, sign in to Google for review data)
                     </Link>
                   )}
                 </span>
               )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <QualityBadge quality={lead.quality} reasons={lead.qualityReasons} className="ring-1 ring-border ring-inset" />
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
+              {lead.businessStatus === 'permanently_closed' && <Badge tone="danger">Permanently closed</Badge>}
+              {lead.businessStatus === 'temporarily_closed' && <Badge tone="warning">Temporarily closed</Badge>}
               {lead.searches.some((s) => s.alreadyInList) && <Badge>Found in {lead.searches.length} searches</Badge>}
               {lead.insights && !lead.insights.callable && <Badge tone="danger">Not callable</Badge>}
               {lead.radarKind && <Badge tone="primary">{lead.radarKind === 'recently_opened' ? 'Recently opened' : lead.radarKind === 'new_domain' ? 'New website' : lead.radarKind}</Badge>}
               <MentionedIn leadId={lead.id} />
               <ExcludeControl lead={lead} onChange={() => void api.leads.get(lead.id).then(setLead)} />
             </div>
-            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {primary?.e164 && (
-              <>
-                <a href={`tel:${primary.e164}`}>
-                  <Button>
-                    <Phone className="h-4 w-4" /> Call
-                  </Button>
-                </a>
-                {primary.type === 'mobile' && (
-                  <a
-                    href={`https://wa.me/${primary.e164.replace('+', '')}${lead.insights?.pitchWhatsapp ? `?text=${encodeURIComponent(lead.insights.pitchWhatsapp)}` : ''}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Opens WhatsApp with your opening message filled in (you still press Send)"
-                  >
-                    <Button className="bg-success">
-                      <MessageCircle className="h-4 w-4" /> WhatsApp
-                    </Button>
-                  </a>
-                )}
-                <Button variant="outline" onClick={() => copy(primary.display)}>
-                  <Copy className="h-4 w-4" /> Copy number
-                </Button>
-                <ScanToCall e164={primary.e164} display={primary.display} mobile={primary.type === 'mobile'} whatsappText={lead.insights?.pitchWhatsapp} />
-              </>
-            )}
-            {lead.mapsUrl && (
-              <a href={lead.mapsUrl} target="_blank" rel="noreferrer">
-                <Button variant="outline">
-                  <MapPin className="h-4 w-4" /> Google Maps
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {primary?.e164 && (
+            <>
+              <a href={`tel:${primary.e164}`}>
+                <Button>
+                  <Phone className="h-4 w-4" /> Call {primary.display}
                 </Button>
               </a>
-            )}
-          </div>
-        </CardBody>
-      </Card>
+              {primary.type === 'mobile' && (
+                <a
+                  href={`https://wa.me/${primary.e164.replace('+', '')}${lead.insights?.pitchWhatsapp ? `?text=${encodeURIComponent(lead.insights.pitchWhatsapp)}` : ''}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Opens WhatsApp with your opening message filled in (you still press Send)"
+                >
+                  <Button variant="outline" className="text-success">
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </Button>
+                </a>
+              )}
+              <Button variant="outline" size="icon" title="Copy number" aria-label="Copy number" onClick={() => copy(primary.display)}>
+                <Copy className="h-4 w-4" />
+              </Button>
+              <ScanToCall e164={primary.e164} display={primary.display} mobile={primary.type === 'mobile'} whatsappText={lead.insights?.pitchWhatsapp} />
+            </>
+          )}
+          {lead.mapsUrl && (
+            <a href={lead.mapsUrl} target="_blank" rel="noreferrer">
+              <Button variant="outline" size="icon" title="Open in Google Maps" aria-label="Open in Google Maps">
+                <MapPin className="h-4 w-4" />
+              </Button>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {lead.qualityReasons.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-start gap-x-6 gap-y-2 rounded-xl border bg-card px-5 py-3.5 text-[13px]">
+          <span className="font-semibold">Why {lead.quality === 'high' ? 'this is a high-quality lead' : lead.quality === 'good' ? 'this is a good lead' : 'this lead is low quality'}</span>
+          {lead.qualityReasons.map((r) => (
+            <span key={r} className="text-muted-foreground">
+              {r}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[360px_1fr]">
         <div className="space-y-6">
@@ -368,7 +383,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
         )}
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           <div>
-            <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Basics</h4>
+            <h4 className="mb-1 text-[13px] font-semibold text-foreground">Basics</h4>
             <Row label="Status">{a.statusCode ?? '—'}</Row>
             <Row label="Secure (HTTPS)">
               <Check2 ok={a.reachable ? a.https && a.httpsValid !== false : null} good="Yes" bad="No" />
@@ -400,7 +415,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
             </Row>
           </div>
           <div>
-            <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Marketing</h4>
+            <h4 className="mb-1 text-[13px] font-semibold text-foreground">Marketing</h4>
             <Row label="Running ads">
               <Check2 ok={a.reachable ? a.runningAds : null} good="Ad tag on the website (Meta Pixel / Google Ads)" bad="No ad tag on the website (this alone does not prove they run no ads)" />
             </Row>
@@ -425,7 +440,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
         </div>
 
         <div>
-          <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">SEO basics</h4>
+          <h4 className="mb-1 text-[13px] font-semibold text-foreground">SEO basics</h4>
           <Row label="Page title">{a.title ?? <span className="text-danger">Missing</span>}</Row>
           <Row label="Meta description">
             {a.metaDescription ? <span className="line-clamp-2 max-w-md">{a.metaDescription}</span> : <span className="text-danger">Missing</span>}
@@ -442,7 +457,7 @@ function WebsitePanel({ lead, auditing, onRecheck }: { lead: LeadDetail; auditin
 function BrokenLinks({ audit }: { audit: WebsiteAudit }) {
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Broken links</h4>
+      <h4 className="mb-1 text-[13px] font-semibold text-foreground">Broken links</h4>
       {audit.brokenLinks.map((b) => (
         <div key={b.url} className="flex justify-between gap-4 border-b py-1.5 text-xs last:border-0">
           <span className="truncate">{b.url}</span>
@@ -518,7 +533,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
       />
       <CardBody className="space-y-5">
         <div>
-          <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Problems found</h4>
+          <h4 className="mb-2 text-[13px] font-semibold text-foreground">Problems found</h4>
           <ProblemList problems={ins.problems} staleDays={staleDays} onRecheck={onRecheck} />
           <button
             type="button"
@@ -531,7 +546,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         </div>
         {ins.services.length > 0 && (
           <div>
-            <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Services to pitch</h4>
+            <h4 className="mb-2 text-[13px] font-semibold text-foreground">Services to pitch</h4>
             <div className="flex flex-wrap gap-2">
               {ins.services.map((s) => (
                 <Badge key={s} tone="primary">
@@ -547,7 +562,7 @@ function OpportunityPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: 
         ].map(([label, text]) => (
           <div key={label}>
             <div className="mb-1.5 flex items-center justify-between">
-              <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</h4>
+              <h4 className="text-[13px] font-semibold text-foreground">{label}</h4>
               <Button size="sm" variant="ghost" onClick={() => copy(text)}>
                 <Copy className="h-3.5 w-3.5" /> Copy
               </Button>
@@ -854,7 +869,7 @@ function InstagramPanel({ lead, onChange }: { lead: LeadDetail; onChange: (l: Le
             )}
             {p.images.length > 0 && (
               <div>
-                <h4 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Latest posts</h4>
+                <h4 className="mb-2 text-[13px] font-semibold text-foreground">Latest posts</h4>
                 <div className="grid max-w-md grid-cols-3 gap-1">
                   {p.images.map((img) => (
                     <img key={img} src={media(img, p.checkedAt)!} alt="" className="aspect-square w-full rounded object-cover" />
@@ -894,7 +909,7 @@ function ExcludeControl({ lead, onChange }: { lead: LeadDetail; onChange: () => 
   const primary = lead.phones.find((p) => p.e164)
   return (
     <select
-      className="h-6 rounded-md border bg-background px-1.5 text-xs text-muted-foreground"
+      className="h-6 w-28 cursor-pointer rounded-md border bg-card px-1.5 text-xs text-muted-foreground hover:border-input"
       value=""
       title="Never pitch this lead (clients, chains, do-not-call). Nothing is deleted."
       onChange={async (e) => {

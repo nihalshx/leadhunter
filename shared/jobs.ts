@@ -42,6 +42,8 @@ export interface SearchFilters {
   reviewsBelow: number | null
   excludeKeywords: string
   hasPhoneOnly: boolean
+  /** Skip places with fewer Google reviews than this (ghost / inactive listings). Missing = any. */
+  minReviews?: number | null
 }
 
 export const DEFAULT_FILTERS: SearchFilters = {
@@ -49,8 +51,12 @@ export const DEFAULT_FILTERS: SearchFilters = {
   ratingBelow: null,
   reviewsBelow: null,
   excludeKeywords: '',
-  hasPhoneOnly: false
+  hasPhoneOnly: false,
+  minReviews: null
 }
+
+/** "Best leads only" on New Search: a phone to call and a few reviews (a real, active business). */
+export const BEST_LEADS_FILTERS: Pick<SearchFilters, 'hasPhoneOnly' | 'minReviews'> = { hasPhoneOnly: true, minReviews: 3 }
 
 export type SearchArea = 'normal' | 'wide'
 

@@ -6,7 +6,8 @@ import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
-import { ScoreBadge } from '@/components/Crm'
+import { QualityBadge, ScoreBadge } from '@/components/Crm'
+import { cn } from '@/lib/utils'
 import { StatusBadge } from '@/pages/Jobs'
 import { AiPendingButton } from '@/components/AiPending'
 import { MeetingsCard } from '@/components/Meetings'
@@ -50,52 +51,39 @@ export function HomePage() {
         title={owner ? `${greeting()}, ${owner}` : greeting()}
         description="Here's your sales day at a glance."
         actions={
-          <>
-            <Link to="/calls">
-              <Button variant="outline">
-                <PhoneCall className="h-4 w-4" /> Start calling
-              </Button>
-            </Link>
-            <Link to="/search">
-              <Button>
-                <Search className="h-4 w-4" /> New search
-              </Button>
-            </Link>
-          </>
+          <Link to="/calls">
+            <Button>
+              <PhoneCall className="h-4 w-4" /> Start calling
+            </Button>
+          </Link>
         }
       />
       <GettingStartedCard />
       {data && data.totals.leads > 0 && <TodayCard plan={data.today} />}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {CARDS.map(({ key, label, icon: Icon, to }) => (
-          <Link key={key} to={to} className="lift rounded-2xl">
-            <Card className="h-full">
-              <CardBody className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground/75">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                </div>
-                <div className="mt-3 text-[30px] leading-none font-bold tracking-tight tabular-nums">{data ? data.totals[key] : '–'}</div>
-              </CardBody>
-            </Card>
+      <Card className="grid grid-cols-2 overflow-hidden sm:grid-cols-3 lg:grid-cols-5">
+        {CARDS.map(({ key, label, icon: Icon, to }, i) => (
+          <Link
+            key={key}
+            to={to}
+            className={cn('group flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/60', i > 0 && 'border-l', i >= 2 && 'max-lg:border-t')}
+          >
+            <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+              <Icon className="h-4 w-4" />
+              {label}
+            </span>
+            <span className="text-[32px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{data ? data.totals[key] : '–'}</span>
           </Link>
         ))}
-      </div>
+      </Card>
       <div className="mt-3">
         <AiPendingButton />
       </div>
-      <ActivityCard />
-      {data && data.totals.leads > 0 && <WeeklyReportCard />}
-      {data && data.totals.leads > 0 && <RevenueCard />}
-      <MeetingsCard />
 
       {data && data.totals.leads === 0 ? (
         <Card className="mt-6">
           <CardBody className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 className="font-semibold">Welcome to NextLead 👋</h3>
+              <h3 className="font-semibold">Welcome to NextLead</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Fill in your agency profile in Settings (it's used in your call openers), then run your first search.
               </p>
@@ -112,16 +100,41 @@ export function HomePage() {
         </Card>
       ) : (
         data && (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <Card className="h-fit min-w-0">
+              <CardHeader
+                title="Best leads to call"
+                description="Open, callable leads with the most problems you can solve. High quality first."
+                action={
+                  <Link to="/leads" className="text-[13px] font-medium text-muted-foreground hover:text-foreground">
+                    All leads
+                  </Link>
+                }
+              />
+              <div>
+                {data.topOpportunities.length === 0 && <p className="px-5 py-6 text-sm text-muted-foreground">No open callable leads.</p>}
+                {data.topOpportunities.map((o) => (
+                  <Link key={o.id} to={`/leads/${o.id}`} className="flex items-center gap-3 border-b px-5 py-3 last:border-0 hover:bg-muted/50">
+                    <ScoreBadge score={o.score} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{o.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">{[o.area, ...o.problems].filter(Boolean).join(', ')}</div>
+                    </div>
+                    <QualityBadge quality={o.quality} reasons={o.qualityReasons} short className="hidden sm:inline-flex" />
+                    <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{o.status}</span>
+                  </Link>
+                ))}
+              </div>
+            </Card>
             <div className="min-w-0 space-y-6">
               <StatusChart data={data.byStatus} />
               <Card>
                 <CardHeader title="Recent searches" />
                 <div>
                   {data.recentSearches.map((s) => (
-                    <Link key={s.id} to={`/leads?search=${s.id}`} className="flex items-center justify-between gap-3 border-b px-5 py-2.5 text-sm last:border-0 hover:bg-muted/40">
+                    <Link key={s.id} to={`/leads?search=${s.id}`} className="flex items-center justify-between gap-3 border-b px-5 py-2.5 text-sm last:border-0 hover:bg-muted/50">
                       <span className="min-w-0 truncate">
-                        <span className="font-medium">{s.niche}</span> <span className="text-muted-foreground">· {s.locationText}</span>
+                        <span className="font-medium">{s.niche}</span> <span className="text-muted-foreground">in {s.locationText}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                         {s.kept} leads <StatusBadge status={s.status as JobStatus} />
@@ -131,25 +144,13 @@ export function HomePage() {
                 </div>
               </Card>
             </div>
-            <Card className="h-fit min-w-0">
-              <CardHeader title="Top 10 opportunities" description="Callable leads with the most problems you can solve." />
-              <div>
-                {data.topOpportunities.length === 0 && <p className="px-5 py-6 text-sm text-muted-foreground">No open callable leads.</p>}
-                {data.topOpportunities.map((o) => (
-                  <Link key={o.id} to={`/leads/${o.id}`} className="flex items-center gap-3 border-b px-5 py-2.5 last:border-0 hover:bg-muted/40">
-                    <ScoreBadge score={o.score} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{o.name}</div>
-                      <div className="truncate text-xs text-muted-foreground">{[o.area, ...o.problems].filter(Boolean).join(' · ')}</div>
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">{o.status}</span>
-                  </Link>
-                ))}
-              </div>
-            </Card>
           </div>
         )
       )}
+      <ActivityCard />
+      {data && data.totals.leads > 0 && <WeeklyReportCard />}
+      {data && data.totals.leads > 0 && <RevenueCard />}
+      <MeetingsCard />
     </>
   )
 }

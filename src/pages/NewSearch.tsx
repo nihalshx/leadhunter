@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Crosshair, Loader2, MapPin, Play, Search } from 'lucide-react'
-import { DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
+import { Crosshair, Loader2, MapPin, Play, Search, ShieldCheck } from 'lucide-react'
+import { BEST_LEADS_FILTERS, DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
 import { MapPreview } from '@/components/MapPreview'
 import { SourcePausedBanner } from '@/components/BackgroundWork'
-import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader } from '@/components/ui'
+import { Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Switch } from '@/components/ui'
 
 const NICHE_SUGGESTIONS = [
   'Dental clinics', 'Restaurants', 'Cafes', 'Bakeries', 'Beauty salons', 'Spas', 'Gyms', 'Yoga studios',
@@ -54,6 +54,7 @@ export function NewSearchPage() {
   const [maxResults, setMaxResults] = useState(20)
   const [area, setArea] = useState<SearchArea>('normal')
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
+  const [bestOnly, setBestOnly] = useState(true)
   const [starting, setStarting] = useState(false)
   const [checkWebsites, setCheckWebsites] = useState(true)
   const [useAi, setUseAi] = useState(true)
@@ -116,7 +117,7 @@ export function NewSearchPage() {
         maxResults,
         area,
         stages: { website: checkWebsites, instagram: checkInstagram, ai: useAi && !!aiKey },
-        filters
+        filters: bestOnly ? { ...filters, ...BEST_LEADS_FILTERS, minReviews: Math.max(filters.minReviews ?? 0, BEST_LEADS_FILTERS.minReviews ?? 0) } : filters
       })
       navigate('/jobs')
     } catch (err) {
@@ -202,7 +203,7 @@ export function NewSearchPage() {
                       onClick={() => choose(r)}
                       className={cn(
                         'flex w-full cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs hover:bg-muted',
-                        place && place.lat === r.lat && place.lng === r.lng && 'border-primary bg-accent'
+                        place && place.lat === r.lat && place.lng === r.lng && 'border-primary ring-1 ring-primary'
                       )}
                     >
                       <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -241,7 +242,7 @@ export function NewSearchPage() {
                       onClick={() => setArea(value)}
                       className={cn(
                         'cursor-pointer rounded-lg border p-3 text-left',
-                        area === value ? 'border-primary bg-accent' : 'hover:bg-muted'
+                        area === value ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted'
                       )}
                     >
                       <div className="text-sm font-medium">{label}</div>
@@ -270,17 +271,35 @@ export function NewSearchPage() {
           </Card>
 
           <Card>
-            <CardHeader title="3. Filters (optional)" description="Places that don't match are skipped." />
+            <CardHeader title="3. Lead quality" description="Places that don't match are skipped. Closed businesses are always skipped." />
             <CardBody className="space-y-3">
+              <div className={cn('flex items-start gap-3 rounded-lg border p-3.5', bestOnly ? 'border-foreground/25 bg-muted/60' : '')}>
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-semibold">Best leads only</div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Keeps only businesses with a phone number and at least {BEST_LEADS_FILTERS.minReviews} Google reviews, so every lead is a real, active business you can call.
+                    Turn off to also collect brand-new or unlisted places.
+                  </p>
+                </div>
+                <Switch checked={bestOnly} onChange={setBestOnly} />
+              </div>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={filters.onlyNoWebsite} onChange={(e) => setFilter('onlyNoWebsite', e.target.checked)} />
-                Only businesses <b>without</b> a website
+                <span>
+                  Only businesses <b>without</b> a website
+                </span>
               </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={filters.hasPhoneOnly} onChange={(e) => setFilter('hasPhoneOnly', e.target.checked)} />
-                Only businesses with a phone number
-              </label>
-              <div className="grid grid-cols-2 gap-3">
+              {!bestOnly && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={filters.hasPhoneOnly} onChange={(e) => setFilter('hasPhoneOnly', e.target.checked)} />
+                  Only businesses with a phone number
+                </label>
+              )}
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="At least reviews" hint={bestOnly ? `Empty = ${BEST_LEADS_FILTERS.minReviews}` : 'e.g. 5 (empty = any)'}>
+                  <Input value={filters.minReviews ?? ''} onChange={(e) => setFilter('minReviews', numOrNull(e.target.value))} />
+                </Field>
                 <Field label="Rating below" hint="e.g. 4.0 (empty = any)">
                   <Input value={filters.ratingBelow ?? ''} onChange={(e) => setFilter('ratingBelow', numOrNull(e.target.value))} />
                 </Field>

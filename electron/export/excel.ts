@@ -5,6 +5,7 @@
 //  - Summary: what was exported, totals, counts per problem and per status.
 // Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows currency symbols and Malayalam correctly.
 
+import { QUALITY_LABEL, QUALITY_RANK, chainKey, leadQuality, type BusinessStatus, type LeadQuality } from '@shared/quality'
 import { getEstimate } from '../estimate'
 import { adsState, type AdCheck } from '../evidence'
 import { ADS_STATE_LABELS } from '@shared/insights'
@@ -44,6 +45,10 @@ export interface ExportLead {
   instagram: { status: string; data: any; aiScore: number | null; aiSummary: string | null } | null
   score: number
   callable: boolean
+  /** High / Good / Low (shared/quality.ts). */
+  quality: LeadQuality
+  qualityReasons: string[]
+  businessStatus: BusinessStatus | null
   problems: Problem[]
   services: string[]
   pitchCall: string
@@ -105,11 +110,33 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
   const emails = db.prepare('SELECT email FROM emails WHERE business_id = ? ORDER BY id').pluck()
   const socials = db.prepare('SELECT platform, url, handle FROM socials WHERE business_id = ?')
 
+  const sameName = new Map<string, number>()
+  for (const n of db.prepare('SELECT name FROM businesses').pluck().all() as string[]) {
+    const k = chainKey(n)
+    if (k) sameName.set(k, (sameName.get(k) ?? 0) + 1)
+  }
   const out: ExportLead[] = []
   for (const id of ids) {
     const r = one.get(id) as any
     if (!r) continue
+    const leadPhones = (phones.all(id) as any[]).map((p) => {
+      const n = normalisePhone(p.e164)
+      return { e164: p.e164, display: n?.display ?? p.raw, type: p.type === 'unknown' && n ? n.type : p.type, source: p.source }
+    })
+    const q = leadQuality({
+      score: r.opportunity_score ?? null,
+      callable: r.callable == null ? leadPhones.length > 0 : !!r.callable,
+      phoneType: leadPhones[0]?.type ?? null,
+      rating: r.rating,
+      reviewCount: r.review_count,
+      businessStatus: r.business_status ?? null,
+      excluded: !!r.excluded_reason,
+      sameNameCount: sameName.get(chainKey(r.name)) ?? 1
+    })
     const lead: ExportLead = {
+      quality: q.grade,
+      qualityReasons: q.reasons,
+      businessStatus: r.business_status ?? null,
       id: r.id,
       name: r.name,
       category: r.category,
@@ -123,10 +150,7 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
       reviewCount: r.review_count,
       hours: parse(r.hours_json, null),
       websiteUrl: r.website_url,
-      phones: (phones.all(id) as any[]).map((p) => {
-        const n = normalisePhone(p.e164)
-        return { e164: p.e164, display: n?.display ?? p.raw, type: p.type === 'unknown' && n ? n.type : p.type, source: p.source }
-      }),
+      phones: leadPhones,
       emails: emails.all(id) as string[],
       socials: socials.all(id) as SocialLink[],
       website: parse<WebsiteAudit | null>(r.wa_json, null),
@@ -166,9 +190,11 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
     if (opts.onlyCallable && !lead.phones.length) continue
     if (opts.skipClosed && CLOSED_STATUSES.includes(lead.status)) continue
     if (lead.score < (opts.minScore || 0)) continue
+    if (opts.highQualityOnly && lead.quality !== 'high') continue
     out.push(lead)
   }
-  return out.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+  // Best leads first: quality, then score.
+  return out.sort((a, b) => QUALITY_RANK[a.quality] - QUALITY_RANK[b.quality] || b.score - a.score || a.name.localeCompare(b.name))
 }
 
 // ---------------- Helpers ----------------
@@ -222,6 +248,7 @@ function colLetter(n: number): string {
 
 const CALL_COLUMNS: { header: string; key: string; width: number }[] = [
   { header: 'Score', key: 'score', width: 8 },
+  { header: 'Quality', key: 'quality', width: 9 },
   { header: 'Business', key: 'name', width: 34 },
   { header: 'Category', key: 'category', width: 18 },
   { header: 'Area', key: 'area', width: 18 },
@@ -242,6 +269,7 @@ export function callListValues(l: ExportLead) {
   const p = l.phones[0]
   return {
     score: l.score,
+    quality: QUALITY_LABEL[l.quality],
     name: l.name,
     category: l.category ?? '',
     area: l.area ?? l.city ?? '',
@@ -344,6 +372,9 @@ export function fullDetailColumns(): DetailColumn[] {
       .join('\n')
   return [
     { header: 'Score', width: 8, get: (l) => l.score },
+    { header: 'Quality', width: 9, get: (l) => QUALITY_LABEL[l.quality] },
+    { header: 'Why this quality', width: 50, get: (l) => l.qualityReasons.join('; ') },
+    { header: 'Google Maps status', width: 16, get: (l) => (l.businessStatus === 'permanently_closed' ? 'Permanently closed' : l.businessStatus === 'temporarily_closed' ? 'Temporarily closed' : '') },
     { header: 'Business', width: 34, get: (l) => l.name },
     { header: 'Category', width: 18, get: (l) => l.category },
     { header: 'Searches (niche)', width: 18, get: (l) => l.niches },
@@ -458,7 +489,7 @@ function addSummary(wb: ExcelJS.Workbook, leads: ExportLead[], opts: ExportOptio
       pair('Search: run on', s.created_at)
     }
   }
-  const filters = [opts.onlyCallable && 'only callable', opts.skipClosed && 'without Won / Lost / Not interested', opts.minScore > 0 && `score ≥ ${opts.minScore}`].filter(Boolean)
+  const filters = [opts.highQualityOnly && 'high quality only', opts.onlyCallable && 'only callable', opts.skipClosed && 'without Won / Lost / Not interested', opts.minScore > 0 && `score ≥ ${opts.minScore}`].filter(Boolean)
   pair('Filters', filters.length ? filters.join(', ') : 'none')
   ws.addRow([])
 
@@ -470,6 +501,7 @@ function addSummary(wb: ExcelJS.Workbook, leads: ExportLead[], opts: ExportOptio
   pair('No website', leads.filter((l) => !l.websiteUrl).length)
   pair('Average opportunity score', leads.length ? Math.round(leads.reduce((s, l) => s + l.score, 0) / leads.length) : 0)
   pair('Score 70 or more', leads.filter((l) => l.score >= 70).length)
+  pair('High quality leads', leads.filter((l) => l.quality === 'high').length)
   ws.addRow([])
 
   title('Problems found')
