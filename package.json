@@ -1,7 +1,7 @@
 {
   "name": "nextlead",
   "productName": "NextLead",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "NextLead by Codifykit: find local businesses, audit their website and Instagram, score them and manage sales calls.",
   "private": true,
   "main": "out/main/main.js",

@@ -112,6 +112,26 @@ Optional: Settings → API keys → turn on **PageSpeed Insights** for Google's 
 
 ---
 
+## New in 1.4
+
+- **New look.** The app sits in a calm frame with a sidebar you can shrink to icons (the arrow button
+  at the bottom of the sidebar). Scores show as small signal arcs: more arcs = bigger opportunity.
+- **Lead quality: High / Good / Low.** Score says how much a business *needs* you. Quality says
+  whether the lead is *worth calling*: it has a mobile number, the business is open, it has real
+  Google reviews, and it is not a big chain with many branches. Hover the quality bars to see why.
+- **Closed businesses are skipped.** If Google Maps says "Permanently closed" or "Temporarily
+  closed", the app no longer saves it as a lead.
+- **Best leads only** (New Search, on by default): keeps only businesses with a phone number and at
+  least 3 Google reviews. Turn it off to collect everything.
+- **High quality tab** on the Leads screen, a **Quality** column in the Excel file, and an
+  **Only high-quality leads** tick on the Export screen. The Call tracker and Home list the best
+  leads first.
+- **Quick search:** press **Ctrl + K** (Mac: **⌘ + K**) anywhere to jump to a lead by name or
+  phone number, or to any screen.
+- **Fixes:** screens now open at the top instead of where you left the last one; the lead chat no
+  longer jumps the whole page; the Call tracker explains when new leads are waiting in Review; the
+  app starts faster.
+
 ## Finding the right leads (Leads screen)
 
 - **Filters:** search text, which search, business type, city, status, score range, and ticks for

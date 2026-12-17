@@ -51,7 +51,7 @@ const columns = [
     cell: (info) => {
       const r = info.row.original
       return (
-        <div className="w-52 max-w-52 xl:w-60 xl:max-w-60">
+        <div className="w-48 max-w-48 2xl:w-60 2xl:max-w-60">
           <Link to={`/leads/${r.id}`} className="block truncate font-semibold hover:underline" title={r.name}>
             {r.name}
           </Link>

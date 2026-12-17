@@ -1,8 +1,4 @@
-import { AgentPage } from './pages/Agent'
-import { NotesPage } from './pages/Notes'
-import { CalendarPage } from './pages/CalendarPage'
-import { ReviewPage } from './pages/Review'
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import '@fontsource/plus-jakarta-sans/400.css'
@@ -15,17 +11,23 @@ import { AiModeProvider } from '@/lib/aiMode'
 import { ToastProvider } from '@/components/Toast'
 import { Layout } from '@/components/Layout'
 import { HomePage } from '@/pages/Home'
-import { NewSearchPage } from '@/pages/NewSearch'
-import { JobsPage } from '@/pages/Jobs'
-import { SchedulesPage } from '@/pages/Schedules'
-import { AskPage } from '@/pages/Ask'
-import { MeetingsPage } from './pages/MeetingsPage'
-import { LeadsPage } from '@/pages/Leads'
-import { LeadDetailPage } from '@/pages/LeadDetail'
-import { PipelinePage } from '@/pages/Pipeline'
-import { CallTrackerPage } from '@/pages/CallTracker'
-import { ExportPage } from '@/pages/Export'
-import { SettingsPage } from '@/pages/Settings'
+
+// Screens load the first time they are opened (smaller start-up).
+const AgentPage = lazy(() => import('./pages/Agent').then((m) => ({ default: m.AgentPage })))
+const NotesPage = lazy(() => import('./pages/Notes').then((m) => ({ default: m.NotesPage })))
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })))
+const ReviewPage = lazy(() => import('./pages/Review').then((m) => ({ default: m.ReviewPage })))
+const NewSearchPage = lazy(() => import('@/pages/NewSearch').then((m) => ({ default: m.NewSearchPage })))
+const JobsPage = lazy(() => import('@/pages/Jobs').then((m) => ({ default: m.JobsPage })))
+const SchedulesPage = lazy(() => import('@/pages/Schedules').then((m) => ({ default: m.SchedulesPage })))
+const AskPage = lazy(() => import('@/pages/Ask').then((m) => ({ default: m.AskPage })))
+const MeetingsPage = lazy(() => import('./pages/MeetingsPage').then((m) => ({ default: m.MeetingsPage })))
+const LeadsPage = lazy(() => import('@/pages/Leads').then((m) => ({ default: m.LeadsPage })))
+const LeadDetailPage = lazy(() => import('@/pages/LeadDetail').then((m) => ({ default: m.LeadDetailPage })))
+const PipelinePage = lazy(() => import('@/pages/Pipeline').then((m) => ({ default: m.PipelinePage })))
+const CallTrackerPage = lazy(() => import('@/pages/CallTracker').then((m) => ({ default: m.CallTrackerPage })))
+const ExportPage = lazy(() => import('@/pages/Export').then((m) => ({ default: m.ExportPage })))
+const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

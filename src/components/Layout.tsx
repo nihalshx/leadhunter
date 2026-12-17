@@ -1,5 +1,5 @@
 import { AgentButton } from '@/pages/Agent'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ErrorBoundary } from './ErrorBoundary'
 import { UpdateBanner } from './Updates'
@@ -229,7 +229,9 @@ export function Layout() {
           <UpdateBanner />
           <div className={cn('mx-auto px-8 pt-7 pb-28', wide ? 'max-w-none' : 'max-w-[1320px]')}>
             <ErrorBoundary resetKey={location.pathname}>
-              <Outlet />
+              <Suspense fallback={<div className="h-40" aria-busy="true" />}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </div>
         </main>

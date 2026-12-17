@@ -109,7 +109,7 @@ export function CommandPalette({ screens }: { screens: PaletteScreen[] }) {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Type a lead's name, area, phone, or a screen…"
-            className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/70"
+            className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/70 focus-visible:outline-none"
           />
           <kbd className="rounded border bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Esc</kbd>
         </div>
