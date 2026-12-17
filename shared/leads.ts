@@ -25,6 +25,10 @@ export interface LeadRow {
   quality: import('./quality').LeadQuality
   qualityReasons: string[]
   businessStatus: import('./quality').BusinessStatus | null
+  /** Company size guess (null = not scored yet) and its reasons; size points sort big ones first. */
+  size: import('./size').CompanySize | null
+  sizePoints: number
+  sizeReasons: string[]
   /** Why this lead is on the never-pitch list (null = may be pitched). */
   excludedReason: string | null
   name: string
@@ -81,6 +85,8 @@ export interface LeadDetail {
   businessStatus: import('./quality').BusinessStatus | null
   quality: import('./quality').LeadQuality
   qualityReasons: string[]
+  size: import('./size').CompanySize | null
+  sizeReasons: string[]
   lostReason: string | null
   lostNote: string | null
   decisionMaker: string | null
@@ -142,6 +148,8 @@ export interface LeadFilters {
   callableOnly: boolean
   /** Only High quality leads (see shared/quality.ts). */
   highQualityOnly?: boolean
+  /** Only big and mid-size companies (see shared/size.ts). */
+  bigCompaniesOnly?: boolean
   /** Also show leads on the never-pitch list (hidden by default). */
   showExcluded?: boolean
   recentlyOpened?: boolean

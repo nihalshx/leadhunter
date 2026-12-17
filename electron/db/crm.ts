@@ -1,6 +1,7 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
 import { QUALITY_RANK, chainKey, leadQuality } from '@shared/quality'
+import { companySize, type CompanySize, type SizeResult } from '@shared/size'
 import { imageFlags } from '../images'
 import { updateRecentlyOpened } from '../radar'
 import { freezeAtFirstCall } from '../review'
@@ -145,7 +146,38 @@ export function scoreBusiness(businessId: number): LeadInsights | null {
       insights.pitchWhatsapp
     )
   }
+  try {
+    updateCompanySize(businessId, facts)
+  } catch (err) {
+    log.warn('Company size failed', err)
+  }
   return getInsights(businessId)
+}
+
+/** Company size (Big / Mid-size / Small) from what is already saved: Maps, website, Instagram, ads. */
+function updateCompanySize(businessId: number, facts: LeadFacts): SizeResult {
+  const db = getDb()
+  const ig = db.prepare("SELECT data_json FROM instagram_audits WHERE business_id = ? AND status = 'checked'").get(businessId) as { data_json: string } | undefined
+  const adsFound = [facts.adLibrary, facts.adsTransparency].some((a) => !!a && a.status !== 'error' && (a.activeAds ?? 0) > 0)
+  const result = companySize({
+    name: facts.name,
+    category: facts.category,
+    reviewCount: facts.reviewCount,
+    sameNameCount: chainCounts().get(chainKey(facts.name)) ?? 1,
+    branchesPage: facts.website?.size?.branchesPage,
+    careersPage: facts.website?.size?.careersPage,
+    internalPages: facts.website?.size?.internalPages ?? null,
+    hasLinkedIn: !!db.prepare("SELECT 1 FROM socials WHERE business_id = ? AND platform = 'linkedin'").get(businessId),
+    runningAds: !!facts.website?.runningAds || adsFound,
+    instagramFollowers: parse<{ followers?: number | null }>(ig?.data_json, {}).followers ?? null
+  })
+  db.prepare('UPDATE lead_insights SET company_size = ?, size_points = ?, size_reasons_json = ? WHERE business_id = ?').run(
+    result.size,
+    result.points,
+    JSON.stringify(result.reasons),
+    businessId
+  )
+  return result
 }
 
 export function getInsights(businessId: number): LeadInsights | null {
@@ -349,7 +381,7 @@ export function getCrm(businessId: number): { status: string; followUpDate: stri
 const QUEUE_SELECT = `
   SELECT b.id, b.name, b.category, b.area, COALESCE(li.opportunity_score, 0) AS score,
     p.e164, p.raw, p.type, c.status, c.follow_up_date, c.follow_up_at, c.attempts, li.pitch_call, li.pitch_whatsapp, li.problems_json,
-    b.rating, b.review_count, b.business_status, b.excluded_reason,
+    b.rating, b.review_count, b.business_status, b.excluded_reason, li.company_size,
     (SELECT MAX(at) FROM call_logs WHERE business_id = b.id) AS last_call_at
   FROM businesses b
   JOIN crm c ON c.business_id = b.id
@@ -383,8 +415,10 @@ function toQueueRow(r: any): CallQueueRow {
       reviewCount: r.review_count,
       businessStatus: r.business_status,
       excluded: !!r.excluded_reason,
-      sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1
-    }).grade
+      sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1,
+      size: r.company_size
+    }).grade,
+    size: r.company_size ?? null
   }
 }
 
@@ -451,7 +485,7 @@ export function dashboard(): DashboardData {
       db
         .prepare(
           `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json,
-             b.rating, b.review_count, b.business_status, p.type AS phone_type, p.e164
+             b.rating, b.review_count, b.business_status, p.type AS phone_type, p.e164, li.company_size
            FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
            LEFT JOIN phones p ON p.id = (SELECT id FROM phones WHERE business_id = b.id AND e164 IS NOT NULL ORDER BY is_primary DESC, id LIMIT 1)
            WHERE li.callable = 1 AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED}
@@ -474,9 +508,10 @@ export function dashboard(): DashboardData {
           rating: r.rating,
           reviewCount: r.review_count,
           businessStatus: r.business_status,
-          sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1
+          sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1,
+          size: r.company_size
         })
-        return { quality: q.grade, qualityReasons: q.reasons }
+        return { quality: q.grade, qualityReasons: q.reasons, size: (r.company_size ?? null) as CompanySize | null }
       })()
     }))
       .sort((a, b) => QUALITY_RANK[a.quality] - QUALITY_RANK[b.quality] || b.score - a.score)

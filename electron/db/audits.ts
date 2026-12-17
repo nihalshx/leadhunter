@@ -1,6 +1,7 @@
 // Saving website audits, and reading everything about one lead for the detail screen.
 
 import { chainKey, leadQuality } from '@shared/quality'
+import type { CompanySize } from '@shared/size'
 import { queueImageHash } from '../images'
 import { suggestUnreachable } from './crm'
 import { getDb } from './index'
@@ -93,6 +94,15 @@ export function getLeadDetail(id: number): LeadDetail | null {
   const insights = getInsights(id)
   const key = chainKey(b.name)
   const sameName = key ? (db.prepare('SELECT name FROM businesses WHERE lower(substr(name, 1, 3)) = lower(substr(?, 1, 3))').pluck().all(b.name) as string[]).filter((n) => chainKey(n) === key).length : 1
+  const sizeRow = db.prepare('SELECT company_size, size_reasons_json FROM lead_insights WHERE business_id = ?').get(id) as
+    | { company_size: CompanySize | null; size_reasons_json: string | null }
+    | undefined
+  let sizeReasons: string[] = []
+  try {
+    sizeReasons = sizeRow?.size_reasons_json ? JSON.parse(sizeRow.size_reasons_json) : []
+  } catch {
+    sizeReasons = []
+  }
   const quality = leadQuality({
     score: insights?.score ?? null,
     callable: insights ? insights.callable : phones.some((p) => p.e164),
@@ -101,13 +111,16 @@ export function getLeadDetail(id: number): LeadDetail | null {
     reviewCount: b.review_count,
     businessStatus: b.business_status ?? null,
     excluded: !!b.excluded_reason,
-    sameNameCount: sameName
+    sameNameCount: sameName,
+    size: sizeRow?.company_size ?? null
   })
   return {
     id: b.id,
     businessStatus: b.business_status ?? null,
     quality: quality.grade,
     qualityReasons: quality.reasons,
+    size: sizeRow?.company_size ?? null,
+    sizeReasons,
     excludedReason: b.excluded_reason ?? null,
     radarKind: b.radar_kind ?? null,
     name: b.name,

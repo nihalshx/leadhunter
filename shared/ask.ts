@@ -35,5 +35,6 @@ export interface LeadBrief {
   reviews: number | null
   website: string
   instagram: string
+  companySize?: string
   problems: string[]
 }

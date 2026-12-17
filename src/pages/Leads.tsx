@@ -18,7 +18,7 @@ import { useToast } from '@/components/Toast'
 import type { JobView } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { QualityBadge, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { QualityBadge, ScoreBadge, SizeBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { QUALITY_RANK } from '@shared/quality'
 import { Badge, Button, Card, EmptyState, Input, PageHeader, Select } from '@/components/ui'
 import { ExportDone, useExportRunner } from '@/pages/Export'
@@ -46,15 +46,20 @@ const columns = [
     sortDescFirst: true,
     cell: (info) => <QualityBadge quality={info.row.original.quality} reasons={info.row.original.qualityReasons} short />
   }),
+  // Hidden: sorts the "Big companies" tab, biggest first.
+  col.accessor((r) => r.sizePoints * 1000 + (r.score ?? 0), { id: 'size', header: 'Size', sortDescFirst: true }),
   col.accessor('name', {
     header: 'Business',
     cell: (info) => {
       const r = info.row.original
       return (
         <div className="w-48 max-w-48 2xl:w-60 2xl:max-w-60">
-          <Link to={`/leads/${r.id}`} className="block truncate font-semibold hover:underline" title={r.name}>
-            {r.name}
-          </Link>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Link to={`/leads/${r.id}`} className="min-w-0 truncate font-semibold hover:underline" title={r.name}>
+              {r.name}
+            </Link>
+            <SizeBadge size={r.size} reasons={r.sizeReasons} short />
+          </div>
           <div className="truncate text-xs text-muted-foreground">
             {[r.category, r.area ?? r.city, r.emailCount ? `${r.emailCount} email` : null, r.instagramStatus === 'inactive' ? 'Instagram inactive' : r.instagramStatus === 'active' ? 'Instagram active' : null].filter(Boolean).join(', ') || '—'}
           </div>
@@ -186,6 +191,7 @@ function applyFilters(leads: LeadRow[], f: LeadFilters): LeadRow[] {
     if (f.mobileOnly && l.phoneType !== 'mobile') return false
     if (f.callableOnly && !l.callable) return false
     if (f.highQualityOnly && l.quality !== 'high') return false
+    if (f.bigCompaniesOnly && l.size !== 'large' && l.size !== 'medium') return false
     if (!f.showExcluded && l.excludedReason) return false
     if (f.recentlyOpened && !l.radarKind) return false
     if (text) {
@@ -210,6 +216,7 @@ function describeFilters(f: LeadFilters, jobs: JobView[]): string {
     f.hasEmail && 'with email',
     f.mobileOnly && 'mobile',
     f.highQualityOnly && 'high quality',
+    f.bigCompaniesOnly && 'big companies',
     f.scoreMin != null && `score ${f.scoreMin}+`,
     f.text && `matching ${f.text}`
   ]
@@ -266,6 +273,7 @@ export function LeadsPage() {
     setFilters((f) => (f.searchId === id && f.newOnly === newOnly ? f : { ...f, searchId: id, newOnly }))
   }, [params])
 
+  const tab = filters.bigCompaniesOnly ? 'big' : filters.highQualityOnly ? 'hq' : 'all'
   const set = <K extends keyof LeadFilters>(key: K, value: LeadFilters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }))
     if (key === 'searchId') setParams(value ? { search: String(value) } : {})
@@ -308,7 +316,7 @@ export function LeadsPage() {
   const table = useReactTable({
     data,
     columns: allColumns,
-    state: { sorting, rowSelection: selection, columnVisibility: { estimate: hasEstimates } },
+    state: { sorting, rowSelection: selection, columnVisibility: { estimate: hasEstimates, size: false } },
     getRowId: (r) => String(r.id),
     onSortingChange: setSorting,
     onRowSelectionChange: setSelection,
@@ -408,17 +416,21 @@ export function LeadsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {(
           [
-            ['All leads', false, (leads ?? []).filter((l) => !l.excludedReason).length],
-            ['High quality', true, (leads ?? []).filter((l) => l.quality === 'high').length]
+            ['all', 'All leads', (leads ?? []).filter((l) => !l.excludedReason).length],
+            ['hq', 'High quality', (leads ?? []).filter((l) => !l.excludedReason && l.quality === 'high').length],
+            ['big', 'Big companies', (leads ?? []).filter((l) => !l.excludedReason && (l.size === 'large' || l.size === 'medium')).length]
           ] as const
-        ).map(([label, hq, n]) => {
-          const on = !!filters.highQualityOnly === hq
+        ).map(([key, label, n]) => {
+          const on = tab === key
           return (
             <button
-              key={label}
+              key={key}
               type="button"
               aria-pressed={on}
-              onClick={() => set('highQualityOnly', hq)}
+              onClick={() => {
+                setFilters((f) => ({ ...f, highQualityOnly: key === 'hq', bigCompaniesOnly: key === 'big' }))
+                setSorting([{ id: key === 'big' ? 'size' : 'quality', desc: true }])
+              }}
               className={cn(
                 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-[13.5px] font-semibold transition-colors',
                 on ? 'bg-card text-foreground shadow-[var(--shadow-sheet)]' : 'text-foreground/60 hover:text-foreground'
@@ -429,7 +441,11 @@ export function LeadsPage() {
             </button>
           )
         })}
-        <span className="ml-1 text-[13px] text-muted-foreground">High quality = open, callable, established, not a chain, with clear problems to fix.</span>
+        <span className="ml-1 text-[13px] text-muted-foreground">
+          {tab === 'big'
+            ? 'Big companies = many reviews, branches, Pvt Ltd, hiring, ads or a big website: bigger projects. Hover the badge to see why.'
+            : 'High quality = open, callable, established, not a chain, with clear problems to fix.'}
+        </span>
       </div>
 
       <Card className="mb-4 space-y-3 p-3">

@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { VoiceNoteButton } from '@/components/VoiceNote'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/components/Toast'
-import { FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, SizeBadge, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Badge, Card, CardHeader, EmptyState, Input, PageHeader } from '@/components/ui'
 import { SequenceTasksCard } from '@/components/Sequences'
 import { ScanToCall } from '@/components/QrCode'
@@ -134,6 +134,7 @@ export function CallTrackerPage() {
               {row.name}
             </Link>
             {row.status === 'New' && <QualityBadge quality={row.quality} short />}
+            <SizeBadge size={row.size} short />
             {row.status !== 'New' && <Badge tone={statusTone(row.status)}>{row.status}</Badge>}
             {row.followUpDate && (
               <Badge tone={overdue ? 'danger' : 'warning'}>

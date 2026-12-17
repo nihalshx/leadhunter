@@ -75,6 +75,8 @@ export interface WebsiteAudit {
   evidence?: { mobileTop?: string | null }
   /** The copyright line as found, e.g. "© 2019 Pearl Dental" (≤ 200 characters). */
   copyrightText?: string | null
+  /** Company-size hints from the links (missing on audits made before 1.5). */
+  size?: { internalPages: number; careersPage: boolean; branchesPage: boolean }
   auditedAt: string
 }
 

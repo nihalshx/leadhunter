@@ -5,6 +5,7 @@
 //  - Summary: what was exported, totals, counts per problem and per status.
 // Also plain CSV (the Call List columns), UTF-8 with BOM so Excel shows currency symbols and Malayalam correctly.
 
+import { SIZE_LABEL, SIZE_RANK, type CompanySize } from '@shared/size'
 import { QUALITY_LABEL, QUALITY_RANK, chainKey, leadQuality, type BusinessStatus, type LeadQuality } from '@shared/quality'
 import { getEstimate } from '../estimate'
 import { adsState, type AdCheck } from '../evidence'
@@ -48,6 +49,9 @@ export interface ExportLead {
   /** High / Good / Low (shared/quality.ts). */
   quality: LeadQuality
   qualityReasons: string[]
+  /** Company size (null = not scored yet). */
+  size: CompanySize | null
+  sizeReasons: string[]
   businessStatus: BusinessStatus | null
   problems: Problem[]
   services: string[]
@@ -94,7 +98,7 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
   const ids = leadIds(opts)
   const one = db.prepare(
     `SELECT b.*, c.status, c.follow_up_date, c.attempts, c.tags, c.notes,
-       li.opportunity_score, li.callable, li.problems_json, li.services_json, li.pitch_call, li.pitch_whatsapp, li.generated_by,
+       li.opportunity_score, li.company_size, li.size_reasons_json, li.callable, li.problems_json, li.services_json, li.pitch_call, li.pitch_whatsapp, li.generated_by,
        wa.data_json AS wa_json, wa.ai_score AS wa_ai, wa.ai_summary AS wa_summary,
        ia.status AS ig_status, ia.data_json AS ig_json, ia.ai_score AS ig_ai, ia.ai_summary AS ig_summary,
        (SELECT MAX(at) FROM call_logs WHERE business_id = b.id) AS last_call,
@@ -131,11 +135,14 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
       reviewCount: r.review_count,
       businessStatus: r.business_status ?? null,
       excluded: !!r.excluded_reason,
-      sameNameCount: sameName.get(chainKey(r.name)) ?? 1
+      sameNameCount: sameName.get(chainKey(r.name)) ?? 1,
+      size: r.company_size ?? null
     })
     const lead: ExportLead = {
       quality: q.grade,
       qualityReasons: q.reasons,
+      size: r.company_size ?? null,
+      sizeReasons: parse<string[]>(r.size_reasons_json, []),
       businessStatus: r.business_status ?? null,
       id: r.id,
       name: r.name,
@@ -191,10 +198,14 @@ export function loadLeads(opts: ExportOptions): ExportLead[] {
     if (opts.skipClosed && CLOSED_STATUSES.includes(lead.status)) continue
     if (lead.score < (opts.minScore || 0)) continue
     if (opts.highQualityOnly && lead.quality !== 'high') continue
+    if (opts.bigCompaniesOnly && lead.size !== 'large' && lead.size !== 'medium') continue
     out.push(lead)
   }
-  // Best leads first: quality, then score.
-  return out.sort((a, b) => QUALITY_RANK[a.quality] - QUALITY_RANK[b.quality] || b.score - a.score || a.name.localeCompare(b.name))
+  // Best leads first: quality, then score (big companies first when only those are exported).
+  const sizeRank = (l: ExportLead) => (opts.bigCompaniesOnly ? SIZE_RANK[l.size ?? 'small'] : 0)
+  return out.sort(
+    (a, b) => sizeRank(a) - sizeRank(b) || QUALITY_RANK[a.quality] - QUALITY_RANK[b.quality] || b.score - a.score || a.name.localeCompare(b.name)
+  )
 }
 
 // ---------------- Helpers ----------------
@@ -374,6 +385,8 @@ export function fullDetailColumns(): DetailColumn[] {
     { header: 'Score', width: 8, get: (l) => l.score },
     { header: 'Quality', width: 9, get: (l) => QUALITY_LABEL[l.quality] },
     { header: 'Why this quality', width: 50, get: (l) => l.qualityReasons.join('; ') },
+    { header: 'Company size', width: 13, get: (l) => (l.size ? SIZE_LABEL[l.size] : '') },
+    { header: 'Why this size', width: 50, get: (l) => l.sizeReasons.join('; ') },
     { header: 'Google Maps status', width: 16, get: (l) => (l.businessStatus === 'permanently_closed' ? 'Permanently closed' : l.businessStatus === 'temporarily_closed' ? 'Temporarily closed' : '') },
     { header: 'Business', width: 34, get: (l) => l.name },
     { header: 'Category', width: 18, get: (l) => l.category },
@@ -489,7 +502,7 @@ function addSummary(wb: ExcelJS.Workbook, leads: ExportLead[], opts: ExportOptio
       pair('Search: run on', s.created_at)
     }
   }
-  const filters = [opts.highQualityOnly && 'high quality only', opts.onlyCallable && 'only callable', opts.skipClosed && 'without Won / Lost / Not interested', opts.minScore > 0 && `score ≥ ${opts.minScore}`].filter(Boolean)
+  const filters = [opts.highQualityOnly && 'high quality only', opts.bigCompaniesOnly && 'big and mid-size companies only', opts.onlyCallable && 'only callable', opts.skipClosed && 'without Won / Lost / Not interested', opts.minScore > 0 && `score ≥ ${opts.minScore}`].filter(Boolean)
   pair('Filters', filters.length ? filters.join(', ') : 'none')
   ws.addRow([])
 
@@ -502,6 +515,8 @@ function addSummary(wb: ExcelJS.Workbook, leads: ExportLead[], opts: ExportOptio
   pair('Average opportunity score', leads.length ? Math.round(leads.reduce((s, l) => s + l.score, 0) / leads.length) : 0)
   pair('Score 70 or more', leads.filter((l) => l.score >= 70).length)
   pair('High quality leads', leads.filter((l) => l.quality === 'high').length)
+  pair('Big companies', leads.filter((l) => l.size === 'large').length)
+  pair('Mid-size companies', leads.filter((l) => l.size === 'medium').length)
   ws.addRow([])
 
   title('Problems found')

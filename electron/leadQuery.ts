@@ -1,6 +1,7 @@
 // One way to search your leads with plain filters, shared by "Ask NextLead" and the read-only
 // access for AI apps (MCP). Read-only: nothing here changes data.
 
+import { SIZE_LABEL } from '@shared/size'
 import { getDb } from './db'
 import { listLeads } from './db/leads'
 import { todayLocal } from './db/crm'
@@ -33,9 +34,11 @@ export interface LeadQuery {
   callableOnly?: boolean
   /** Only High quality leads (open, callable, independent, established). */
   highQualityOnly?: boolean
+  /** Only big and mid-size companies (bigger projects). */
+  bigCompaniesOnly?: boolean
   /** Follow-up date is today or earlier. */
   followUpDue?: boolean
-  sort?: 'score' | 'rating' | 'newest' | 'followup'
+  sort?: 'score' | 'rating' | 'newest' | 'followup' | 'size'
   limit?: number
 }
 
@@ -71,6 +74,7 @@ function matches(l: LeadRow, q: LeadQuery, today: string): boolean {
   if (q.mobileOnly && l.phoneType !== 'mobile') return false
   if (q.callableOnly && !l.callable) return false
   if (q.highQualityOnly && l.quality !== 'high') return false
+  if (q.bigCompaniesOnly && l.size !== 'large' && l.size !== 'medium') return false
   if (q.followUpDue && !(l.followUpDate && l.followUpDate <= today)) return false
   return true
 }
@@ -107,6 +111,7 @@ function brief(l: LeadRow, problems: string[]): LeadBrief {
     reviews: l.reviewCount,
     website: { none: 'no website', not_checked: 'not checked', down: 'not working', ok: 'working' }[l.websiteStatus],
     instagram: { none: 'no Instagram', link: 'not checked', active: 'active', inactive: 'inactive' }[l.instagramStatus],
+    companySize: l.size ? SIZE_LABEL[l.size] : 'not known',
     problems
   }
 }
@@ -118,7 +123,8 @@ export function findLeads(q: LeadQuery): { total: number; leads: LeadBrief[] } {
     score: (a, b) => (b.score ?? 0) - (a.score ?? 0),
     rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0),
     newest: (a, b) => b.id - a.id,
-    followup: (a, b) => (a.followUpDate ?? '9999').localeCompare(b.followUpDate ?? '9999')
+    followup: (a, b) => (a.followUpDate ?? '9999').localeCompare(b.followUpDate ?? '9999'),
+    size: (a, b) => b.sizePoints - a.sizePoints || (b.score ?? 0) - (a.score ?? 0)
   }
   all.sort(sorters[q.sort ?? 'score'] ?? sorters.score)
   const limit = Math.min(200, Math.max(1, Math.round(q.limit ?? 20)))

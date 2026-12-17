@@ -112,6 +112,26 @@ Optional: Settings → API keys → turn on **PageSpeed Insights** for Google's 
 
 ---
 
+## New in 1.5: big companies, bigger projects
+
+- **Looking for: Local businesses / Big companies** (New Search, at the top). Pick **Big companies**
+  to hunt hospitals, colleges, builders, hotels, showrooms, jewellers, manufacturers and similar
+  businesses with bigger budgets. The type-of-business ideas change to big-budget types, the search
+  covers the whole area (Wide), and **Well-known companies only** keeps places with a phone number
+  and at least 50 Google reviews.
+- **Company size: Big company / Mid-size / Small** for every lead, worked out for free from what
+  NextLead already collects: number of Google reviews, branches in your list, "Pvt Ltd / Ltd" in the
+  name, big-budget business type, a careers page (hiring), a branches page, a LinkedIn page, ads
+  already running, a large website and many Instagram followers. Hover the **Big** / **Mid** badge to
+  see why. Old leads get a size when the app starts; website hints (careers, branches, size of the
+  website) appear after the next website check.
+- **Big companies tab** on the Leads screen (biggest first), a **Why this looks like a big company**
+  strip on the lead page with a tip for the call, the badge on Home and the Call tracker, **Company
+  size** columns in the Excel file and an **Only big and mid-size companies** tick on Export.
+- Lead quality now counts size: a big company with a landline or several branches is no longer
+  marked down, because one big project is worth many small ones.
+- The Agent understands it too: *"show big companies with an old website"*.
+
 ## New in 1.4
 
 - **New look.** The app sits in a calm frame with a sidebar you can shrink to icons (the arrow button

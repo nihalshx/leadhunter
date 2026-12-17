@@ -130,7 +130,7 @@ function leadsStep(a: { leads: LeadRef[] | LeadRef }, what: (n: string, count: n
 export const TOOLS: Record<string, Tool> = {
   // ----- Read (runs automatically) -----
   find_leads: {
-    description: 'Search leads. args: text, area, city, category, status (or list), scoreMin, scoreMax, noWebsite, notRunningAds, noInstagram, instagramInactive, followUpDue, sort (score|rating|newest|followup), limit',
+    description: 'Search leads. args: text, area, city, category, status (or list), scoreMin, scoreMax, noWebsite, notRunningAds, noInstagram, instagramInactive, followUpDue, highQualityOnly, bigCompaniesOnly (big and mid-size companies), sort (score|rating|newest|followup|size), limit',
     risk: 'read',
     args: z.record(z.string(), z.unknown()),
     read: (a, ctx) => {

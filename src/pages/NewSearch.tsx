@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Crosshair, Loader2, MapPin, Play, Search, ShieldCheck } from 'lucide-react'
+import { Building2, Crosshair, Loader2, MapPin, Play, Search, ShieldCheck, Store } from 'lucide-react'
 import { BEST_LEADS_FILTERS, DEFAULT_FILTERS, type BBox, type GeocodeResult, type SearchArea, type SearchFilters } from '@shared/jobs'
+import { BIG_COMPANY_FILTERS, BIG_COMPANY_NICHES } from '@shared/size'
 import { api } from '@/lib/api'
 import { useAiMode } from '@/lib/aiMode'
 import { cn } from '@/lib/utils'
@@ -55,6 +56,16 @@ export function NewSearchPage() {
   const [area, setArea] = useState<SearchArea>('normal')
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS)
   const [bestOnly, setBestOnly] = useState(true)
+  // Who to look for: local businesses (quick small jobs) or big companies (bigger projects).
+  const [target, setTarget] = useState<'local' | 'big'>(() => (params.get('target') === 'big' ? 'big' : 'local'))
+  const best = target === 'big' ? BIG_COMPANY_FILTERS : BEST_LEADS_FILTERS
+  function chooseTarget(t: 'local' | 'big') {
+    setTarget(t)
+    if (t === 'big') {
+      setArea('wide')
+      setFilters((f) => ({ ...f, onlyNoWebsite: false }))
+    }
+  }
   const [starting, setStarting] = useState(false)
   const [checkWebsites, setCheckWebsites] = useState(true)
   const [useAi, setUseAi] = useState(true)
@@ -117,7 +128,7 @@ export function NewSearchPage() {
         maxResults,
         area,
         stages: { website: checkWebsites, instagram: checkInstagram, ai: useAi && !!aiKey },
-        filters: bestOnly ? { ...filters, ...BEST_LEADS_FILTERS, minReviews: Math.max(filters.minReviews ?? 0, BEST_LEADS_FILTERS.minReviews ?? 0) } : filters
+        filters: bestOnly ? { ...filters, ...best, minReviews: Math.max(filters.minReviews ?? 0, best.minReviews ?? 0) } : filters
       })
       navigate('/jobs')
     } catch (err) {
@@ -147,10 +158,34 @@ export function NewSearchPage() {
           <Card>
             <CardHeader title="1. What and where" />
             <CardBody className="space-y-4">
-              <Field label="Type of business" hint="Type anything, or pick a suggestion.">
-                <Input list="niche-suggestions" placeholder="e.g. Dental clinics" value={niche} onChange={(e) => setNiche(e.target.value)} />
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium">Looking for</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['local', Store, 'Local businesses', 'Shops, clinics, salons. Many small, quick jobs.'],
+                      ['big', Building2, 'Big companies', 'Hospitals, colleges, builders, showrooms. Bigger projects.']
+                    ] as const
+                  ).map(([value, Icon, label, hint]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={target === value}
+                      onClick={() => chooseTarget(value)}
+                      className={cn('cursor-pointer rounded-lg border p-3 text-left', target === value ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted')}
+                    >
+                      <div className="flex items-center gap-1.5 text-sm font-medium">
+                        <Icon className="h-4 w-4" /> {label}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Field label="Type of business" hint={target === 'big' ? 'Pick a big-budget type, or type your own.' : 'Type anything, or pick a suggestion.'}>
+                <Input list="niche-suggestions" placeholder={target === 'big' ? 'e.g. Multi-speciality hospitals' : 'e.g. Dental clinics'} value={niche} onChange={(e) => setNiche(e.target.value)} />
                 <datalist id="niche-suggestions">
-                  {NICHE_SUGGESTIONS.map((n) => (
+                  {(target === 'big' ? BIG_COMPANY_NICHES : NICHE_SUGGESTIONS).map((n) => (
                     <option key={n} value={n} />
                   ))}
                 </datalist>
@@ -276,10 +311,11 @@ export function NewSearchPage() {
               <div className={cn('flex items-start gap-3 rounded-lg border p-3.5', bestOnly ? 'border-foreground/25 bg-muted/60' : '')}>
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold">Best leads only</div>
+                  <div className="text-sm font-semibold">{target === 'big' ? 'Well-known companies only' : 'Best leads only'}</div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Keeps only businesses with a phone number and at least {BEST_LEADS_FILTERS.minReviews} Google reviews, so every lead is a real, active business you can call.
-                    Turn off to also collect brand-new or unlisted places.
+                    {target === 'big'
+                      ? `Keeps only places with a phone number and at least ${best.minReviews} Google reviews: busy, well-known companies with money to spend. Each lead also gets a size: Big company, Mid-size or Small.`
+                      : `Keeps only businesses with a phone number and at least ${best.minReviews} Google reviews, so every lead is a real, active business you can call. Turn off to also collect brand-new or unlisted places.`}
                   </p>
                 </div>
                 <Switch checked={bestOnly} onChange={setBestOnly} />
@@ -297,7 +333,7 @@ export function NewSearchPage() {
                 </label>
               )}
               <div className="grid grid-cols-3 gap-3">
-                <Field label="At least reviews" hint={bestOnly ? `Empty = ${BEST_LEADS_FILTERS.minReviews}` : 'e.g. 5 (empty = any)'}>
+                <Field label="At least reviews" hint={bestOnly ? `Empty = ${best.minReviews}` : 'e.g. 5 (empty = any)'}>
                   <Input value={filters.minReviews ?? ''} onChange={(e) => setFilter('minReviews', numOrNull(e.target.value))} />
                 </Field>
                 <Field label="Rating below" hint="e.g. 4.0 (empty = any)">

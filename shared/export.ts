@@ -12,6 +12,8 @@ export interface ExportOptions {
   minScore: number
   /** Only High quality leads (open, callable, established, not a chain). */
   highQualityOnly?: boolean
+  /** Only big and mid-size companies, biggest first. */
+  bigCompaniesOnly?: boolean
 }
 
 export interface ExportResult {

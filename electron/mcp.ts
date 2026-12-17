@@ -55,8 +55,9 @@ const TOOLS = [
         mobileOnly: bool,
         callableOnly: bool,
         highQualityOnly: bool,
+        bigCompaniesOnly: { ...bool, description: 'Only big and mid-size companies (bigger projects)' },
         followUpDue: { ...bool, description: 'Follow-up date is today or earlier' },
-        sort: { type: 'string', enum: ['score', 'rating', 'newest', 'followup'] },
+        sort: { type: 'string', enum: ['score', 'rating', 'newest', 'followup', 'size'] },
         limit: { ...num, description: 'Default 20, max 200' }
       }
     },

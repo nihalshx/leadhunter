@@ -129,12 +129,14 @@ export interface CallQueueRow {
   lastCallAt: string | null
   /** Lead quality (High / Good / Low). */
   quality?: import('./quality').LeadQuality
+  /** Company size (Big / Mid-size / Small). */
+  size?: import('./size').CompanySize | null
 }
 
 export interface DashboardData {
   totals: { leads: number; callable: number; followUpsDue: number; meetingsSet: number; won: number }
   byStatus: { status: string; count: number }[]
-  topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[]; quality?: import('./quality').LeadQuality; qualityReasons?: string[] }[]
+  topOpportunities: { id: number; name: string; category: string | null; area: string | null; score: number; status: string; problems: string[]; quality?: import('./quality').LeadQuality; qualityReasons?: string[]; size?: import('./size').CompanySize | null }[]
   recentSearches: { id: number; niche: string; locationText: string; status: string; kept: number; createdAt: string }[]
   callsToday: number
   today: TodayPlan

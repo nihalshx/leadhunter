@@ -62,6 +62,8 @@ export interface QualityFacts {
   excluded?: boolean
   /** How many businesses in your list share this name (3+ = a chain or franchise). */
   sameNameCount?: number
+  /** Company size: big companies are worth a call even with a landline or many branches. */
+  size?: 'large' | 'medium' | 'small' | null
 }
 
 export interface QualityResult {
@@ -98,7 +100,8 @@ export function leadQuality(f: QualityFacts): QualityResult {
     points += 1
     good.push('Mobile number: WhatsApp works, often the owner')
   } else if (f.phoneType === 'landline') {
-    bad.push('Landline only: usually a receptionist')
+    if (f.size === 'large' || f.size === 'medium') good.push('Landline: ask the front desk for the marketing head')
+    else bad.push('Landline only: usually a receptionist')
   }
 
   // No count and no rating = Maps shows no reviews at all.
@@ -116,13 +119,22 @@ export function leadQuality(f: QualityFacts): QualityResult {
   }
 
   const branches = f.sameNameCount ?? 1
-  if (branches >= CHAIN_MIN) {
+  if (branches >= CHAIN_MIN && f.size !== 'large') {
     points -= 2
     bad.push(`Looks like a chain (${branches} branches): decisions are made at head office`)
   }
   if (f.businessStatus === 'temporarily_closed') points -= 2
 
-  const grade: LeadQuality = points >= 3 && score >= 40 ? 'high' : points >= 2 ? 'good' : 'low'
+  // Big companies have fewer obvious problems, but one deal is worth many small ones.
+  if (f.size === 'large') {
+    points += 2
+    good.unshift('Big company: bigger budget, bigger project')
+  } else if (f.size === 'medium') {
+    points += 1
+    good.unshift('Mid-size company: good budget')
+  }
+  const minScore = f.size === 'large' ? 10 : f.size === 'medium' ? 25 : 40
+  const grade: LeadQuality = points >= 3 && score >= minScore ? 'high' : points >= 2 ? 'good' : 'low'
   return { grade, reasons: [...good, ...bad] }
 }
 

@@ -12,6 +12,7 @@ import { nativeImage, session, type BrowserWindow } from 'electron'
 import * as cheerio from 'cheerio'
 import type { BrokenLink, TrackingFlags, WebsiteAudit } from '@shared/website'
 import { extractSocials } from './social'
+import { BRANCHES_LINK, CAREERS_LINK } from '@shared/size'
 import { defaultUserAgent, getWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
 import { bumpUsage } from '../tasks/queue'
@@ -131,6 +132,9 @@ export interface PageFacts {
   telNumbers: string[]
   internalLinks: string[]
   contactLinks: string[]
+  /** Links to a careers / jobs page, and to a branches / locations page (company size). */
+  careersLink: boolean
+  branchesLink: boolean
   textLength: number
 }
 
@@ -176,6 +180,8 @@ export function readPage(html: string, pageUrl: string): PageFacts {
   const contactLinks: string[] = []
   const telNumbers: string[] = []
   const emails = new Set<string>()
+  let careersLink = false
+  let branchesLink = false
 
   $('a[href]').each((_, el) => {
     const raw = ($(el).attr('href') ?? '').trim()
@@ -204,6 +210,9 @@ export function readPage(html: string, pageUrl: string): PageFacts {
       if (!/\.(pdf|jpe?g|png|gif|webp|zip|docx?|xlsx?|mp4|mp3)$/i.test(abs.pathname) && !internalLinks.includes(link)) internalLinks.push(link)
       const text = `${$(el).text()} ${abs.pathname}`.toLowerCase()
       if (/contact|reach-us|get-in-touch|enquir|about/.test(text) && !contactLinks.includes(link)) contactLinks.push(link)
+      const words = text.replace(/[/_]+/g, ' ')
+      if (CAREERS_LINK.test(words)) careersLink = true
+      if (BRANCHES_LINK.test(words)) branchesLink = true
     }
   })
   // Social / WhatsApp links are sometimes on buttons or iframes, not <a>.
@@ -272,6 +281,8 @@ export function readPage(html: string, pageUrl: string): PageFacts {
     telNumbers,
     internalLinks,
     contactLinks,
+    careersLink,
+    branchesLink,
     textLength: bodyText.length
   }
 }
@@ -297,6 +308,8 @@ function mergeFacts(a: PageFacts, b: PageFacts): PageFacts {
     telNumbers: uniq([...a.telNumbers, ...b.telNumbers]),
     internalLinks: uniq([...a.internalLinks, ...b.internalLinks]),
     contactLinks: uniq([...a.contactLinks, ...b.contactLinks]),
+    careersLink: a.careersLink || b.careersLink,
+    branchesLink: a.branchesLink || b.branchesLink,
     textLength: Math.max(a.textLength, b.textLength)
   }
 }
@@ -614,6 +627,7 @@ async function auditWebsiteInner(rawUrl: string, businessId: number, logLine: (m
     audit.emails = facts.emails.slice(0, 10)
     audit.socials = extractSocials(facts.hrefs)
     audit.phonesFound = facts.telNumbers.slice(0, 5)
+    audit.size = { internalPages: facts.internalLinks.length, careersPage: facts.careersLink, branchesPage: facts.branchesLink }
 
     if (audit.reachable) {
       const internal = facts.internalLinks.filter((l) => !audit.pagesFetched.includes(l))

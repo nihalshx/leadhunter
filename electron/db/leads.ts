@@ -8,6 +8,17 @@ import { areaCityFromAddress, type MapsPlace } from '../scrapers/maps'
 import type { LeadRow, PhoneType } from '@shared/leads'
 import type { WebsiteAudit } from '@shared/website'
 import { chainKey, leadQuality, type BusinessStatus } from '@shared/quality'
+import type { CompanySize } from '@shared/size'
+
+function parseList(json: string | null | undefined): string[] {
+  if (!json) return []
+  try {
+    const v = JSON.parse(json)
+    return Array.isArray(v) ? v.map(String) : []
+  } catch {
+    return []
+  }
+}
 
 export interface SaveResult {
   businessId: number
@@ -188,6 +199,9 @@ export function getBusinessForFilter(businessId: number): {
 
 interface LeadDbRow {
   id: number
+  company_size: CompanySize | null
+  size_points: number | null
+  size_reasons_json: string | null
   radar_kind: string | null
   est_low: number | null
   est_cur: string | null
@@ -238,7 +252,7 @@ export function listLeads(): LeadRow[] {
          b.maps_url, b.created_at, b.excluded_reason, b.radar_kind, b.business_status, c.status,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
          le.low AS est_low, le.currency AS est_cur, le.confidence AS est_conf,
-         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
+         (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score, li.company_size, li.size_points, li.size_reasons_json,
          p.e164, p.raw, p.type, wa.data_json AS audit_json,
          (SELECT COUNT(*) FROM emails WHERE business_id = b.id) AS email_count,
          (SELECT COUNT(*) FROM socials WHERE business_id = b.id) AS social_count,
@@ -287,11 +301,15 @@ export function listLeads(): LeadRow[] {
       reviewCount: r.review_count,
       businessStatus,
       excluded: !!r.excluded_reason,
-      sameNameCount: sameName.get(chainKey(r.name)) ?? 1
+      sameNameCount: sameName.get(chainKey(r.name)) ?? 1,
+      size: r.company_size
     })
     return {
       quality: quality.grade,
       qualityReasons: quality.reasons,
+      size: r.company_size ?? null,
+      sizePoints: r.size_points ?? 0,
+      sizeReasons: parseList(r.size_reasons_json),
       businessStatus,
       websiteStatus,
       excludedReason: r.excluded_reason ?? null,

@@ -6,7 +6,7 @@ import type { DashboardData, TodayPlan } from '@shared/insights'
 import type { JobStatus } from '@shared/jobs'
 import { api } from '@/lib/api'
 import { Button, Card, CardBody, CardHeader, PageHeader } from '@/components/ui'
-import { QualityBadge, ScoreBadge } from '@/components/Crm'
+import { QualityBadge, ScoreBadge, SizeBadge } from '@/components/Crm'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from '@/pages/Jobs'
 import { AiPendingButton } from '@/components/AiPending'
@@ -120,6 +120,7 @@ export function HomePage() {
                       <div className="truncate text-sm font-semibold">{o.name}</div>
                       <div className="truncate text-xs text-muted-foreground">{[o.area, ...o.problems].filter(Boolean).join(', ')}</div>
                     </div>
+                    <SizeBadge size={o.size} short className="hidden sm:inline-flex" />
                     <QualityBadge quality={o.quality} reasons={o.qualityReasons} short className="hidden sm:inline-flex" />
                     <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">{o.status}</span>
                   </Link>

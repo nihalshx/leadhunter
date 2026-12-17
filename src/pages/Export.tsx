@@ -65,6 +65,7 @@ export function ExportPage() {
   const [format, setFormat] = useState<'xlsx' | 'csv'>('xlsx')
   const [onlyCallable, setOnlyCallable] = useState(false)
   const [highQualityOnly, setHighQualityOnly] = useState(false)
+  const [bigCompaniesOnly, setBigCompaniesOnly] = useState(false)
   const [skipClosed, setSkipClosed] = useState(false)
   const [minScore, setMinScore] = useState(0)
   const [count, setCount] = useState<number | null>(null)
@@ -85,9 +86,10 @@ export function ExportPage() {
       onlyCallable,
       skipClosed,
       minScore,
-      highQualityOnly
+      highQualityOnly,
+      bigCompaniesOnly
     }
-  }, [scope, searchId, format, onlyCallable, skipClosed, minScore, highQualityOnly])
+  }, [scope, searchId, format, onlyCallable, skipClosed, minScore, highQualityOnly, bigCompaniesOnly])
 
   useEffect(() => {
     if (!opts) return setCount(null)
@@ -134,6 +136,9 @@ export function ExportPage() {
             </p>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={highQualityOnly} onChange={(e) => setHighQualityOnly(e.target.checked)} /> Only high-quality leads (open, callable, established, not a chain)
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={bigCompaniesOnly} onChange={(e) => setBigCompaniesOnly(e.target.checked)} /> Only big and mid-size companies (biggest first)
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={onlyCallable} onChange={(e) => setOnlyCallable(e.target.checked)} /> Only leads with a phone number

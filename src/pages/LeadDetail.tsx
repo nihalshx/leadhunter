@@ -21,7 +21,7 @@ import {
 import type { LeadDetail } from '@shared/leads'
 import { SOCIAL_LABELS, type WebsiteAudit } from '@shared/website'
 import { CALL_OUTCOMES, LOSS_REASONS, OPEN_STATUSES, REASON_STATUSES, type CallOutcome } from '@shared/insights'
-import { CallbackPicker, FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
+import { CallbackPicker, FollowUpQuick, NoteDateHint, QualityBadge, ScoreBadge, SizeBadge, StatusSelect, formatDate, isOverdue, statusTone } from '@/components/Crm'
 import { Field, Input, Select, Textarea } from '@/components/ui'
 import { activityChanged } from '@/lib/activity'
 import { emitMascot } from '@/lib/mascotBus'
@@ -149,6 +149,7 @@ export function LeadDetailPage() {
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <QualityBadge quality={lead.quality} reasons={lead.qualityReasons} className="ring-1 ring-border ring-inset" />
+              <SizeBadge size={lead.size} reasons={lead.sizeReasons} />
               <Badge tone={statusTone(lead.status)}>{lead.status}</Badge>
               {lead.businessStatus === 'permanently_closed' && <Badge tone="danger">Permanently closed</Badge>}
               {lead.businessStatus === 'temporarily_closed' && <Badge tone="warning">Temporarily closed</Badge>}
@@ -204,6 +205,22 @@ export function LeadDetailPage() {
               {r}
             </span>
           ))}
+        </div>
+      )}
+
+      {(lead.size === 'large' || lead.size === 'medium') && lead.sizeReasons.length > 0 && (
+        <div className="mb-6 rounded-xl border bg-card px-5 py-3.5 text-[13px]">
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+            <span className="font-semibold">Why this looks like a {lead.size === 'large' ? 'big company' : 'mid-size company'}</span>
+            {lead.sizeReasons.map((r) => (
+              <span key={r} className="text-muted-foreground">
+                {r}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-muted-foreground">
+            Bigger project: ask for the owner or the marketing head, and offer a full package (website, ads, social media and automation) instead of one small job.
+          </p>
         </div>
       )}
 

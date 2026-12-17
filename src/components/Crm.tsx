@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils'
 import { CRM_STATUSES } from '@shared/leads'
 import { describeFollowUp, followUpFromNote } from '@shared/followup'
-import { CalendarClock } from 'lucide-react'
+import { Building2, CalendarClock } from 'lucide-react'
 
 /**
  * The NextLead signal: three arcs, like the outer signal arc of the logo. 1 arc lit under 40,
@@ -67,6 +67,25 @@ export function QualityBadge({ quality, reasons, className, short }: { quality: 
         ))}
       </span>
       {short ? label : `${label}${quality === 'low' ? '' : ' quality'}`}
+    </span>
+  )
+}
+
+/** Company size: "Big company" / "Mid-size" (small ones show nothing). Hover for the reasons. */
+export function SizeBadge({ size, reasons, className, short }: { size: 'large' | 'medium' | 'small' | null | undefined; reasons?: string[]; className?: string; short?: boolean }) {
+  if (size !== 'large' && size !== 'medium') return null
+  const label = size === 'large' ? (short ? 'Big' : 'Big company') : short ? 'Mid' : 'Mid-size'
+  return (
+    <span
+      title={`${size === 'large' ? 'Big company' : 'Mid-size company'}: bigger projects${reasons?.length ? '\n• ' + reasons.join('\n• ') : ''}`}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset',
+        size === 'large' ? 'bg-foreground text-background ring-foreground' : 'text-foreground/75 ring-foreground/20',
+        className
+      )}
+    >
+      <Building2 className="size-3" aria-hidden />
+      {label}
     </span>
   )
 }
