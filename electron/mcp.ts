@@ -54,6 +54,7 @@ const TOOLS = [
         hasEmail: bool,
         mobileOnly: bool,
         callableOnly: bool,
+        highQualityOnly: bool,
         followUpDue: { ...bool, description: 'Follow-up date is today or earlier' },
         sort: { type: 'string', enum: ['score', 'rating', 'newest', 'followup'] },
         limit: { ...num, description: 'Default 20, max 200' }

@@ -13,6 +13,7 @@
 //  2. The page itself (DOM): used as a backup when the batches can't be read.
 
 import builtin from './selectors.json'
+import { CLOSED_TEXTS } from '@shared/quality'
 
 export type SelectorPack = typeof builtin
 interface Re {
@@ -115,6 +116,14 @@ export function placeDomScript(): string {
     hours: Object.keys(hours).length ? hours : null,
     url: location.href,
     newLabel: (() => { const m = q('div[role="main"]'); const t = m ? m.innerText : ''; return (${JSON.stringify(MAPS.newTexts)}).some((x) => t.includes(x)); })(),
+    closed: (() => {
+      const m = q('div[role="main"]');
+      if (!m) return null;
+      const C = ${JSON.stringify(CLOSED_TEXTS)};
+      const own = [...m.querySelectorAll('span, div')].slice(0, 400).map((el) => (el.childElementCount === 0 ? (el.textContent || '').trim().toLowerCase() : '')).filter((t) => t && t.length < 30);
+      for (const state of Object.keys(C)) if (C[state].some((w) => own.includes(w.toLowerCase()))) return state;
+      return null;
+    })(),
     foundBy
   };
 })()`

@@ -21,6 +21,10 @@ export type PhoneType = 'mobile' | 'landline' | 'unknown'
 
 export interface LeadRow {
   id: number
+  /** Lead quality: is this worth a call (reachable, open, independent, established). */
+  quality: import('./quality').LeadQuality
+  qualityReasons: string[]
+  businessStatus: import('./quality').BusinessStatus | null
   /** Why this lead is on the never-pitch list (null = may be pitched). */
   excludedReason: string | null
   name: string
@@ -133,6 +137,8 @@ export interface LeadFilters {
   hasEmail: boolean
   mobileOnly: boolean
   callableOnly: boolean
+  /** Only High quality leads (see shared/quality.ts). */
+  highQualityOnly?: boolean
   /** Also show leads on the never-pitch list (hidden by default). */
   showExcluded?: boolean
   recentlyOpened?: boolean

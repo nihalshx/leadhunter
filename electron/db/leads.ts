@@ -7,6 +7,7 @@ import { normalisePhone } from '../phone'
 import { areaCityFromAddress, type MapsPlace } from '../scrapers/maps'
 import type { LeadRow, PhoneType } from '@shared/leads'
 import type { WebsiteAudit } from '@shared/website'
+import { chainKey, leadQuality, type BusinessStatus } from '@shared/quality'
 
 export interface SaveResult {
   businessId: number
@@ -92,6 +93,7 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
       db.prepare('INSERT OR IGNORE INTO crm (business_id) VALUES (?)').run(businessId)
     }
     addPhone(businessId, place.phone, region, 'maps')
+    if (place.complete) setBusinessStatus(businessId, place.closed ?? 'open')
 
     const alreadyInList = !isNew && !!existing && existing.first_search_id !== searchId
     const link = db
@@ -107,7 +109,7 @@ export function savePlace(searchId: number, place: MapsPlace, region: string): S
 export function applyPlaceDetails(
   searchId: number,
   businessId: number,
-  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null; newLabel?: boolean },
+  d: { name: string; category: string; address: string; phone: string; website: string; rating: number | null; reviewCount: number | null; hours: Record<string, string[]> | null; newLabel?: boolean; closed?: BusinessStatus | null },
   region: string
 ): void {
   const db = getDb()
@@ -123,8 +125,14 @@ export function applyPlaceDetails(
     ).run(d.name, d.name, d.category, d.address, areaCityFromAddress(d.address).area, areaCityFromAddress(d.address).city, d.website, d.rating, d.reviewCount, d.hours ? JSON.stringify(d.hours) : null, businessId)
     addPhone(businessId, d.phone, region, 'maps')
     if (d.newLabel) db.prepare("UPDATE businesses SET radar_kind = COALESCE(radar_kind, 'recently_opened') WHERE id = ?").run(businessId)
+    setBusinessStatus(businessId, d.closed ?? 'open')
     markDetailsDone(searchId, businessId)
   })()
+}
+
+/** Open / temporarily closed / permanently closed, as Google Maps shows it. */
+export function setBusinessStatus(businessId: number, status: BusinessStatus): void {
+  getDb().prepare('UPDATE businesses SET business_status = ? WHERE id = ?').run(status, businessId)
 }
 
 export function markDetailsDone(searchId: number, businessId: number): void {
@@ -166,10 +174,12 @@ export function getBusinessForFilter(businessId: number): {
   rating: number | null
   reviewCount: number | null
   hasPhone: boolean
+  closed: BusinessStatus | null
 } {
   return getDb()
     .prepare(
       `SELECT name, category, website_url AS website, rating, review_count AS reviewCount,
+         CASE WHEN business_status IN ('temporarily_closed', 'permanently_closed') THEN business_status END AS closed,
          EXISTS(SELECT 1 FROM phones WHERE business_id = b.id) AS hasPhone
        FROM businesses b WHERE id = ?`
     )
@@ -211,6 +221,7 @@ interface LeadDbRow {
   ig_state: string | null
   poster_score: number | null
   callable: number | null
+  business_status: string | null
 }
 
 /** "ok|0" from the ad_checks subquery → an AdCheck. */
@@ -224,7 +235,7 @@ export function listLeads(): LeadRow[] {
   const rows = getDb()
     .prepare(
       `SELECT b.id, b.name, b.category, b.area, b.city, b.address, b.website_url, b.rating, b.review_count,
-         b.maps_url, b.created_at, b.excluded_reason, b.radar_kind, c.status,
+         b.maps_url, b.created_at, b.excluded_reason, b.radar_kind, b.business_status, c.status,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adlibrary') AS adlib,
          le.low AS est_low, le.currency AS est_cur, le.confidence AS est_conf,
          (SELECT status || '|' || COALESCE(active_ads, '') FROM ad_checks WHERE business_id = b.id AND source = 'adstransparency') AS adtr, c.follow_up_date, li.opportunity_score AS score,
@@ -248,6 +259,12 @@ export function listLeads(): LeadRow[] {
        ORDER BY b.id DESC`
     )
     .all() as LeadDbRow[]
+  // Names that appear 3+ times in the list are chains / franchises (head office decides).
+  const sameName = new Map<string, number>()
+  for (const r of rows) {
+    const k = chainKey(r.name)
+    if (k) sameName.set(k, (sameName.get(k) ?? 0) + 1)
+  }
   const est = getSettings().estimate
   const hidden = (cat: string | null) => est.hideMoney || est.hiddenNiches.some((n) => n.trim() && (cat ?? '').toLowerCase().includes(n.trim().toLowerCase()))
   return rows.map((r) => {
@@ -259,7 +276,23 @@ export function listLeads(): LeadRow[] {
       audit = null
     }
     const websiteStatus: LeadRow['websiteStatus'] = !r.website_url ? 'none' : !audit ? 'not_checked' : audit.reachable ? 'ok' : 'down'
+    const callable = r.callable == null ? !!r.e164 : !!r.callable
+    const phoneType = r.type === 'unknown' && phone ? phone.type : r.type
+    const businessStatus = (r.business_status as BusinessStatus | null) ?? null
+    const quality = leadQuality({
+      score: r.score,
+      callable,
+      phoneType,
+      rating: r.rating,
+      reviewCount: r.review_count,
+      businessStatus,
+      excluded: !!r.excluded_reason,
+      sameNameCount: sameName.get(chainKey(r.name)) ?? 1
+    })
     return {
+      quality: quality.grade,
+      qualityReasons: quality.reasons,
+      businessStatus,
       websiteStatus,
       excludedReason: r.excluded_reason ?? null,
       radarKind: r.radar_kind ?? null,
@@ -271,7 +304,7 @@ export function listLeads(): LeadRow[] {
       emailCount: r.email_count,
       socialCount: r.social_count,
       posterScore: r.poster_score,
-      callable: r.callable == null ? !!r.e164 : !!r.callable,
+      callable,
       instagramStatus: !r.has_ig ? 'none' : r.ig_state?.startsWith('checked|') ? (r.ig_state.endsWith('|1') ? 'inactive' : 'active') : 'link',
       id: r.id,
       name: r.name,
@@ -282,7 +315,7 @@ export function listLeads(): LeadRow[] {
       phoneDisplay: phone?.display ?? r.raw,
       phoneE164: r.e164,
       // Re-check numbers saved as "unknown" with the current rules.
-      phoneType: r.type === 'unknown' && phone ? phone.type : r.type,
+      phoneType,
       websiteUrl: r.website_url,
       rating: r.rating,
       reviewCount: r.review_count,

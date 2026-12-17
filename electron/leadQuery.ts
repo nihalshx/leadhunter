@@ -31,6 +31,8 @@ export interface LeadQuery {
   hasEmail?: boolean
   mobileOnly?: boolean
   callableOnly?: boolean
+  /** Only High quality leads (open, callable, independent, established). */
+  highQualityOnly?: boolean
   /** Follow-up date is today or earlier. */
   followUpDue?: boolean
   sort?: 'score' | 'rating' | 'newest' | 'followup'
@@ -68,6 +70,7 @@ function matches(l: LeadRow, q: LeadQuery, today: string): boolean {
   if (q.hasEmail && !l.emailCount) return false
   if (q.mobileOnly && l.phoneType !== 'mobile') return false
   if (q.callableOnly && !l.callable) return false
+  if (q.highQualityOnly && l.quality !== 'high') return false
   if (q.followUpDue && !(l.followUpDate && l.followUpDate <= today)) return false
   return true
 }

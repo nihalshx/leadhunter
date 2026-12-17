@@ -347,10 +347,13 @@ async function stageGeocode(job: Running): Promise<void> {
 // ---------------- Stage: Google Maps search ----------------
 
 export function passesFilters(
-  p: { name: string; category: string | null; website: string | null; rating: number | null; reviewCount: number | null; hasPhone: boolean },
+  p: { name: string; category: string | null; website: string | null; rating: number | null; reviewCount: number | null; hasPhone: boolean; closed?: string | null },
   f: SearchFilters,
   complete: boolean
 ): { ok: boolean; reason?: string } {
+  // Closed businesses are never worth a call.
+  if (p.closed === 'permanently_closed') return { ok: false, reason: 'permanently closed' }
+  if (p.closed === 'temporarily_closed') return { ok: false, reason: 'temporarily closed' }
   const words = f.excludeKeywords
     .split(',')
     .map((w) => w.trim().toLowerCase())
@@ -392,6 +395,7 @@ async function stageMapsSearch(job: Running): Promise<void> {
       if (!filter.ok) {
         c.found++
         c.skipped++
+        if (p.closed) jobLog(job.id, `${p.name} skipped (${filter.reason} on Google Maps)`)
         continue
       }
       const res = savePlace(job.id, p, region)

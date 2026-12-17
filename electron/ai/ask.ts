@@ -35,7 +35,7 @@ const stepSchema = {
 }
 
 const TOOLS = `Tools (choose ONE per step):
-- find_leads: search the leads. args (all optional): text, area, city, category, status (one of ${CRM_STATUSES.join(', ')}, or a list), scoreMin, scoreMax, ratingMin, ratingMax, reviewsMax, noWebsite, websiteDown, notMobileFriendly, notRunningAds, noInstagram, instagramInactive, hasEmail, mobileOnly, callableOnly, followUpDue (true/false), sort ("score" | "rating" | "newest" | "followup"), limit (default 20).
+- find_leads: search the leads. args (all optional): text, area, city, category, status (one of ${CRM_STATUSES.join(', ')}, or a list), scoreMin, scoreMax, ratingMin, ratingMax, reviewsMax, noWebsite, websiteDown, notMobileFriendly, notRunningAds, noInstagram, instagramInactive, hasEmail, mobileOnly, callableOnly, highQualityOnly, followUpDue (true/false), sort ("score" | "rating" | "newest" | "followup"), limit (default 20).
 - lead_details: everything about one lead. args: { "id": number }
 - pipeline: how many leads per status, follow-ups due, callable leads. args: {}
 - propose_update: suggest a change for the owner to confirm (NEVER applied by you). args: { "ids": [numbers], "status"?: one of the statuses, "followUpDate"?: "YYYY-MM-DD" or words like "tomorrow" / "next Monday", "addTag"?: text }. Then give an answer explaining what will change.

@@ -127,6 +127,8 @@ export interface CallQueueRow {
   pitchWhatsapp: string | null
   topProblems: string[]
   lastCallAt: string | null
+  /** Lead quality (High / Good / Low). */
+  quality?: import('./quality').LeadQuality
 }
 
 export interface DashboardData {

@@ -6,6 +6,7 @@ import type { BBox } from '@shared/jobs'
 import { MAPS, MAPS_FIELDS, MAPS_URL, placeDomScript } from './selectors'
 import { getWindow, sleep } from './browser'
 import { withPartition } from '../tasks/lock'
+import { closedFromEntity, type BusinessStatus } from '@shared/quality'
 import { bumpUsage } from '../tasks/queue'
 
 export interface MapsPlace {
@@ -26,6 +27,8 @@ export interface MapsPlace {
   phone: string | null
   /** true when all details came with the result batch (no need to open the place page). */
   complete: boolean
+  /** Closed on Google Maps (null = open or not known). */
+  closed?: Exclude<BusinessStatus, 'open'> | null
 }
 
 export interface Tile {
@@ -174,7 +177,8 @@ export function parseEntity(entity: unknown): MapsPlace | null {
     hours,
     website: cleanWebsite(str(dig(entity, MAPS_FIELDS.website))),
     phone: str(dig(entity, MAPS_FIELDS.phone)),
-    complete: true
+    complete: true,
+    closed: closedFromEntity(entity)
   }
 }
 
@@ -522,6 +526,8 @@ export interface PlaceDetails {
   url: string
   /** Maps marks the place as new ("Opened recently"). */
   newLabel?: boolean
+  /** Maps shows "Permanently closed" / "Temporarily closed". */
+  closed?: Exclude<BusinessStatus, 'open'> | null
 }
 
 /** Open one place page and read its details from the page (backup path). */

@@ -647,5 +647,10 @@ export const MIGRATIONS: string[] = [
     undo_json   TEXT,                           -- how to undo (NULL = cannot)
     undone      INTEGER NOT NULL DEFAULT 0
   );
+  `,
+
+  /* v26: lead quality — open / temporarily_closed / permanently_closed from Google Maps (NULL = not known) */ `
+  ALTER TABLE businesses ADD COLUMN business_status TEXT;
+  CREATE INDEX IF NOT EXISTS businesses_name_lower ON businesses(lower(name));
   `
 ]

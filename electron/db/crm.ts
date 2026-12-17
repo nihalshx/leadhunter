@@ -1,5 +1,6 @@
 // Scores (lead_insights), CRM status / follow-ups / notes, call logs, call queue and dashboard.
 
+import { QUALITY_RANK, chainKey, leadQuality } from '@shared/quality'
 import { imageFlags } from '../images'
 import { updateRecentlyOpened } from '../radar'
 import { freezeAtFirstCall } from '../review'
@@ -348,6 +349,7 @@ export function getCrm(businessId: number): { status: string; followUpDate: stri
 const QUEUE_SELECT = `
   SELECT b.id, b.name, b.category, b.area, COALESCE(li.opportunity_score, 0) AS score,
     p.e164, p.raw, p.type, c.status, c.follow_up_date, c.follow_up_at, c.attempts, li.pitch_call, li.pitch_whatsapp, li.problems_json,
+    b.rating, b.review_count, b.business_status, b.excluded_reason,
     (SELECT MAX(at) FROM call_logs WHERE business_id = b.id) AS last_call_at
   FROM businesses b
   JOIN crm c ON c.business_id = b.id
@@ -372,8 +374,31 @@ function toQueueRow(r: any): CallQueueRow {
     pitchCall: r.pitch_call,
     pitchWhatsapp: r.pitch_whatsapp,
     topProblems: parse<Problem[]>(r.problems_json, []).slice(0, 3).map((p) => p.text),
-    lastCallAt: r.last_call_at
+    lastCallAt: r.last_call_at,
+    quality: leadQuality({
+      score: r.score,
+      callable: !!r.e164,
+      phoneType: r.type === 'unknown' && n ? n.type : r.type,
+      rating: r.rating,
+      reviewCount: r.review_count,
+      businessStatus: r.business_status,
+      excluded: !!r.excluded_reason,
+      sameNameCount: chainCounts().get(chainKey(r.name)) ?? 1
+    }).grade
   }
+}
+
+let chainCache: { at: number; map: Map<string, number> } | null = null
+/** How many businesses share each (cleaned) name; cached for a few seconds. */
+function chainCounts(): Map<string, number> {
+  if (chainCache && Date.now() - chainCache.at < 5000) return chainCache.map
+  const map = new Map<string, number>()
+  for (const name of getDb().prepare('SELECT name FROM businesses').pluck().all() as string[]) {
+    const k = chainKey(name)
+    if (k) map.set(k, (map.get(k) ?? 0) + 1)
+  }
+  chainCache = { at: Date.now(), map }
+  return map
 }
 
 /** Review screen gate (Feature 6): approved leads only; with Review off, everything except skipped. */
@@ -393,9 +418,13 @@ export function callQueue(): { due: CallQueueRow[]; fresh: CallQueueRow[]; today
     .map(toQueueRow)
   const fresh = db
     .prepare(`${QUEUE_SELECT} WHERE c.status = 'New' AND p.e164 IS NOT NULL AND ${NOT_EXCLUDED} AND (c.follow_up_date IS NULL OR c.follow_up_date > ?)
-        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') AND ${reviewGate()} ORDER BY score DESC, b.id LIMIT 100`)
+        AND COALESCE(b.business_status, 'open') <> 'permanently_closed'
+        AND b.id NOT IN (SELECT business_id FROM sequence_runs WHERE status = 'active') AND ${reviewGate()} ORDER BY score DESC, b.id LIMIT 300`)
     .all(today)
     .map(toQueueRow)
+    // Best leads first: quality, then opportunity score.
+    .sort((a, b) => QUALITY_RANK[a.quality ?? 'good'] - QUALITY_RANK[b.quality ?? 'good'] || b.score - a.score)
+    .slice(0, 100)
   return { due, fresh, today }
 }
 
@@ -423,7 +452,8 @@ export function dashboard(): DashboardData {
         .prepare(
           `SELECT b.id, b.name, b.category, b.area, li.opportunity_score AS score, c.status, li.problems_json
            FROM lead_insights li JOIN businesses b ON b.id = li.business_id JOIN crm c ON c.business_id = b.id
-           WHERE li.callable = 1 AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED} ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
+           WHERE li.callable = 1 AND c.status NOT IN (${closed}) AND ${NOT_EXCLUDED}
+             AND COALESCE(b.business_status, 'open') = 'open' ORDER BY li.opportunity_score DESC, b.id LIMIT 10`
         )
         .all(...CLOSED_STATUSES) as any[]
     ).map((r) => ({
