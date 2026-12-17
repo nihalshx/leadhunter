@@ -92,14 +92,6 @@ const DOWNLOADS = {
     for (const p of pref) { if (p === 'en') break; if (p === 'ml' || p === 'hi') { setLang(p, false); break } }
   }
 
-  // Nav gets a border once you scroll.
-  const nav = document.querySelector('[data-nav]')
-  const onScroll = function () {
-    if (nav) nav.classList.toggle('scrolled', window.scrollY > 8)
-  }
-  window.addEventListener('scroll', onScroll, { passive: true })
-  onScroll()
-
   // App screens: one screenshot at a time, chosen from the list (arrow keys move between them).
   const screens = document.querySelector('[data-screens]')
   if (screens) {
@@ -124,4 +116,82 @@ const DOWNLOADS = {
     })
     show(tabs[0], false)
   }
+  // Nav gets a dark background once you scroll.
+  const nav = document.querySelector('[data-nav]')
+  const onScroll = function () {
+    if (nav) nav.classList.toggle('scrolled', window.scrollY > 8)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Hero: type a few example searches, one after another.
+  const typer = document.querySelector('[data-typer]')
+  if (typer && !still) {
+    const words = (typer.getAttribute('data-words') || '').split('|').filter(Boolean)
+    let w = 0
+    let n = words[0].length
+    let deleting = true
+    const tick = function () {
+      const word = words[w]
+      if (deleting) {
+        n--
+        if (n <= 0) { deleting = false; w = (w + 1) % words.length }
+      } else {
+        n++
+        if (n >= words[w].length) { deleting = true; typer.textContent = words[w]; return setTimeout(tick, 2200) }
+      }
+      typer.textContent = (deleting ? word : words[w]).slice(0, Math.max(n, 0))
+      setTimeout(tick, deleting ? 35 : 70)
+    }
+    setTimeout(tick, 2600)
+  }
+
+  // Things that react when they scroll into view.
+  const counters = document.querySelectorAll('[data-count]')
+  const countUp = function (el) {
+    const to = Number(el.getAttribute('data-count'))
+    if (!to || still) return
+    const t0 = performance.now()
+    const step = function (t) {
+      const p = Math.min(1, (t - t0) / 1200)
+      el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3))))
+      if (p < 1) requestAnimationFrame(step)
+    }
+    el.textContent = '0'
+    requestAnimationFrame(step)
+  }
+  const demo = document.querySelector('[data-demo]')
+  const reveals = document.querySelectorAll('.reveal')
+
+  if (!('IntersectionObserver' in window)) {
+    if (demo) demo.classList.add('go')
+    return
+  }
+  const io = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return
+        const el = e.target
+        el.classList.remove('pre')
+        if (el.hasAttribute('data-count')) countUp(el)
+        if (el === demo) demo.classList.add('go')
+        io.unobserve(el)
+      })
+    },
+    { rootMargin: '0px 0px -10% 0px', threshold: 0.12 }
+  )
+  // Only hide what starts below the fold, so nothing on screen ever blinks out.
+  const fold = window.innerHeight
+  reveals.forEach(function (el, i) {
+    if (still || el.getBoundingClientRect().top < fold) return
+    el.classList.add('pre')
+    el.style.transitionDelay = (i % 3) * 70 + 'ms'
+    io.observe(el)
+  })
+  counters.forEach(function (el) { io.observe(el) })
+  if (demo) io.observe(demo)
+  // Safety net: show everything after a while even if the observer never fires.
+  setTimeout(function () { document.querySelectorAll('.reveal.pre').forEach(function (el) { el.classList.remove('pre') }) }, 8000)
 })()
