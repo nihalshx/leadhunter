@@ -18,7 +18,7 @@ calendar, notes, proposals, revenue). Everything runs locally in SQLite; running
 
 - **Brand:** "NextLead by Codifykit". Monochrome brand, Plus Jakarta Sans. Logo files in `assets/brand/`.
 - **Public download page:** https://nextlead-sand.vercel.app (folder `website/`).
-- **Current version:** 1.3.1 (released 23 Nov 2026).
+- **Current version:** 1.4.0 (released 17 Dec 2026).
 
 ## 2. Where everything lives
 
@@ -64,6 +64,11 @@ calendar, notes, proposals, revenue). Everything runs locally in SQLite; running
   "Approve your first leads on Review" and "Make the buddy yours", and an **Open guide** button
   (Home checklist + Settings → About & updates).
 - **After 1.3.1 (27 Nov, not a release):** sample CSVs in `docs/samples/` (do-not-call import + an export).
+- **1.4.0 (17 Dec):** Redesign (app frame, collapsible sidebar, signal-arc score badges, Ctrl/⌘+K quick search);
+  **lead quality** High/Good/Low (`shared/quality.ts`: mobile, open, reviews, not a chain); closed businesses
+  skipped (migration v26 `business_status`); New Search **Best leads only** (phone + 3 reviews); Quality column,
+  High quality tab, export option; screens lazy-loaded; scroll/chat/Call-tracker fixes. Build workflow can
+  build one platform only (Run workflow → "Which installers").
 
 The complete list of commits with messages is in `CHANGELOG-FULL.md` in the handover zip (`git log` shows the same).
 
